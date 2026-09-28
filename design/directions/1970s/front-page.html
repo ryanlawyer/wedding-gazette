@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Daily Vow, 1970s Front</title>
+<meta name="viewport" content="width=1056">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,500;0,600;0,700;0,800;0,900;1,600;1,700;1,800;1,900&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,100..900,0..100,0..1&amp;display=swap">
+<style>
+/* ==========================================================================
+   THE DAILY VOW : 1970s TABLOID DIRECTION
+   11 x 17 in tabloid at 96 px/in = 1056 x 1632. Safe margin 36px.
+   Grid: 5 columns x 184px, 16px (1 pica) gutters. Black ink only.
+   Every selector is scoped under .gz-1970.
+   ========================================================================== */
+
+.gz-1970 {
+  --ink: #111111;
+  --paper: #f2efe8;
+  --white: #ffffff;
+  --col: 184px;
+  --gut: 16px;
+  --display: "League Gothic", "Alternate Gothic No1 D", "Arial Narrow", "Helvetica Neue Condensed", Impact, sans-serif;
+  --sans: "Libre Franklin", "Franklin Gothic Medium", "Franklin Gothic", "Helvetica Neue", Arial, sans-serif;
+  --serif: "PT Serif", "Georgia", "Times New Roman", serif;
+  --soft: "Fraunces", "Cooper Black", "Cooper Std", "Georgia", serif;
+  --screen-light: radial-gradient(circle, var(--ink) 0.85px, transparent 1.15px);
+
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 1056px;
+  height: 1632px;
+  padding: 36px;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 12.75px;
+  line-height: 15.5px;
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+}
+
+.gz-1970 *,
+.gz-1970 *::before,
+.gz-1970 *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ---------- shared ornaments ---------- */
+
+.gz-1970 .gz-star {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  background: currentColor;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  vertical-align: -1px;
+}
+
+.gz-1970 .gz-rev {
+  background: var(--ink);
+  color: var(--white);
+}
+
+/* ==========================================================================
+   MASTHEAD ROW: weather ear / flag / price ear
+   ========================================================================== */
+
+.gz-1970 .gz-top {
+  display: grid;
+  grid-template-columns: var(--col) 1fr var(--col);
+  column-gap: var(--gut);
+  height: 150px;
+  flex: none;
+}
+
+.gz-1970 .gz-ear {
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--ink);
+  font-family: var(--sans);
+  text-align: center;
+}
+
+.gz-1970 .gz-ear-head {
+  padding: 3px 0 2px;
+  font-family: var(--sans);
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-ear-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2px 8px 5px;
+}
+
+.gz-1970 .gz-ear--weather .gz-ear-body {
+  background-image: var(--screen-light);
+  background-size: 4px 4px;
+}
+
+.gz-1970 .gz-ear-big {
+  font-family: var(--display);
+  font-size: 58px;
+  line-height: 50px;
+  letter-spacing: 0.01em;
+}
+
+.gz-1970 .gz-ear-big span {
+  display: inline-block;
+  height: 48px;
+  padding: 1px 8px 0;
+  background: var(--paper);
+  line-height: 48px;
+  vertical-align: top;
+}
+
+.gz-1970 .gz-ear-sub {
+  margin: 2px auto 3px;
+  padding: 1px 4px;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-ear-text {
+  background: var(--paper);
+  padding: 3px 4px 2px;
+  font-family: var(--sans);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 12px;
+}
+
+.gz-1970 .gz-ear--price .gz-ear-body {
+  padding-top: 0;
+}
+
+.gz-1970 .gz-edition {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 0 4px;
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-edition .gz-star {
+  width: 13px;
+  height: 13px;
+}
+
+.gz-1970 .gz-price-label {
+  margin-top: 5px;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-ear--price .gz-ear-big {
+  margin: 1px 0 4px;
+  font-size: 51px;
+  line-height: 48px;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-price-note {
+  padding-top: 3px;
+  border-top: 1px solid var(--ink);
+  font-family: var(--serif);
+  font-size: 10px;
+  font-style: italic;
+  line-height: 12px;
+  text-wrap: balance;
+}
+
+/* ---------- the flag ---------- */
+
+.gz-1970 .gz-flag {
+  display: flex;
+  flex-direction: column;
+}
+
+.gz-1970 .gz-flag-slab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: 116px;
+  flex: none;
+  padding: 0 14px 0 12px;
+  background: var(--ink);
+  color: var(--white);
+  overflow: hidden;
+}
+
+.gz-1970 .gz-flag-slab::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px solid var(--white);
+  pointer-events: none;
+}
+
+.gz-1970 .gz-flag-the {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 0;
+  border-top: 2px solid var(--white);
+  border-bottom: 2px solid var(--white);
+  font-family: var(--display);
+  font-size: 29px;
+  line-height: 23px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-flag-name {
+  font-family: var(--sans);
+  font-size: 93px;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 96px;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.gz-1970 .gz-flag-tag {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.gz-1970 .gz-flag-tag::before,
+.gz-1970 .gz-flag-tag::after {
+  content: "";
+  flex: 1;
+  height: 3px;
+  background: var(--ink);
+}
+
+.gz-1970 .gz-flag-tag sup {
+  font-size: 8px;
+  vertical-align: 5px;
+  letter-spacing: 0;
+}
+
+/* ==========================================================================
+   FOLIO STRIP
+   ========================================================================== */
+
+.gz-1970 .gz-folio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 31px;
+  flex: none;
+  margin-top: 8px;
+  border-top: 6px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-folio .gz-star {
+  width: 9px;
+  height: 9px;
+}
+
+/* ==========================================================================
+   KICKER BANNER (reversed)
+   ========================================================================== */
+
+.gz-1970 .gz-kicker {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  flex: none;
+  margin-top: 10px;
+  padding: 0 14px 0 6px;
+  background: var(--ink);
+  color: var(--white);
+  white-space: nowrap;
+}
+
+.gz-1970 .gz-kicker-box {
+  padding: 3px 10px 0;
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 32px;
+  line-height: 32px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-kicker-main {
+  margin-left: 14px;
+  font-family: var(--sans);
+  font-size: 21px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-kicker-refer {
+  margin-left: auto;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ==========================================================================
+   HEADLINE STACK
+   ========================================================================== */
+
+.gz-1970 .gz-hed {
+  flex: none;
+  margin-top: 12px;
+  font-family: var(--display);
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-hed-line {
+  display: block;
+  font-size: 218px;
+  line-height: 176px;
+  letter-spacing: -0.004em;
+  white-space: nowrap;
+}
+
+.gz-1970 .gz-hed-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 26px;
+  margin-top: 4px;
+}
+
+.gz-1970 .gz-hed-row .gz-hed-line {
+  flex: none;
+}
+
+.gz-1970 .gz-deck {
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 14px 0 14px 20px;
+  border-left: 8px solid var(--ink);
+  font-family: var(--sans);
+  font-size: 31px;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 36px;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+/* ==========================================================================
+   MAIN ZONE: 3-column news well + 2-column rail
+   ========================================================================== */
+
+.gz-1970 .gz-main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: calc(var(--col) * 3 + var(--gut) * 2) calc(var(--col) * 2 + var(--gut));
+  column-gap: var(--gut);
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 4px solid var(--ink);
+}
+
+.gz-1970 .gz-well {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.gz-1970 .gz-rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.gz-1970 .gz-rail::before {
+  content: "";
+  position: absolute;
+  left: -8.5px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ink);
+}
+
+/* ---------- hero photo, halftone ---------- */
+
+.gz-1970 .gz-photo {
+  position: relative;
+  height: 380px;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--ink);
+  background: var(--white);
+}
+
+.gz-1970 .gz-photo-screen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--white);
+  filter: contrast(40);
+  mix-blend-mode: multiply;
+}
+
+/* Continuous-tone "original": a flash-lit wedding snapshot drawn in grays
+   (inline SVG). The dot layer below screens it; contrast() thresholds the
+   blend into hard black dots, like a 65-line newspaper halftone. */
+.gz-1970 .gz-photo-tone {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  display: block;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  filter: blur(1.4px);
+}
+
+.gz-1970 .gz-photo-dots {
+  position: absolute;
+  inset: -60%;
+  background-image: radial-gradient(circle, #000 0, #fff 100%);
+  background-size: 5px 5px;
+  transform: rotate(45deg);
+  mix-blend-mode: hard-light;
+}
+
+.gz-1970 .gz-photo-tag {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  padding: 4px 8px 3px;
+  background: var(--ink);
+  color: var(--white);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-credit {
+  flex: none;
+  padding-top: 3px;
+  font-family: var(--sans);
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 10px;
+  letter-spacing: 0.14em;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-caption {
+  flex: none;
+  margin-top: 2px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 15.5px;
+}
+
+.gz-1970 .gz-caption b {
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* ---------- lead story body ---------- */
+
+.gz-1970 .gz-lead {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 2px solid var(--ink);
+}
+
+.gz-1970 .gz-byline {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-byline i {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+.gz-1970 .gz-cols {
+  flex: 1;
+  min-height: 0;
+  column-count: 3;
+  column-gap: var(--gut);
+  column-rule: 1px solid var(--ink);
+  column-fill: balance;
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
+.gz-1970 .gz-cols--two {
+  column-count: 2;
+}
+
+.gz-1970 .gz-cols p {
+  text-indent: 1.1em;
+  orphans: 2;
+  widows: 2;
+}
+
+.gz-1970 .gz-cols p.gz-first {
+  text-indent: 0;
+}
+
+.gz-1970 .gz-dropcap {
+  float: left;
+  margin: 3px 5px 0 0;
+  padding: 0 6px;
+  background: var(--ink);
+  color: var(--white);
+  font-family: var(--display);
+  font-size: 58px;
+  line-height: 44px;
+  height: 44px;
+  padding-top: 3px;
+}
+
+.gz-1970 .gz-leadin {
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-jump {
+  display: block;
+  text-align: right;
+  text-indent: 0;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.02em;
+}
+
+.gz-1970 .gz-jump::before {
+  content: "";
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-right: 5px;
+  border-top: 4.5px solid transparent;
+  border-bottom: 4.5px solid transparent;
+  border-left: 7px solid var(--ink);
+  vertical-align: 0;
+}
+
+/* ---------- INSIDE TODAY index box ---------- */
+
+.gz-1970 .gz-index {
+  flex: none;
+  margin-top: 12px;
+  border: 3px solid var(--ink);
+}
+
+.gz-1970 .gz-index-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 10px 0;
+  background: var(--ink);
+  color: var(--white);
+  font-family: var(--display);
+  font-size: 25px;
+  line-height: 27px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-index-head small {
+  font-family: var(--sans);
+  font-size: 9.5px;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 0.12em;
+}
+
+.gz-1970 .gz-index-cells {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.gz-1970 .gz-index-cell {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 6px 5px;
+  border-left: 1px solid var(--ink);
+}
+
+.gz-1970 .gz-index-cell:first-child {
+  border-left: 0;
+}
+
+.gz-1970 .gz-index-name {
+  font-family: var(--sans);
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 12px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-index-tease {
+  flex: 1;
+  margin-top: 3px;
+  text-wrap: balance;
+  font-family: var(--serif);
+  font-size: 11.5px;
+  font-style: italic;
+  line-height: 13.5px;
+}
+
+.gz-1970 .gz-index-page {
+  margin-top: 3px;
+  font-family: var(--display);
+  font-size: 21px;
+  line-height: 20px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---------- rail stories ---------- */
+
+.gz-1970 .gz-story {
+  flex: none;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 3px solid var(--ink);
+}
+
+.gz-1970 .gz-story-kicker {
+  display: inline-block;
+  padding: 3px 7px 2px;
+  font-family: var(--sans);
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-story-hed {
+  margin: 6px 0 7px;
+  font-family: var(--display);
+  font-size: 61px;
+  font-weight: 400;
+  line-height: 56px;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-story .gz-cols {
+  column-fill: balance;
+}
+
+.gz-1970 .gz-refer {
+  display: block;
+  text-align: right;
+  white-space: nowrap;
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 800;
+  font-style: italic;
+}
+
+/* ==========================================================================
+   DISPLAY AD : "Going out of the single business"
+   ========================================================================== */
+
+.gz-1970 .gz-ad {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: 3px;
+  border: 5px solid var(--ink);
+}
+
+.gz-1970 .gz-ad-in {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1.5px solid var(--ink);
+  text-align: center;
+  overflow: hidden;
+}
+
+.gz-1970 .gz-ad-band {
+  padding: 4px 0 3px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 14px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-ad-band .gz-star {
+  width: 10px;
+  height: 10px;
+  margin: 0 6px;
+}
+
+.gz-1970 .gz-ad-owner {
+  font-family: var(--soft);
+  font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144;
+  font-weight: 900;
+  font-size: 34px;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+}
+
+.gz-1970 .gz-ad-pad {
+  margin-top: -2px;
+  font-family: var(--soft);
+  font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144;
+  font-weight: 900;
+  font-size: 60px;
+  line-height: 52px;
+  letter-spacing: -0.035em;
+}
+
+.gz-1970 .gz-ad-is {
+  margin: 0 10px;
+  padding: 4px 0 1px;
+  font-family: var(--display);
+  font-size: 28px;
+  line-height: 29px;
+  white-space: nowrap;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-ad-must {
+  font-family: var(--display);
+  font-size: 54px;
+  line-height: 50px;
+  white-space: nowrap;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-ad-deal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+}
+
+.gz-1970 .gz-ad-list {
+  flex: 1;
+  list-style: none;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: left;
+}
+
+.gz-1970 .gz-ad-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.gz-1970 .gz-ad-list li::after {
+  content: "";
+  order: 1;
+  flex: 1;
+  border-bottom: 1.5px dotted var(--ink);
+}
+
+.gz-1970 .gz-ad-list b {
+  order: 2;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.gz-1970 .gz-burst {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  background: var(--ink);
+  color: var(--white);
+  clip-path: polygon(50.0% 0.0%, 55.4% 12.4%, 64.1% 2.0%, 65.8% 15.4%, 77.0% 7.9%, 74.9% 21.3%, 87.8% 17.3%, 82.0% 29.5%, 95.5% 29.2%, 86.5% 39.3%, 99.5% 42.9%, 88.0% 50.0%, 99.5% 57.1%, 86.5% 60.7%, 95.5% 70.8%, 82.0% 70.5%, 87.8% 82.7%, 74.9% 78.7%, 77.0% 92.1%, 65.8% 84.6%, 64.1% 98.0%, 55.4% 87.6%, 50.0% 100.0%, 44.6% 87.6%, 35.9% 98.0%, 34.2% 84.6%, 23.0% 92.1%, 25.1% 78.7%, 12.2% 82.7%, 18.0% 70.5%, 4.5% 70.8%, 13.5% 60.7%, 0.5% 57.1%, 12.0% 50.0%, 0.5% 42.9%, 13.5% 39.3%, 4.5% 29.2%, 18.0% 29.5%, 12.2% 17.3%, 25.1% 21.3%, 23.0% 7.9%, 34.2% 15.4%, 35.9% 2.0%, 44.6% 12.4%);
+  transform: rotate(-10deg);
+  font-family: var(--display);
+  font-size: 19px;
+  line-height: 16.5px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-coupon {
+  position: relative;
+  margin: 0 10px;
+  padding: 6px 118px 5px 10px;
+  border: 2px dashed var(--ink);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 13px;
+  text-align: left;
+}
+
+.gz-1970 .gz-coupon b {
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-stamp {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  padding: 1px 6px 0;
+  border: 3px solid var(--ink);
+  background: var(--paper);
+  transform: translateY(-50%) rotate(-8deg);
+  font-family: var(--display);
+  font-size: 26px;
+  line-height: 26px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gz-1970 .gz-ad-fine {
+  padding: 5px 8px 4px;
+  text-wrap: balance;
+  font-family: var(--sans);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+</style>
+</head>
+<body>
+
+<div class="gz-1970" lang="en">
+
+  <!-- ================= MASTHEAD ROW ================= -->
+  <header class="gz-top">
+
+    <div class="gz-ear gz-ear--weather">
+      <div class="gz-ear-head gz-rev">Forecast</div>
+      <div class="gz-ear-body">
+        <div class="gz-ear-big"><span>100%</span></div>
+        <div class="gz-ear-sub gz-rev">Chance of happy tears</div>
+        <p class="gz-ear-text">Winds light, from the dance floor. Tonight: clear, with scattered sparklers. Page&nbsp;2.</p>
+      </div>
+    </div>
+
+    <div class="gz-flag">
+      <div class="gz-flag-slab">
+        <span class="gz-flag-the"><span>T</span><span>H</span><span>E</span></span>
+        <span class="gz-flag-name">Daily Vow</span>
+      </div>
+      <div class="gz-flag-tag"><span>The Picture Newspaper of Holy Matrimony<sup>&reg;</sup></span></div>
+    </div>
+
+    <div class="gz-ear gz-ear--price">
+      <div class="gz-edition"><i class="gz-star"></i><i class="gz-star"></i><i class="gz-star"></i><span>Final</span></div>
+      <div class="gz-ear-body">
+        <div class="gz-price-label">Price</div>
+        <div class="gz-ear-big">One Dance</div>
+        <p class="gz-price-note">Two dances beyond 50 miles of the reception</p>
+      </div>
+    </div>
+
+  </header>
+
+  <!-- ================= FOLIO ================= -->
+  <div class="gz-folio">
+    <span>Vol. I, No. 1</span>
+    <i class="gz-star"></i>
+    <span>Saturday, [Wedding Date]</span>
+    <i class="gz-star"></i>
+    <span>[Town, State]</span>
+    <i class="gz-star"></i>
+    <span>Souvenir Edition</span>
+  </div>
+
+  <!-- ================= KICKER ================= -->
+  <div class="gz-kicker">
+    <span class="gz-kicker-box">World Exclusive!</span>
+    <span class="gz-kicker-main">The Wedding of the Century</span>
+    <span class="gz-kicker-refer">Pictures: Pages 2, 3, 5 &amp; Center Spread</span>
+  </div>
+
+  <!-- ================= HEADLINE ================= -->
+  <h1 class="gz-hed">
+    <span class="gz-hed-line">Ryan to Nicole:</span>
+    <span class="gz-hed-row">
+      <span class="gz-hed-line">&lsquo;I Do&rsquo;</span>
+      <span class="gz-deck">And Nicole, to Ryan: &lsquo;Me, too.&rsquo; The pair who met at a party neither wanted to attend makes it official before family and friends.</span>
+    </span>
+  </h1>
+
+  <!-- ================= MAIN ZONE ================= -->
+  <div class="gz-main">
+
+    <!-- ----- news well: photo, lead story, index ----- -->
+    <div class="gz-well">
+
+      <figure class="gz-photo" aria-label="Halftone photo placeholder of the couple">
+        <div class="gz-photo-screen">
+          <svg class="gz-photo-tone" viewBox="0 0 594 390" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="gz1970-wall" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#8c8c8c"/>
+                <stop offset="0.3" stop-color="#cfcfcf"/>
+                <stop offset="0.5" stop-color="#d8d8d8"/>
+              </linearGradient>
+              <linearGradient id="gz1970-door" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#3c3c3c"/>
+                <stop offset="1" stop-color="#262626"/>
+              </linearGradient>
+              <linearGradient id="gz1970-gown" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#c8c8c8"/>
+                <stop offset="0.35" stop-color="#f4f4f4"/>
+                <stop offset="0.7" stop-color="#f4f4f4"/>
+                <stop offset="1" stop-color="#b4b4b4"/>
+              </linearGradient>
+            </defs>
+            <!-- flash-lit stone wall behind him, dark church doorway behind her -->
+            <rect width="594" height="390" fill="url(#gz1970-wall)"/>
+            <rect x="306" width="288" height="390" fill="url(#gz1970-door)"/>
+            <rect x="300" width="8" height="390" fill="#6a6a6a"/>
+            <!-- her veil, falling from the crown behind her shoulder -->
+            <path d="M384 80 C426 84 450 126 458 180 C468 256 488 322 514 396 L398 396 C404 320 410 250 404 180 C400 140 392 108 384 96 Z" fill="#a4a4a4"/>
+            <!-- HIM: hair, ear, face, neck -->
+            <ellipse cx="244" cy="100" rx="34" ry="30" fill="#161616"/>
+            <ellipse cx="216" cy="122" rx="7" ry="11" fill="#8e8e8e"/>
+            <ellipse cx="249" cy="122" rx="29" ry="37" fill="#a2a2a2"/>
+            <path d="M216 104 C226 84 262 80 278 100 C266 94 240 94 222 110 Z" fill="#161616"/>
+            <rect x="236" y="148" width="27" height="26" fill="#7e7e7e"/>
+            <!-- his jacket -->
+            <path d="M216 168 C180 176 150 186 136 212 C124 244 120 304 116 396 L360 396 C354 318 346 250 338 214 C328 190 300 176 270 168 Z" fill="#141414"/>
+            <!-- shirt front, lapel V, bow tie, boutonniere -->
+            <path d="M224 166 L276 166 L253 262 L247 262 Z" fill="#f0f0f0"/>
+            <path d="M230 172 L250 181 L270 172 L270 192 L250 183 L230 192 Z" fill="#111"/>
+            <circle cx="302" cy="214" r="10" fill="#e8e8e8"/>
+            <!-- HER: hair and bun, face, tiara, neck, shoulders -->
+            <ellipse cx="364" cy="112" rx="31" ry="35" fill="#101010"/>
+            <circle cx="394" cy="98" r="17" fill="#101010"/>
+            <ellipse cx="355" cy="130" rx="25" ry="33" fill="#c2c2c2"/>
+            <path d="M330 118 C334 94 366 86 388 104 C372 100 350 102 334 124 Z" fill="#101010"/>
+            <ellipse cx="366" cy="79" rx="21" ry="6" fill="#f0f0f0"/>
+            <rect x="343" y="156" width="23" height="26" fill="#a8a8a8"/>
+            <path d="M298 200 C310 182 338 176 354 176 C372 176 402 182 416 200 L420 216 L296 216 Z" fill="#b4b4b4"/>
+            <!-- her gown -->
+            <path d="M304 212 C320 204 340 206 356 218 C372 206 394 204 412 212 L404 292 L312 292 Z" fill="#f2f2f2"/>
+            <path d="M312 288 L404 288 C432 330 462 360 486 396 L232 396 C258 360 288 330 312 288 Z" fill="url(#gz1970-gown)"/>
+            <!-- her arms, bringing the bouquet to the waist -->
+            <path d="M298 206 C288 242 292 276 322 300 L334 290 C312 268 308 240 312 214 Z" fill="#a6a6a6"/>
+            <path d="M420 206 C428 242 422 276 392 300 L380 290 C402 268 406 240 404 214 Z" fill="#a6a6a6"/>
+            <!-- bouquet: greenery, trailing leaves, blooms -->
+            <ellipse cx="357" cy="306" rx="40" ry="28" fill="#3a3a3a"/>
+            <path d="M336 326 C340 346 344 356 350 364 L356 330 Z M378 326 C376 344 372 352 366 360 L360 330 Z" fill="#3a3a3a"/>
+            <circle cx="339" cy="297" r="11" fill="#e4e4e4"/>
+            <circle cx="358" cy="288" r="11" fill="#d0d0d0"/>
+            <circle cx="376" cy="298" r="11" fill="#e4e4e4"/>
+            <circle cx="347" cy="316" r="10" fill="#cccccc"/>
+            <circle cx="368" cy="316" r="10" fill="#e0e0e0"/>
+            <circle cx="358" cy="302" r="8" fill="#f0f0f0"/>
+          </svg>
+          <div class="gz-photo-dots"></div>
+        </div>
+        <span class="gz-photo-tag">Exclusive Photo</span>
+      </figure>
+      <div class="gz-credit">Daily Vow photo by [Photographer]</div>
+      <p class="gz-caption"><b>Just married:</b> Ryan and Nicole pause for the camera moments after the ceremony. Guests agreed the couple looked exactly like themselves, only more so. More pictures in the center spread.</p>
+
+      <article class="gz-lead">
+        <div class="gz-byline"><span>By a Daily Vow Staff Writer</span><i>Wedding Desk</i></div>
+        <div class="gz-cols">
+          <p class="gz-first"><span class="gz-dropcap">R</span><span class="gz-leadin">Yan and Nicole</span> were married today, crowning a courtship that began at a party neither of them wanted to attend. Both are now very glad they went.</p>
+          <p>Friends recall that the pair spent most of that first evening by the snack table, trading opinions on the music and quietly plotting an early exit. Neither one left. By the end of the night they had swapped numbers, one running joke and the first of many long conversations.</p>
+          <p>What followed was the kind of love story that makes headlines nowhere but here: road trips with unreliable directions, dinners that ran late, and a friendly, long-running dispute over the proper way to load a dishwasher.</p>
+          <p>&ldquo;They make the ordinary days feel like occasions,&rdquo; one longtime friend told The Daily Vow. Another put it more plainly: &ldquo;Best decision either of them ever made, and one of them once researched a toaster for three weeks.&rdquo;</p>
+          <p>The proposal, when it came, surprised almost everyone except their friends, who had been expecting it for some time.</p>
+          <p>Today&rsquo;s ceremony drew family and friends from near and far, several of whom were in tears before the music even started. The couple traded vows they had written for the occasion, and guests called the moment warm, brief and slightly ahead of schedule.</p>
+          <p>Dinner, toasts and dancing followed, and were expected to run well past the hour printed on the invitation.</p>
+          <p>Asked for comment after the ceremony, Ryan called himself &ldquo;the luckiest man in the room.&rdquo; Nicole said she agreed, which friends noted is how most of their arguments end.</p>
+          <p>The couple will make their home together, where the dishwasher question remains, officially, under review.</p>
+          <p class="gz-jump">Continued on Page 3</p>
+        </div>
+      </article>
+
+      <aside class="gz-index">
+        <div class="gz-index-head"><span>Inside Today</span><small>All the news that fits the dance floor</small></div>
+        <div class="gz-index-cells">
+          <div class="gz-index-cell">
+            <div class="gz-index-name">Society Page</div>
+            <p class="gz-index-tease">Both mothers wore it best.</p>
+            <div class="gz-index-page">Page 6</div>
+          </div>
+          <div class="gz-index-cell">
+            <div class="gz-index-name">Classifieds</div>
+            <p class="gz-index-tease">Wanted: one more slow song. Serious inquiries only.</p>
+            <div class="gz-index-page">Page 9</div>
+          </div>
+          <div class="gz-index-cell">
+            <div class="gz-index-name">Horoscope</div>
+            <p class="gz-index-tease">All signs point to cake.</p>
+            <div class="gz-index-page">Page 11</div>
+          </div>
+          <div class="gz-index-cell">
+            <div class="gz-index-name">Crossword</div>
+            <p class="gz-index-tease">Seven letters, starts with F. Hint: forever.</p>
+            <div class="gz-index-page">Page 12</div>
+          </div>
+          <div class="gz-index-cell">
+            <div class="gz-index-name">Police Blotter</div>
+            <p class="gz-index-tease">Uncle cited for excessive enthusiasm.</p>
+            <div class="gz-index-page">Page 14</div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+
+    <!-- ----- rail: two secondary stories and the ad ----- -->
+    <div class="gz-rail">
+
+      <article class="gz-story">
+        <span class="gz-story-kicker gz-rev">The Families</span>
+        <h2 class="gz-story-hed">Two Families, One Very Long Table</h2>
+        <div class="gz-cols gz-cols--two">
+          <p class="gz-first">Two families became one today, and early reports say the merger is going smoothly. Both sides swapped childhood stories and old photographs, and found a shared talent for arriving early to everything.</p>
+          <p>Both sets of parents dabbed at their eyes. &ldquo;We gained a son and a daughter,&rdquo; one said, &ldquo;and forty names for the holiday card list.&rdquo; The seating chart, officials confirm, was the hardest part. <span class="gz-refer">Story, Page 4.</span></p>
+        </div>
+      </article>
+
+      <article class="gz-story">
+        <span class="gz-story-kicker gz-rev">The Wedding Party</span>
+        <h2 class="gz-story-hed">Best Man Keeps Rings, Composure</h2>
+        <div class="gz-cols gz-cols--two">
+          <p class="gz-first">The wedding party held up well under pressure, keeping bouquets upright, ties straight and the rings accounted for at all times. The best man described the rings as &ldquo;secure, and in the correct pocket.&rdquo;</p>
+          <p>Attendants handled flowers, hemlines and an emergency kit of pins, mints and tissues. The toasts ran on time and, witnesses say, mostly as rehearsed. Nobody fainted. <span class="gz-refer">Full coverage, Page 5.</span></p>
+        </div>
+      </article>
+
+      <div class="gz-ad">
+        <div class="gz-ad-in">
+          <div class="gz-ad-band gz-rev"><i class="gz-star"></i>Final Clearance<i class="gz-star"></i>Today Only<i class="gz-star"></i></div>
+          <div>
+            <div class="gz-ad-owner">Ryan&rsquo;s</div>
+            <div class="gz-ad-pad">Bachelor Pad</div>
+          </div>
+          <div class="gz-ad-is gz-rev">Is going out of the single business!</div>
+          <div class="gz-ad-must">Everything Must Go!</div>
+          <div class="gz-ad-deal">
+            <ul class="gz-ad-list">
+              <li>Futon, gently slept on<b>FREE</b></li>
+              <li>Forks, three, no two alike<b>3 for 1&cent;</b></li>
+              <li>Houseplant, mostly alive<b>MAKE OFFER</b></li>
+              <li>Takeout menus, full set<b>PRICELESS</b></li>
+              <li>Recliner, &ldquo;broken in&rdquo;<b>AS IS</b></li>
+            </ul>
+            <div class="gz-burst">All<br>Sales<br>Final!</div>
+          </div>
+          <div class="gz-coupon"><b>Coupon</b><br>Good for one (1) last night out with the guys. Not valid after the vows.<span class="gz-stamp">Expired</span></div>
+          <div class="gz-ad-fine">No refunds &middot; Management&rsquo;s decision is final</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
