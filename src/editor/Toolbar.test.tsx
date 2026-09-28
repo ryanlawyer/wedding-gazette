@@ -33,3 +33,13 @@ describe('Toolbar', () => {
     expect(screen.getByTestId('save-state')).toHaveTextContent('Unsaved changes')
   })
 })
+
+describe('Toolbar focus', () => {
+  it('releases focus after adding a block so arrow keys move the block instead of the dropdown', () => {
+    render(<Toolbar />)
+    const select = screen.getByLabelText('Add block')
+    select.focus()
+    fireEvent.change(select, { target: { value: 'headline' } })
+    expect(document.activeElement).not.toBe(select)
+  })
+})

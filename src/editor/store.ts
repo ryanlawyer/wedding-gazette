@@ -4,7 +4,7 @@ import { ZOOM_MAX, ZOOM_MIN } from '@/domain/units'
 
 export const HISTORY_LIMIT = 100
 
-export type SaveState = 'idle' | 'saving' | 'saved' | 'error'
+export type SaveState = 'idle' | 'saving' | 'saved' | 'error' | 'conflict' | 'unauthorized'
 
 export interface EditorState {
   doc: PublicationDoc | null
@@ -15,7 +15,9 @@ export interface EditorState {
   future: PublicationDoc[]
   dirty: boolean
   saveState: SaveState
-  load: (doc: PublicationDoc) => void
+  /** Server revision the current doc is based on (optimistic concurrency). */
+  revision: number
+  load: (doc: PublicationDoc, revision?: number) => void
   apply: (fn: (doc: PublicationDoc) => PublicationDoc) => void
   undo: () => void
   redo: () => void
@@ -25,8 +27,8 @@ export interface EditorState {
   setCurrentPage: (pageId: string) => void
   setZoom: (zoom: number) => void
   markSaving: () => void
-  markSaved: () => void
-  markError: () => void
+  markSaved: (revision?: number) => void
+  markError: (state?: 'error' | 'conflict' | 'unauthorized') => void
   markIdle: () => void
 }
 
@@ -55,8 +57,9 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   future: [],
   dirty: false,
   saveState: 'idle',
+  revision: 0,
 
-  load: (doc) => set({ doc, currentPageId: doc.pages[0]?.id ?? null, selectedBlockId: null, past: [], future: [], dirty: false, saveState: 'idle' }),
+  load: (doc, revision = 0) => set({ doc, revision, currentPageId: doc.pages[0]?.id ?? null, selectedBlockId: null, past: [], future: [], dirty: false, saveState: 'idle' }),
 
   apply: (fn) => {
     const s = get()
@@ -86,7 +89,7 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   setCurrentPage: (pageId) => set({ currentPageId: pageId, selectedBlockId: null }),
   setZoom: (zoom) => set({ zoom: Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom)) }),
   markSaving: () => set({ saveState: 'saving' }),
-  markSaved: () => set({ saveState: 'saved', dirty: false }),
-  markError: () => set({ saveState: 'error' }),
+  markSaved: (revision) => set((s) => ({ saveState: 'saved', dirty: false, revision: revision ?? s.revision })),
+  markError: (state = 'error') => set({ saveState: state }),
   markIdle: () => set({ saveState: 'idle' }),
 }))

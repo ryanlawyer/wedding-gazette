@@ -16,6 +16,7 @@ model Publication {
   pageHeightIn Float    @default(17)
   bleedIn      Float    @default(0.125)
   safeIn       Float    @default(0.375)
+  revision     Int      @default(0)
   theme        Json
   brief        Json     @default("{}")
   createdAt    DateTime @default(now())

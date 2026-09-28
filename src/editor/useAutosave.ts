@@ -4,26 +4,41 @@ import { useEffect } from 'react'
 import type { PublicationDoc } from '@/domain/types'
 import { useEditorStore } from './store'
 
-export type SaveResult = 'saved' | 'stale' | 'error'
+export type SaveResult = 'saved' | 'stale' | 'error' | 'conflict' | 'unauthorized'
 
 /**
- * PUT the whole document. If the user edited while the request was in flight,
- * the newer doc is still unsaved: report 'stale' and leave it dirty so the
- * autosave effect schedules another save.
+ * PUT the whole document with the revision it was based on.
+ * - 409: another tab saved first; stop and ask the user to reload.
+ * - 401: session expired; stop until they log in again.
+ * - Edited while in flight: keep the new revision but stay dirty ('stale').
+ * - The store switched to another paper meanwhile: touch nothing.
  */
-export async function save(doc: PublicationDoc, fetchFn: typeof fetch = fetch): Promise<SaveResult> {
-  const { markSaving, markSaved, markError, markIdle } = useEditorStore.getState()
-  markSaving()
+export async function save(doc: PublicationDoc, fetchFn: typeof fetch = fetch, keepalive = false): Promise<SaveResult> {
+  const store = useEditorStore.getState()
+  const sameDoc = () => useEditorStore.getState().doc?.id === doc.id
+  store.markSaving()
   try {
     const res = await fetchFn(`/api/publications/${doc.id}/doc`, {
-      method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(doc),
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', 'x-base-revision': String(store.revision) },
+      body: JSON.stringify(doc),
+      keepalive,
     })
-    if (!res.ok) { markError(); return 'error' }
-    if (useEditorStore.getState().doc !== doc) { markIdle(); return 'stale' }
-    markSaved()
+    if (!sameDoc()) return 'stale'
+    if (res.status === 409) { store.markError('conflict'); return 'conflict' }
+    if (res.status === 401) { store.markError('unauthorized'); return 'unauthorized' }
+    if (!res.ok) { store.markError(); return 'error' }
+    const body = (await res.json().catch(() => null)) as { data?: { revision?: number } } | null
+    const revision = body?.data?.revision
+    if (useEditorStore.getState().doc !== doc) {
+      useEditorStore.setState({ revision: revision ?? useEditorStore.getState().revision })
+      store.markIdle()
+      return 'stale'
+    }
+    store.markSaved(revision)
     return 'saved'
   } catch {
-    markError()
+    if (sameDoc()) store.markError()
     return 'error'
   }
 }
@@ -33,8 +48,9 @@ export function useAutosave(delayMs = 1500, retryMs = 5000): void {
   const dirty = useEditorStore((s) => s.dirty)
   const saveState = useEditorStore((s) => s.saveState)
   useEffect(() => {
-    if (!doc || !dirty || saveState === 'saving') return
-    const timer = setTimeout(() => { void save(doc) }, saveState === 'error' ? retryMs : delayMs)
+    if (!doc || !dirty || saveState === 'saving' || saveState === 'conflict') return
+    const wait = saveState === 'error' || saveState === 'unauthorized' ? retryMs : delayMs
+    const timer = setTimeout(() => { void save(doc) }, wait)
     return () => clearTimeout(timer)
   }, [doc, dirty, saveState, delayMs, retryMs])
 
@@ -43,6 +59,11 @@ export function useAutosave(delayMs = 1500, retryMs = 5000): void {
       if (useEditorStore.getState().dirty) e.preventDefault()
     }
     window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
+    return () => {
+      window.removeEventListener('beforeunload', warn)
+      // Leaving the editor in-app (Papers link, Back) must not drop pending edits.
+      const s = useEditorStore.getState()
+      if (s.doc && s.dirty && s.saveState !== 'saving' && s.saveState !== 'conflict') void save(s.doc, fetch, true)
+    }
   }, [])
 }

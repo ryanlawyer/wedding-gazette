@@ -6,12 +6,19 @@ import Moveable, {
 } from 'react-moveable'
 import { findBlock, updateBlock } from '@/domain/doc'
 import { GRID_IN, SCREEN_DPI } from '@/domain/units'
+import { blockStyle } from '@/renderer/BlockView'
 import { PageSurface } from '@/renderer/PageSurface'
 import { PageView } from '@/renderer/PageView'
 import { commitDrag, commitResize, commitRotate } from './geometry'
 import { useEditorStore } from './store'
 
 const px = (v: string): number => parseFloat(v || '0')
+
+const cssPx = (style: React.CSSProperties): Record<string, string> =>
+  Object.fromEntries(['left', 'top', 'width', 'height', 'transform'].map((k) => {
+    const v = style[k as keyof React.CSSProperties]
+    return [k, typeof v === 'number' ? `${v}px` : String(v)]
+  }))
 
 function useMoveableTargets(selectedBlockId: string | null, deps: unknown[]) {
   const refs = useRef(new Map<string, HTMLDivElement>())
@@ -39,13 +46,23 @@ export function Canvas() {
   const page = doc?.pages.find((p) => p.id === currentPageId)
   const { registerRef, target, guides } = useMoveableTargets(selectedBlockId, [page, zoom])
   const surfaceRef = useRef<HTMLDivElement>(null)
+  const moveableRef = useRef<Moveable>(null)
+  const sel = selectedBlockId && doc ? findBlock(doc, selectedBlockId)?.block : undefined
+  const geometry = sel ? [sel.xIn, sel.yIn, sel.wIn, sel.hIn, sel.rotationDeg].join() : ''
+  // Keyboard nudges, undo/redo and zoom move the block without a gesture; keep the handles on it.
+  useLayoutEffect(() => { moveableRef.current?.updateRect() }, [geometry, zoom, target])
 
   if (!doc || !page) return null
   const scale = SCREEN_DPI * zoom
   const selected = selectedBlockId ? findBlock(doc, selectedBlockId)?.block : undefined
 
+  // Write the stored geometry back onto the element: if the snapped result equals the old
+  // value React sees no prop change and would leave the gesture's inline styles in place.
   const commit = (patch: Parameters<typeof updateBlock>[2]) => {
-    if (selectedBlockId) apply((d) => updateBlock(d, selectedBlockId, patch))
+    if (!selectedBlockId) return
+    apply((d) => updateBlock(d, selectedBlockId, patch))
+    const saved = findBlock(useEditorStore.getState().doc!, selectedBlockId)?.block
+    if (saved && target) Object.assign(target.style, cssPx(blockStyle(saved, scale)))
   }
   const onDrag = (e: OnDrag) => { e.target.style.left = `${e.left}px`; e.target.style.top = `${e.top}px` }
   const onDragEnd = (e: OnDragEnd) => {
@@ -80,6 +97,7 @@ export function Canvas() {
         </PageSurface>
         {target && selected && !selected.locked && (
           <Moveable
+            ref={moveableRef}
             key={`${selectedBlockId}-${zoom}`}
             target={target}
             container={surfaceRef.current}

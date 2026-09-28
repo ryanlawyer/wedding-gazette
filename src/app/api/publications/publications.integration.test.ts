@@ -40,6 +40,19 @@ describe('publications API', () => {
     expect((await docGet(new Request('http://x'), ctx('missing-id'))).status).toBe(404)
   })
 
+  it('rejects a save from a stale tab with 409', async () => {
+    const doc = ((await (await createPost(new Request('http://x', json({ title: 'Two Tabs' })))).json()) as { data: PublicationDoc }).data
+    created.push(doc.id)
+    const putRev = (body: unknown, rev: number) => docPut(new Request('http://x', {
+      method: 'PUT', headers: { 'content-type': 'application/json', 'x-base-revision': String(rev) }, body: JSON.stringify(body),
+    }), ctx(doc.id))
+    const first = await putRev(doc, 0)
+    expect(first.status).toBe(200)
+    expect(((await first.json()) as { data: { revision: number } }).data.revision).toBe(1)
+    expect((await putRev(doc, 0)).status).toBe(409)
+    expect((await putRev(doc, 1)).status).toBe(200)
+  })
+
   it('refuses page ids that belong to another paper', async () => {
     const a = ((await (await createPost(new Request('http://x', json({ title: 'Paper A' })))).json()) as { data: PublicationDoc }).data
     const b = ((await (await createPost(new Request('http://x', json({ title: 'Paper B' })))).json()) as { data: PublicationDoc }).data

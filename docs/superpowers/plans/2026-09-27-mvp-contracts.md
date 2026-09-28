@@ -7,7 +7,7 @@
 - Print is **pure black and white**. Photos render as halftone or grayscale; no hue anywhere on the page.
 - Tone is **mixed by section**: warm and dignified for front-page leads, features, profiles, announcements; comic and deadpan for ads, classifieds, horoscope, weather, police blotter, sports recap, advice.
 - Masthead name is chosen during **new-paper onboarding** with AI suggestions, not hard-coded.
-- Era look: undecided between 1920s broadsheet, 1950s small-town weekly, 1970s tabloid. Ship all three as **theme presets**, chosen per paper (default 1950s until Ryan picks).
+- Era look: undecided between 1920s broadsheet, 1950s small-town weekly, 1970s tabloid. Ryan picked **1970s tabloid as the default**; the 1920s and 1950s looks ship as selectable **theme presets** chosen per paper. Reference renders: `design/directions/<era>/front-page.{html,png}`.
 
 ## Global constraints (in addition to Phase 1's)
 

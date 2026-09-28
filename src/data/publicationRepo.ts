@@ -66,20 +66,29 @@ async function foreignIds(doc: PublicationDoc, pageIds: string[], blockIds: stri
  * Persist the whole document. Blocks are replaced wholesale (nothing references
  * a block row), which keeps the write to a fixed handful of queries.
  */
-export async function saveDoc(doc: PublicationDoc): Promise<void> {
+export class ConflictError extends Error {}
+
+export async function getRevision(id: string): Promise<number | null> {
+  const row = await prisma.publication.findUnique({ where: { id }, select: { revision: true } })
+  return row?.revision ?? null
+}
+
+/** When `baseRevision` is given, the save only applies if nobody saved since (else ConflictError). Returns the new revision. */
+export async function saveDoc(doc: PublicationDoc, baseRevision?: number): Promise<number> {
   const pageIds = doc.pages.map((p) => p.id)
   const blocks = doc.pages.flatMap((p) => p.blocks.map((b) => blockRow(b, p.id)))
   const foreign = await foreignIds(doc, pageIds, blocks.map((b) => String(b.id)))
   if (foreign.length > 0) throw new OwnershipError('Document references pages or blocks from another paper.')
-  await prisma.$transaction(async (tx) => {
-    await tx.publication.update({
-      where: { id: doc.id },
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.publication.updateMany({
+      where: { id: doc.id, ...(baseRevision === undefined ? {} : { revision: baseRevision }) },
       data: {
         title: doc.title, mastheadText: doc.mastheadText,
         pageWidthIn: doc.pageWidthIn, pageHeightIn: doc.pageHeightIn, bleedIn: doc.bleedIn, safeIn: doc.safeIn,
-        theme: json(doc.theme), brief: json(doc.brief),
+        theme: json(doc.theme), brief: json(doc.brief), revision: { increment: 1 },
       },
     })
+    if (count === 0) throw new ConflictError('This paper was changed somewhere else. Reload to get the latest version.')
     await tx.page.deleteMany({ where: { publicationId: doc.id, id: { notIn: pageIds } } })
     for (const page of doc.pages) {
       await tx.page.upsert({
@@ -90,5 +99,7 @@ export async function saveDoc(doc: PublicationDoc): Promise<void> {
     }
     await tx.block.deleteMany({ where: { page: { publicationId: doc.id } } })
     if (blocks.length > 0) await tx.block.createMany({ data: blocks })
+    const saved = await tx.publication.findUniqueOrThrow({ where: { id: doc.id }, select: { revision: true } })
+    return saved.revision
   }, { timeout: 15_000 })
 }

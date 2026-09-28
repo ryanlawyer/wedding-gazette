@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { PublicationDoc } from '@/domain/types'
 import { Canvas } from './Canvas'
 import { LayersPanel } from './LayersPanel'
@@ -10,13 +10,14 @@ import { Toolbar } from './Toolbar'
 import { useAutosave } from './useAutosave'
 import { useKeyboard } from './useKeyboard'
 
-export function Editor({ doc }: { doc: PublicationDoc }) {
+export function Editor({ doc, revision }: { doc: PublicationDoc; revision: number }) {
   const load = useEditorStore((s) => s.load)
-  const loadedId = useEditorStore((s) => s.doc?.id)
-  useEffect(() => { if (loadedId !== doc.id) load(doc) }, [doc, loadedId, load])
+  const [ready, setReady] = useState(false)
+  // Always start from the server copy; a doc left in memory from an earlier visit may be stale.
+  useEffect(() => { load(doc, revision); setReady(true) }, [doc, revision, load])
   useKeyboard()
   useAutosave()
-  if (loadedId !== doc.id) return null
+  if (!ready) return null
   return (
     <div className="flex h-screen flex-col">
       <Toolbar />

@@ -142,6 +142,6 @@ export function withContent<T extends ContentType>(content: ContentMap, type: T,
 /** Immutable removal of one item. */
 export function withoutContent(content: ContentMap, type: ContentType, id: string): ContentMap {
   const key = CONTENT_COLLECTIONS[type]
-  const { [id]: _removed, ...rest } = content[key] as Record<string, unknown>
+  const rest = Object.fromEntries(Object.entries(content[key]).filter(([k]) => k !== id))
   return { ...content, [key]: rest }
 }
