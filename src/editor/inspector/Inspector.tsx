@@ -8,6 +8,8 @@ import { NumberField, Section } from './fields'
 import { AdPanel, ExtraPanel, HeadlinePanel, MastheadPanel, PhotoPanel, RulePanel } from './OtherPanels'
 import { PaperPanel } from './PaperPanel'
 import { StoryPanel } from './StoryPanel'
+import { AdAssistant, ExtraAssistant } from '../assistant/BoxAssistants'
+import { StoryAssistant } from '../assistant/StoryAssistant'
 
 const PANELS: Partial<Record<BlockKind, (p: { block: Block }) => ReactElement | null>> = {
   story: StoryPanel,
@@ -20,8 +22,12 @@ const PANELS: Partial<Record<BlockKind, (p: { block: Block }) => ReactElement | 
   photo: PhotoPanel,
 }
 
-/** Extra panels registered by later features (crossword, AI assistant). */
-export const EXTRA_PANELS: Partial<Record<BlockKind, (p: { block: Block }) => ReactElement | null>> = {}
+/** Writing assistants and other per-kind tools shown under the main panel. */
+export const EXTRA_PANELS: Partial<Record<BlockKind, (p: { block: Block }) => ReactElement | null>> = {
+  story: StoryAssistant,
+  ad: AdAssistant,
+  extra: ExtraAssistant,
+}
 
 function GeometryPanel({ block }: { block: Block }) {
   const apply = useEditorStore((s) => s.apply)
