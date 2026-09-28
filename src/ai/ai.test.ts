@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ClaudeProvider } from './claudeProvider'
 import { fakeProvider } from './fakeProvider'
 import { getProvider } from './getProvider'
+import { GeminiProvider } from './providers/geminiProvider'
+import { OpenAiProvider } from './providers/openaiProvider'
 import { WritingError } from './provider'
 import { draftPrompt, SYSTEM_PROMPT } from './prompts'
 
@@ -72,9 +74,24 @@ describe('getProvider order: fake, connection, env, null', () => {
     expect(decryptKey).toHaveBeenCalledWith('ct')
   })
 
-  it('rejects a connection whose provider has no writing yet, and an unreadable key', async () => {
+  it('returns the matching provider for a gemini, openai, or openrouter connection', async () => {
     vi.stubEnv('AI_PROVIDER', '')
-    getWritingConnection.mockResolvedValue({ provider: 'openai', model: 'gpt', keyCiphertext: 'ct' })
+    decryptKey.mockReturnValue('sk-test')
+
+    getWritingConnection.mockResolvedValue({ provider: 'gemini', model: 'gemini-2.5-flash', keyCiphertext: 'ct' })
+    expect(await getProvider()).toBeInstanceOf(GeminiProvider)
+
+    getWritingConnection.mockResolvedValue({ provider: 'openai', model: 'gpt-5', keyCiphertext: 'ct' })
+    expect(await getProvider()).toBeInstanceOf(OpenAiProvider)
+
+    getWritingConnection.mockResolvedValue({ provider: 'openrouter', model: 'anthropic/claude-3.5', keyCiphertext: 'ct' })
+    expect(await getProvider()).toBeInstanceOf(OpenAiProvider)
+  })
+
+  it('rejects an unknown provider and an unreadable key', async () => {
+    vi.stubEnv('AI_PROVIDER', '')
+    decryptKey.mockReturnValue('sk-test')
+    getWritingConnection.mockResolvedValue({ provider: 'mistral', model: 'x', keyCiphertext: 'ct' })
     await expect(getProvider()).rejects.toBeInstanceOf(WritingError)
 
     getWritingConnection.mockResolvedValue({ provider: 'anthropic', model: 'claude-x', keyCiphertext: 'bad' })
