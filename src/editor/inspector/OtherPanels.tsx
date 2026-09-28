@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { AD_KINDS, EXTRA_KINDS, PHOTO_TREATMENTS, type AdKind, type ExtraKind } from '@/domain/content'
+import { AD_KINDS, EXTRA_KINDS, type AdKind, type ExtraKind } from '@/domain/content'
 import type { Block } from '@/domain/types'
 import { useContentStore } from '../contentStore'
 import { useEditorStore } from '../store'
@@ -93,27 +93,6 @@ export function ExtraPanel({ block }: { block: Block }) {
         <>
           <TextField label="Title" value={String(extra.data.title ?? '')} onChange={(v) => patch('extra', extra.id, { data: { ...extra.data, title: v } })} />
           <TextField label="Lines (Label: text)" rows={8} value={itemsToText(extra.data.items)} onChange={(v) => patch('extra', extra.id, { data: { ...extra.data, items: textToItems(v) } })} />
-        </>
-      )}
-    </Section>
-  )
-}
-
-export function PhotoPanel({ block }: { block: Block }) {
-  const { attach, setStyle, refId } = useBlockEditing(block)
-  const photos = useContentStore((s) => s.content.photos)
-  const patch = useContentStore((s) => s.patch)
-  const photo = refId('photo') ? photos[refId('photo')!] : undefined
-  const options = [{ value: '', label: 'Choose a photo…' }, ...Object.values(photos).map((p) => ({ value: p.id, label: p.caption || p.originalKey.split('/').pop() || p.id }))]
-  return (
-    <Section title="Photo">
-      <SelectField label="Use photo" value={photo?.id ?? ''} options={options} onChange={(v) => v && attach('photo', v)} />
-      <SelectField label="Fit" value={String(block.style.fit ?? 'cover') as 'cover'} options={['cover', 'contain'] as const} onChange={(v) => setStyle('fit', v)} />
-      {photo && (
-        <>
-          <SelectField label="Look" value={photo.treatment} options={PHOTO_TREATMENTS} onChange={(v) => patch('photo', photo.id, { treatment: v })} />
-          <TextField label="Caption" rows={2} value={photo.caption} onChange={(v) => patch('photo', photo.id, { caption: v })} />
-          <TextField label="Credit" value={photo.credit} onChange={(v) => patch('photo', photo.id, { credit: v })} />
         </>
       )}
     </Section>

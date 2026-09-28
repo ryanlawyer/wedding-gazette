@@ -19,6 +19,7 @@ interface ContentState {
   create: <T extends CreatableType>(type: T, input: Record<string, unknown>) => Promise<ContentOf<T>>
   patch: <T extends ContentType>(type: T, id: string, patch: Partial<ContentOf<T>>) => void
   remove: (type: ContentType, id: string) => Promise<void>
+  uploadPhoto: (file: File) => Promise<ContentOf<'photo'>>
   /** Put a server-created item (e.g. an uploaded photo) into the map. */
   put: <T extends ContentType>(type: T, item: ContentOf<T>) => void
 }
@@ -68,6 +69,17 @@ export const useContentStore = create<ContentState>()((set, get) => ({
         .catch(() => set({ status: 'error' }))
     }, PATCH_DELAY_MS)
     pending.set(key, { timer, patch: merged })
+  },
+
+  uploadPhoto: async (file) => {
+    const form = new FormData()
+    form.append('file', file)
+    const res = await fetch(`/api/publications/${get().publicationId}/photos`, { method: 'POST', body: form })
+    const json = (await res.json().catch(() => null)) as { success?: boolean; data?: ContentOf<'photo'>; error?: string } | null
+    if (!res.ok || !json?.success || !json.data) throw new Error(json?.error ?? 'Upload failed.')
+    const photo = json.data
+    set((s) => ({ content: withContent(s.content, 'photo', photo) }))
+    return photo
   },
 
   remove: async (type, id) => {

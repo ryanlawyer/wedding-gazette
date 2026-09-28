@@ -49,3 +49,6 @@ next-env.d.ts
 playwright-report/
 test-results/
 coverage/
+
+# uploaded photos and PDFs (dev)
+.storage/

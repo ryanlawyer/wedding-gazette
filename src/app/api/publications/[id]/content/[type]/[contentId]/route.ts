@@ -2,6 +2,7 @@ import { ZodError } from 'zod'
 import { deleteContent, updateContent } from '@/data/contentRepo'
 import { CONTENT_TYPES, type ContentType } from '@/domain/types'
 import { fail, ok } from '@/lib/apiResponse'
+import { storage } from '@/photos/storage'
 
 type Ctx = { params: Promise<{ id: string; type: string; contentId: string }> }
 
@@ -23,5 +24,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
 export async function DELETE(_req: Request, { params }: Ctx) {
   const { id, type, contentId } = await params
   if (!isType(type)) return fail(`Unknown content type "${type}".`, 400)
-  return (await deleteContent(id, type, contentId)) ? ok({ deleted: true }) : fail('Not found.', 404)
+  if (!(await deleteContent(id, type, contentId))) return fail('Not found.', 404)
+  if (type === 'photo') await storage().removePrefix(`${id}/${contentId}`).catch(() => undefined)
+  return ok({ deleted: true })
 }
