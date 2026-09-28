@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { addBlock, newBlock } from '@/domain/doc'
 import { BLOCK_KINDS, type BlockKind } from '@/domain/types'
+import { ExportShare } from './ExportShare'
 import { useEditorStore, type SaveState } from './store'
 
 const ZOOMS = [0.25, 0.5, 0.75, 1, 1.5, 2]
@@ -57,6 +58,7 @@ export function Toolbar() {
       <span className="ml-auto text-xs text-neutral-600" data-testid="save-state" aria-live="polite">{saveLabel(saveState, dirty)}</span>
       {saveState === 'conflict' && <button type="button" className="rounded border px-2" onClick={() => window.location.reload()}>Reload</button>}
       {saveState === 'unauthorized' && <a className="rounded border px-2" href="/login" target="_blank" rel="noreferrer">Log in</a>}
+      <ExportShare />
     </header>
   )
 }

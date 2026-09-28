@@ -1,0 +1,60 @@
+'use client'
+
+import Link from 'next/link'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ContentMap } from '@/domain/content'
+import type { PublicationDoc } from '@/domain/types'
+import { SCREEN_DPI } from '@/domain/units'
+import { PageSurface } from '@/renderer/PageSurface'
+import { PageView } from '@/renderer/PageView'
+import { readerPhotoSrc } from '@/renderer/photoSrc'
+import { RenderProvider } from '@/renderer/RenderContext'
+
+function useFitScale(pageWidthIn: number) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [scale, setScale] = useState(SCREEN_DPI * 0.5)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const update = () => setScale(Math.min(SCREEN_DPI, el.clientWidth / pageWidthIn))
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [pageWidthIn])
+  return { ref, scale }
+}
+
+/** Public, read-only edition: one page at a time, fitted to the screen. */
+export function Flipbook({ doc, content }: { doc: PublicationDoc; content: ContentMap }) {
+  const [index, setIndex] = useState(0)
+  const { ref, scale } = useFitScale(doc.pageWidthIn)
+  const last = doc.pages.length - 1
+  const go = useCallback((d: number) => setIndex((i) => Math.min(last, Math.max(0, i + d))), [last])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [go])
+  const page = doc.pages[index]
+
+  return (
+    <RenderProvider value={{ doc, content, mode: 'read', photoSrc: readerPhotoSrc(doc.slug) }}>
+      <main className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-4">
+        <nav className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <button type="button" onClick={() => go(-1)} disabled={index === 0} className="rounded border bg-white px-3 py-1 disabled:opacity-40">← Previous</button>
+          <span aria-live="polite">Page {index + 1} of {doc.pages.length}</span>
+          <button type="button" onClick={() => go(1)} disabled={index === last} className="rounded border bg-white px-3 py-1 disabled:opacity-40">Next →</button>
+          <Link href={`/read/${doc.slug}/articles`} className="w-full text-center underline sm:w-auto">Read as articles</Link>
+        </nav>
+        <div ref={ref} className="w-full">
+          <div className="mx-auto shadow" style={{ width: doc.pageWidthIn * scale }}>
+            <PageSurface widthIn={doc.pageWidthIn} heightIn={doc.pageHeightIn} bleedIn={doc.bleedIn} safeIn={doc.safeIn} scale={scale} theme={doc.theme} background={page.background}>
+              <PageView page={page} scale={scale} />
+            </PageSurface>
+          </div>
+        </div>
+      </main>
+    </RenderProvider>
+  )
+}
