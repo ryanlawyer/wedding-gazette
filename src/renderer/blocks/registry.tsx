@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import type { Block, BlockKind } from '@/domain/types'
-import { AdBlock, CrosswordPlaceholder, ExtraBlock, PhotoBlock } from './boxBlocks'
+import { AdBlock, ExtraBlock, PhotoBlock } from './boxBlocks'
+import { CrosswordBlock } from './CrosswordBlock'
 import { HeadlineBlock, MastheadBlock, PullquoteBlock, RuleBlock, StoryBlock } from './textBlocks'
 
 export const BLOCK_RENDERERS: Record<BlockKind, (props: { block: Block }) => ReactElement> = {
@@ -12,5 +13,5 @@ export const BLOCK_RENDERERS: Record<BlockKind, (props: { block: Block }) => Rea
   ad: AdBlock,
   extra: ExtraBlock,
   photo: PhotoBlock,
-  crossword: CrosswordPlaceholder,
+  crossword: CrosswordBlock,
 }

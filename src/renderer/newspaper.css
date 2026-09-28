@@ -129,3 +129,15 @@
 .gz-page[data-era='broadsheet-1920'] .gz-headline { font-stretch: 62.5%; font-weight: 700; }
 .gz-page[data-era='broadsheet-1920'] .gz-folio { border-top-style: double; border-top-width: calc(var(--gz-rule) * 6); }
 
+
+/* ---------- crossword ---------- */
+.gz-crossword { height: 100%; display: flex; gap: 0.25in; overflow: hidden; font-size: 9em; }
+.gz-cw-grid { flex: 0 0 auto; height: 100%; max-width: 62%; }
+.gz-cw-cell { fill: #fff; stroke: var(--gz-ink); stroke-width: 0.04; }
+.gz-cw-block { fill: transparent; }
+.gz-cw-num { font-family: var(--gz-font-sans); font-size: 0.26px; fill: var(--gz-ink); }
+.gz-cw-letter { font-family: var(--gz-font-sans); font-weight: 700; font-size: 0.6px; text-anchor: middle; fill: var(--gz-ink); }
+.gz-cw-clues { flex: 1; column-count: 2; column-gap: 0.16in; font-size: 0.95em; line-height: 1.25; }
+.gz-clues + .gz-clues { margin-top: 0.4em; }
+.gz-clues-head { font-family: var(--gz-font-display); font-size: 1.6em; text-transform: var(--gz-headline-case); border-bottom: var(--gz-rule) solid var(--gz-ink); margin-bottom: 0.2em; }
+.gz-clues p { margin: 0 0 0.2em; }

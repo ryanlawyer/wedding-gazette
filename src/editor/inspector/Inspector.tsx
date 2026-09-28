@@ -6,6 +6,7 @@ import type { Block, BlockKind } from '@/domain/types'
 import { useEditorStore } from '../store'
 import { NumberField, Section } from './fields'
 import { AdPanel, ExtraPanel, HeadlinePanel, MastheadPanel, RulePanel } from './OtherPanels'
+import { CrosswordPanel } from './CrosswordPanel'
 import { PhotoPanel } from './PhotoPanel'
 import { PaperPanel } from './PaperPanel'
 import { StoryPanel } from './StoryPanel'
@@ -21,6 +22,7 @@ const PANELS: Partial<Record<BlockKind, (p: { block: Block }) => ReactElement | 
   ad: AdPanel,
   extra: ExtraPanel,
   photo: PhotoPanel,
+  crossword: CrosswordPanel,
 }
 
 /** Writing assistants and other per-kind tools shown under the main panel. */

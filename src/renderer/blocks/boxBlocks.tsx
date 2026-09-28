@@ -59,6 +59,3 @@ export function PhotoBlock({ block }: { block: Block }) {
   )
 }
 
-export function CrosswordPlaceholder() {
-  return <div className="gz-placeholder">Crossword</div>
-}
