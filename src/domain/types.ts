@@ -36,13 +36,20 @@ export interface Page {
   blocks: Block[]
 }
 
+export const ERA_PRESETS = ['tabloid-1970', 'weekly-1950', 'broadsheet-1920'] as const
+export type EraPreset = (typeof ERA_PRESETS)[number]
+
 export interface Theme {
+  preset: EraPreset
+  fontMasthead: string
   fontDisplay: string
   fontBody: string
   fontSans: string
   ink: string
   paper: string
   ruleWeightPt: number
+  columnRules: boolean
+  headlineCase: 'upper' | 'title'
 }
 
 export interface PublicationDoc {

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { BLOCK_KINDS, CONTENT_TYPES } from './types'
+import { BLOCK_KINDS, CONTENT_TYPES, ERA_PRESETS } from './types'
 import { MIN_BLOCK_IN } from './units'
 
 // zod v4 numbers reject Infinity/NaN by default, so no .finite() is needed.
@@ -32,13 +32,18 @@ export const pageSchema = z.object({
   blocks: z.array(blockSchema),
 })
 
+// New fields carry defaults so theme JSON saved before presets existed still parses.
 export const themeSchema = z.object({
-  fontDisplay: z.string(),
-  fontBody: z.string(),
-  fontSans: z.string(),
-  ink: z.string(),
-  paper: z.string(),
-  ruleWeightPt: z.number().positive(),
+  preset: z.enum(ERA_PRESETS).default('tabloid-1970'),
+  fontMasthead: z.string().max(80).default('Libre Franklin'),
+  fontDisplay: z.string().max(80),
+  fontBody: z.string().max(80),
+  fontSans: z.string().max(80),
+  ink: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  paper: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  ruleWeightPt: z.number().positive().max(12),
+  columnRules: z.boolean().default(true),
+  headlineCase: z.enum(['upper', 'title']).default('upper'),
 })
 
 export const docSchema = z.object({

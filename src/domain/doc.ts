@@ -1,15 +1,9 @@
 import { defaultId, type IdFn } from './ids'
+import { DEFAULT_PRESET, THEME_PRESETS } from './themes'
 import type { Block, BlockKind, Page, PublicationDoc, Theme } from './types'
 import { MIN_BLOCK_IN, roundIn } from './units'
 
-export const DEFAULT_THEME: Theme = {
-  fontDisplay: 'Playfair Display',
-  fontBody: 'Libre Baskerville',
-  fontSans: 'IBM Plex Sans Condensed',
-  ink: '#111111',
-  paper: '#f2efe8',
-  ruleWeightPt: 0.75,
-}
+export const DEFAULT_THEME: Theme = THEME_PRESETS[DEFAULT_PRESET]
 
 export interface CreateDocInput {
   id?: string

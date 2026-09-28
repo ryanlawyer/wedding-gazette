@@ -4,7 +4,7 @@ import { toDoc, type PublicationRow } from './docMapper'
 const row: PublicationRow = {
   id: 'pub1', slug: 'pub-1', title: 'Pub', mastheadText: 'The Pub',
   pageWidthIn: 11, pageHeightIn: 17, bleedIn: 0.125, safeIn: 0.375,
-  theme: { fontDisplay: 'A', fontBody: 'B', fontSans: 'C', ink: '#000', paper: '#fff', ruleWeightPt: 1 },
+  theme: { fontDisplay: 'A', fontBody: 'B', fontSans: 'C', ink: '#000000', paper: '#ffffff', ruleWeightPt: 1 },
   brief: { names: 'R & N' },
   createdAt: new Date(), updatedAt: new Date(),
   pages: [
