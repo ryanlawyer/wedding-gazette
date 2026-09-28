@@ -105,6 +105,9 @@ model Photo {
   credit        String      @default("")
   variants      Json        @default("{}")
   treatment     String      @default("halftone")
+  source        String      @default("upload") // 'upload' | 'generated' | 'stylized'
+  prompt        String?
+  sourcePhotoId String?
   createdAt     DateTime    @default(now())
 
   @@index([publicationId])

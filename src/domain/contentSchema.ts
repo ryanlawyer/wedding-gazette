@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { AD_KINDS, EXTRA_KINDS, PHOTO_TREATMENTS, SECTION_KINDS } from './content'
+import { AD_KINDS, EXTRA_KINDS, PHOTO_SOURCES, PHOTO_TREATMENTS, SECTION_KINDS } from './content'
 
 const text = (max: number) => z.string().max(max)
 const styleValue = z.union([z.string(), z.number(), z.boolean()])
@@ -79,6 +79,9 @@ export const photoPatchSchema = z.object({
   credit: text(200),
   treatment: z.enum(PHOTO_TREATMENTS),
 }).partial().strict()
+
+/** The photo `source` field. Server-set only (photos are never created from client JSON), so it is not in the patch schema. */
+export const photoSourceSchema = z.enum(PHOTO_SOURCES)
 
 export const CREATE_SCHEMAS = {
   article: articleCreateSchema,

@@ -19,6 +19,10 @@ export type PhotoTreatment = (typeof PHOTO_TREATMENTS)[number]
 export const PHOTO_VARIANTS = ['thumb', 'preview', 'print'] as const
 export type PhotoVariant = (typeof PHOTO_VARIANTS)[number]
 
+/** How a photo came to be: an editor upload, an AI illustration, or an AI restyle of an upload. */
+export const PHOTO_SOURCES = ['upload', 'generated', 'stylized'] as const
+export type PhotoSource = (typeof PHOTO_SOURCES)[number]
+
 export interface TranscriptEntry {
   role: 'assistant' | 'user'
   kind: 'questions' | 'answers' | 'draft' | 'rewrite' | 'notes'
@@ -62,6 +66,15 @@ export interface Photo {
   credit: string
   variants: Partial<Record<PhotoVariant, string>>
   treatment: PhotoTreatment
+  /**
+   * How the photo was made. AI results are 'generated' or 'stylized'; only 'upload' photos may be restyled.
+   * Optional on the type (older fixtures omit it); the DB column is NOT NULL DEFAULT 'upload' and the repo always sets it.
+   */
+  source?: PhotoSource
+  /** The prompt an AI photo was made from. Private: never exposed in the web edition. */
+  prompt?: string | null
+  /** For a 'stylized' photo, the upload it was redrawn from. Private: never exposed in the web edition. */
+  sourcePhotoId?: string | null
 }
 
 export interface CrosswordWord {

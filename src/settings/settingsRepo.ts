@@ -131,3 +131,9 @@ export async function getWritingConnection(): Promise<AiConnection | null> {
   const row = await prisma.appSettings.findUnique({ where: { id: SETTINGS_ID }, include: { writingConnection: true } })
   return row?.writingConnection ?? null
 }
+
+/** The connection chosen for images (raw row incl. ciphertext), or null. Read-only: does not create the singleton. */
+export async function getImageConnection(): Promise<AiConnection | null> {
+  const row = await prisma.appSettings.findUnique({ where: { id: SETTINGS_ID }, include: { imageConnection: true } })
+  return row?.imageConnection ?? null
+}
