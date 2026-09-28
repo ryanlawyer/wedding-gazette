@@ -4,12 +4,21 @@ import type { BlockKind, ContentType, PublicationDoc } from '@/domain/types'
 /** Brief keys the printed page itself shows (masthead folio and ear). Everything else stays private. */
 const PUBLIC_BRIEF_KEYS = ['weddingDate', 'town', 'weatherEar']
 
-/** Placed refs, each paired with the kind of the block that placed it (a block's kind and its ref type can disagree). */
-const refs = (doc: PublicationDoc) =>
-  doc.pages.flatMap((p) => p.blocks).flatMap((b) => (b.content.type === 'ref' ? [{ kind: b.kind, ref: b.content }] : []))
+/**
+ * The content type each block kind actually renders. A block's `kind` and its ref's `contentType` can disagree
+ * (the schema stores them independently); the renderer dispatches by kind, so a mismatched ref never appears on
+ * the page. The web edition must expose only what renders, or a malformed block could leak an unrelated record.
+ */
+const KIND_CONTENT: Partial<Record<BlockKind, ContentType>> = {
+  story: 'article', pullquote: 'article', photo: 'photo', ad: 'ad', extra: 'extra', crossword: 'crossword',
+}
+const rendersRef = (kind: BlockKind, contentType: ContentType): boolean => KIND_CONTENT[kind] === contentType
 
-/** Only an ad shown by an actual ad block puts its illustration on the page. */
-const showsAdIllustration = (kind: BlockKind, contentType: ContentType): boolean => kind === 'ad' && contentType === 'ad'
+/** Placed refs the page actually renders, each paired with the kind of the block that placed it. */
+const renderedRefs = (doc: PublicationDoc) =>
+  doc.pages
+    .flatMap((p) => p.blocks)
+    .flatMap((b) => (b.content.type === 'ref' && rendersRef(b.kind, b.content.contentType) ? [b.content] : []))
 
 /**
  * Photo ids a guest may fetch: photos placed directly on a page, plus the illustration of any placed ad
@@ -17,9 +26,9 @@ const showsAdIllustration = (kind: BlockKind, contentType: ContentType): boolean
  */
 export function placedPhotoIds(doc: PublicationDoc, content: ContentMap): Set<string> {
   const ids = new Set<string>()
-  for (const { kind, ref } of refs(doc)) {
+  for (const ref of renderedRefs(doc)) {
     if (ref.contentType === 'photo') ids.add(ref.contentId)
-    if (showsAdIllustration(kind, ref.contentType)) {
+    if (ref.contentType === 'ad') {
       const ad = getContent(content, 'ad', ref.contentId)
       if (ad?.imagePhotoId) ids.add(ad.imagePhotoId)
     }
@@ -34,19 +43,19 @@ const scrub = (type: ContentType, item: AnyContent): AnyContent => {
   return item
 }
 
-/** What a guest may see: only content placed on a page, with private fields removed. */
+/** What a guest may see: only content a page actually renders, with private fields removed. */
 export function publicView(doc: PublicationDoc, content: ContentMap): { doc: PublicationDoc; content: ContentMap } {
   let visible = emptyContentMap()
   const addPhoto = (id: string) => {
     const photo = getContent(content, 'photo', id)
     if (photo) visible = withContent(visible, 'photo', scrub('photo', photo) as never)
   }
-  for (const { kind, ref } of refs(doc)) {
+  for (const ref of renderedRefs(doc)) {
     const item = getContent(content, ref.contentType, ref.contentId)
     if (!item || !CONTENT_COLLECTIONS[ref.contentType]) continue
     visible = withContent(visible, ref.contentType, scrub(ref.contentType, item) as never)
-    // A placed ad's illustration is content the page shows, so it joins the public photos — but only when a real ad block placed it.
-    if (showsAdIllustration(kind, ref.contentType) && (item as Ad).imagePhotoId) addPhoto((item as Ad).imagePhotoId as string)
+    // A placed ad's illustration is content the page shows, so it joins the public photos.
+    if (ref.contentType === 'ad' && (item as Ad).imagePhotoId) addPhoto((item as Ad).imagePhotoId as string)
   }
   const brief = Object.fromEntries(Object.entries(doc.brief).filter(([k]) => PUBLIC_BRIEF_KEYS.includes(k)))
   return { doc: { ...doc, brief }, content: visible }

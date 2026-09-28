@@ -52,17 +52,20 @@ describe('publicView', () => {
     expect(placedPhotoIds(doc, content)).toEqual(new Set(['gen1']))
   })
 
-  it('does not expose an ad\'s illustration when a non-ad block references the ad', () => {
+  it('does not expose content when a block\'s kind does not match its ref (renderer would never show it)', () => {
     let doc = createDoc({ slug: 's', title: 'T' }, sequentialIds())
-    // A malformed story block referencing an ad: AdBlock never renders it, so its illustration must stay private.
+    // A story block pointing at an ad, and a rule block pointing at a photo: neither renders, so both stay private.
     doc = addBlock(doc, 'id-1', newBlock('story', { content: { type: 'ref', contentType: 'ad', contentId: 'placedAd' } }))
+    doc = addBlock(doc, 'id-2', newBlock('rule', { content: { type: 'ref', contentType: 'photo', contentId: 'ph1' } }))
     const content = {
       ...emptyContentMap(),
       ads: { placedAd: ad('placedAd', 'gen1') },
-      photos: { gen1: photo('gen1', { source: 'generated', prompt: 'secret', sourcePhotoId: 'orig-1' }) },
+      photos: { gen1: photo('gen1', { source: 'generated' }), ph1: photo('ph1') },
     }
 
-    expect(publicView(doc, content).content.photos).toEqual({})
+    const view = publicView(doc, content)
+    expect(view.content.photos).toEqual({})
+    expect(view.content.ads).toEqual({})
     expect(placedPhotoIds(doc, content)).toEqual(new Set())
   })
 })
