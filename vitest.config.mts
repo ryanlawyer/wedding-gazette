@@ -8,6 +8,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     pool: 'threads',
+    maxWorkers: 4,
     setupFiles: ['./vitest.setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     exclude: ['src/**/*.integration.test.ts', 'node_modules/**'],
