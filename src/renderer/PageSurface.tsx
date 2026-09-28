@@ -1,0 +1,36 @@
+import type { CSSProperties, ReactNode } from 'react'
+import type { PageBackground, Theme } from '@/domain/types'
+
+export interface PageSurfaceProps {
+  widthIn: number
+  heightIn: number
+  bleedIn: number
+  safeIn: number
+  scale: number
+  theme: Theme
+  background: PageBackground
+  showGuides?: boolean
+  children?: ReactNode
+}
+
+export function PageSurface({ widthIn, heightIn, bleedIn, safeIn, scale, theme, background, showGuides = false, children }: PageSurfaceProps) {
+  const style: CSSProperties = {
+    position: 'relative',
+    width: widthIn * scale,
+    height: heightIn * scale,
+    background: background === 'paper' ? theme.paper : 'transparent',
+    color: theme.ink,
+    fontFamily: `'${theme.fontBody}', Georgia, serif`,
+  }
+  return (
+    <div data-testid="page-surface" style={style}>
+      {showGuides && (
+        <>
+          <div aria-hidden style={{ position: 'absolute', inset: -bleedIn * scale, border: '1px dashed rgba(220,38,38,0.6)', pointerEvents: 'none' }} />
+          <div aria-hidden style={{ position: 'absolute', inset: safeIn * scale, border: '1px dashed rgba(37,99,235,0.5)', pointerEvents: 'none' }} />
+        </>
+      )}
+      {children}
+    </div>
+  )
+}
