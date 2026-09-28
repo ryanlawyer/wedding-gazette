@@ -39,4 +39,13 @@ describe('listModels', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })))
     await expect(listModels('openai', 'text', 'bad')).rejects.toThrow(/rejected/i)
   })
+
+  it('bypasses the cache when useCache is false, so a bad key cannot ride a stale hit', async () => {
+    const good = vi.fn(async () => new Response(JSON.stringify(geminiBody), { status: 200 }))
+    vi.stubGlobal('fetch', good)
+    await listModels('gemini', 'text', 'good-key') // caches
+    good.mockResolvedValueOnce(new Response('{}', { status: 401 }))
+    await expect(listModels('gemini', 'text', 'bad-key', { useCache: false })).rejects.toThrow(/rejected/i)
+    expect(good).toHaveBeenCalledTimes(2)
+  })
 })

@@ -9,9 +9,15 @@ import { GET as getSettings } from './route'
 // CI has no SETTINGS_ENCRYPTION_KEY; the test provides one so saving a key works.
 beforeEach(() => vi.stubEnv('SETTINGS_ENCRYPTION_KEY', Buffer.alloc(32, 3).toString('base64')))
 afterEach(() => vi.unstubAllEnvs())
+
+// Clean up only what this test created, so running against a populated dev database is safe.
+const createdIds: string[] = []
 afterAll(async () => {
-  await prisma.appSettings.deleteMany({ where: { id: 'app' } })
-  await prisma.aiConnection.deleteMany()
+  await prisma.appSettings.updateMany({
+    where: { id: 'app' },
+    data: { writingConnectionId: null, imageConnectionId: null, visionConnectionId: null },
+  })
+  if (createdIds.length) await prisma.aiConnection.deleteMany({ where: { id: { in: createdIds } } })
 })
 
 const json = async (res: Response) => (await res.json()) as { success: boolean; data: Record<string, unknown> | null; error: string | null }
@@ -27,6 +33,7 @@ describe('settings API (needs DATABASE_URL + running db)', () => {
     })))
     expect(created.success).toBe(true)
     const id = created.data!.id as string
+    createdIds.push(id)
     expect(created.data).not.toHaveProperty('key')
     expect(created.data).not.toHaveProperty('keyCiphertext')
     expect(created.data!.keyLast4).toBe('abcd')

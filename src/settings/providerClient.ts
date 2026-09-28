@@ -31,7 +31,8 @@ export async function testConnection(target: TestTarget): Promise<TestResult> {
     if (target.provider === 'anthropic' && target.capability === 'text') {
       await claudeFromConnection(target.apiKey, target.model).verify()
     } else {
-      await listModels(target.provider, target.capability, target.apiKey)
+      // Bypass the cache so a stale list can't make a rejected key look valid.
+      await listModels(target.provider, target.capability, target.apiKey, { useCache: false })
     }
     return { ok: true }
   } catch (err) {

@@ -90,11 +90,21 @@ async function readError(res: Response, provider: Provider): Promise<string> {
   return detail ? `The provider (${provider}) returned an error: ${detail}` : `The provider (${provider}) returned an error (HTTP ${res.status}).`
 }
 
+interface ListOptions {
+  now?: number
+  /** Skip the cache entirely (used when testing a connection — a stale hit must not pass a bad key). */
+  useCache?: boolean
+}
+
 /** Fetch and filter a provider's model list. Throws `ProviderError` with a plain message on failure. */
-export async function listModels(provider: Provider, capability: Capability, apiKey: string, now: number = Date.now()): Promise<string[]> {
+export async function listModels(provider: Provider, capability: Capability, apiKey: string, opts: ListOptions = {}): Promise<string[]> {
+  const now = opts.now ?? Date.now()
+  const useCache = opts.useCache ?? true
   const cacheKey = `${provider}:${capability}`
-  const hit = cache.get(cacheKey)
-  if (hit && now - hit.at < CACHE_MS) return hit.models
+  if (useCache) {
+    const hit = cache.get(cacheKey)
+    if (hit && now - hit.at < CACHE_MS) return hit.models
+  }
 
   let res: Response
   const { url, init } = modelRequest(provider, apiKey)
@@ -106,6 +116,6 @@ export async function listModels(provider: Provider, capability: Capability, api
   if (!res.ok) throw new ProviderError(await readError(res, provider))
   const body = await res.json().catch(() => null)
   const models = filterModels(provider, capability, parseModels(provider, body))
-  cache.set(cacheKey, { at: now, models })
+  if (useCache) cache.set(cacheKey, { at: now, models })
   return models
 }

@@ -32,6 +32,11 @@ describe('settings crypto', () => {
     expect(hasEncryptionKey()).toBe(false)
   })
 
+  it('fails closed on non-canonical base64 (a stray character is not silently dropped)', () => {
+    vi.stubEnv('SETTINGS_ENCRYPTION_KEY', `${Buffer.alloc(32, 7).toString('base64').slice(0, -1)}!`)
+    expect(hasEncryptionKey()).toBe(false)
+  })
+
   it('rejects a tampered payload', () => {
     vi.stubEnv('SETTINGS_ENCRYPTION_KEY', KEY)
     const stored = encryptKey('secret')
