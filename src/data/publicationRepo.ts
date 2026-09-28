@@ -51,6 +51,17 @@ const blockRow = (b: Block, pageId: string): Prisma.BlockCreateManyInput => ({
   rotationDeg: b.rotationDeg, z: b.z, locked: b.locked, style: json(b.style), content: json(b.content),
 })
 
+export class OwnershipError extends Error {}
+
+/** Page or block ids in `doc` that already belong to a different publication. */
+async function foreignIds(doc: PublicationDoc, pageIds: string[], blockIds: string[]): Promise<string[]> {
+  const [pages, blocks] = await Promise.all([
+    prisma.page.findMany({ where: { id: { in: pageIds }, publicationId: { not: doc.id } }, select: { id: true } }),
+    prisma.block.findMany({ where: { id: { in: blockIds }, page: { publicationId: { not: doc.id } } }, select: { id: true } }),
+  ])
+  return [...pages, ...blocks].map((r) => r.id)
+}
+
 /**
  * Persist the whole document. Blocks are replaced wholesale (nothing references
  * a block row), which keeps the write to a fixed handful of queries.
@@ -58,6 +69,8 @@ const blockRow = (b: Block, pageId: string): Prisma.BlockCreateManyInput => ({
 export async function saveDoc(doc: PublicationDoc): Promise<void> {
   const pageIds = doc.pages.map((p) => p.id)
   const blocks = doc.pages.flatMap((p) => p.blocks.map((b) => blockRow(b, p.id)))
+  const foreign = await foreignIds(doc, pageIds, blocks.map((b) => String(b.id)))
+  if (foreign.length > 0) throw new OwnershipError('Document references pages or blocks from another paper.')
   await prisma.$transaction(async (tx) => {
     await tx.publication.update({
       where: { id: doc.id },
