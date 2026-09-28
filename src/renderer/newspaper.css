@@ -86,6 +86,8 @@
 .gz-ad-classified { border-width: var(--gz-rule); text-align: left; font-family: var(--gz-font-body); }
 .gz-ad-classified .gz-ad-head { font-size: 1.2em; font-family: var(--gz-font-sans); font-weight: 800; }
 .gz-ad-sponsor { border-style: double; border-width: calc(var(--gz-rule) * 6); }
+.gz-ad-illustration { position: relative; overflow: hidden; margin: 0.3em auto; max-height: 60%; }
+.gz-ad-illustration img { display: block; width: 100%; height: 100%; object-fit: contain; }
 
 /* ---------- extras ---------- */
 .gz-extra { height: 100%; overflow: hidden; border: var(--gz-rule) solid var(--gz-ink); padding: 0.5em; font-size: 9em; }

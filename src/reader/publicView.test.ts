@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyContentMap, type Article, type Photo } from '@/domain/content'
+import { emptyContentMap, type Ad, type Article, type Photo } from '@/domain/content'
 import { addBlock, createDoc, newBlock } from '@/domain/doc'
 import { sequentialIds } from '@/domain/ids'
 import type { PublicationDoc } from '@/domain/types'
@@ -9,7 +9,11 @@ const art = (id: string): Article => ({
   id, publicationId: 'p', sectionKind: 'profile', headline: id, deck: '', byline: '', dateline: '', body: 'b', pullQuote: null, status: 'draft',
   aiTranscript: [{ role: 'user', kind: 'answers', text: 'secret', at: 'now' }],
 })
-const photo = (id: string): Photo => ({ id, publicationId: 'p', originalKey: `p/${id}/original.jpg`, mime: 'image/jpeg', widthPx: 1, heightPx: 1, caption: '', credit: '', variants: {}, treatment: 'halftone' })
+const photo = (id: string, extra: Partial<Photo> = {}): Photo => ({
+  id, publicationId: 'p', originalKey: `p/${id}/original.jpg`, mime: 'image/jpeg', widthPx: 1, heightPx: 1, caption: '', credit: '',
+  variants: { preview: `p/${id}/preview.jpg` }, treatment: 'halftone', source: 'upload', prompt: null, sourcePhotoId: null, ...extra,
+})
+const ad = (id: string, imagePhotoId: string | null): Ad => ({ id, publicationId: 'p', adKind: 'display', headline: id, body: '', imagePhotoId, style: {} })
 
 describe('publicView', () => {
   it('keeps only placed content, strips transcripts and storage keys, and trims the brief', () => {
@@ -24,6 +28,44 @@ describe('publicView', () => {
     expect(Object.keys(view.content.photos)).toEqual(['ph1'])
     expect(view.content.photos.ph1.originalKey).toBe('')
     expect(view.doc.brief).toEqual({ weddingDate: 'June 6', town: 'Asheville' })
-    expect(placedPhotoIds(doc)).toEqual(new Set(['ph1']))
+    expect(placedPhotoIds(doc, content)).toEqual(new Set(['ph1']))
+  })
+
+  it('exposes a placed ad\'s illustration but not an unplaced ad\'s, and scrubs its private fields', () => {
+    let doc = createDoc({ slug: 's', title: 'T' }, sequentialIds())
+    doc = addBlock(doc, 'id-1', newBlock('ad', { content: { type: 'ref', contentType: 'ad', contentId: 'placedAd' } }))
+    const content = {
+      ...emptyContentMap(),
+      ads: { placedAd: ad('placedAd', 'gen1'), looseAd: ad('looseAd', 'gen2') },
+      photos: {
+        gen1: photo('gen1', { source: 'generated', prompt: 'a bakery', sourcePhotoId: 'orig-1', credit: 'Illustration' }),
+        gen2: photo('gen2', { source: 'generated', prompt: 'unused', sourcePhotoId: 'orig-2', credit: 'Illustration' }),
+      },
+    }
+
+    const view = publicView(doc, content)
+    expect(Object.keys(view.content.photos)).toEqual(['gen1'])
+    expect(view.content.photos.gen1.prompt).toBeNull()
+    expect(view.content.photos.gen1.sourcePhotoId).toBeNull()
+    expect(view.content.photos.gen1.originalKey).toBe('')
+    expect(view.content.photos.gen1.variants).toEqual({})
+    expect(placedPhotoIds(doc, content)).toEqual(new Set(['gen1']))
+  })
+
+  it('does not expose content when a block\'s kind does not match its ref (renderer would never show it)', () => {
+    let doc = createDoc({ slug: 's', title: 'T' }, sequentialIds())
+    // A story block pointing at an ad, and a rule block pointing at a photo: neither renders, so both stay private.
+    doc = addBlock(doc, 'id-1', newBlock('story', { content: { type: 'ref', contentType: 'ad', contentId: 'placedAd' } }))
+    doc = addBlock(doc, 'id-2', newBlock('rule', { content: { type: 'ref', contentType: 'photo', contentId: 'ph1' } }))
+    const content = {
+      ...emptyContentMap(),
+      ads: { placedAd: ad('placedAd', 'gen1') },
+      photos: { gen1: photo('gen1', { source: 'generated' }), ph1: photo('ph1') },
+    }
+
+    const view = publicView(doc, content)
+    expect(view.content.photos).toEqual({})
+    expect(view.content.ads).toEqual({})
+    expect(placedPhotoIds(doc, content)).toEqual(new Set())
   })
 })

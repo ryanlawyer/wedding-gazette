@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import {
   CONTENT_COLLECTIONS, emptyContentMap, type Ad, type Article, type ContentMap, type ContentOf,
-  type Crossword, type Extra, type Photo,
+  type Crossword, type Extra, type Photo, type PhotoSource, type PhotoTreatment,
 } from '@/domain/content'
 import { CREATE_SCHEMAS, PATCH_SCHEMAS, type CreatableType } from '@/domain/contentSchema'
 import type { ContentType } from '@/domain/types'
@@ -39,6 +39,7 @@ const TO_DOMAIN: { [T in ContentType]: (r: Row) => ContentOf<T> } = {
   photo: (r) => ({
     id: r.id, publicationId: r.publicationId, originalKey: r.originalKey, mime: r.mime, widthPx: r.widthPx,
     heightPx: r.heightPx, caption: r.caption, credit: r.credit, variants: r.variants, treatment: r.treatment,
+    source: r.source, prompt: r.prompt ?? null, sourcePhotoId: r.sourcePhotoId ?? null,
   }) as Photo,
   crossword: (r) => ({
     id: r.id, publicationId: r.publicationId, size: r.size, symmetric: r.symmetric, seed: r.seed, words: r.words,
@@ -72,9 +73,15 @@ export interface PhotoRecordInput {
   widthPx: number
   heightPx: number
   variants?: Photo['variants']
+  /** Defaults to 'upload' (DB default). AI routes set 'generated' or 'stylized'. */
+  source?: PhotoSource
+  prompt?: string | null
+  sourcePhotoId?: string | null
+  credit?: string
+  treatment?: PhotoTreatment
 }
 
-/** Photos are created by the upload pipeline, never from client JSON. */
+/** Photos are created by the upload pipeline or the image routes, never from client JSON. */
 export async function createPhotoRecord(publicationId: string, input: PhotoRecordInput): Promise<Photo> {
   const row = await prisma.photo.create({
     data: { ...input, variants: (input.variants ?? {}) as Prisma.InputJsonValue, publicationId },

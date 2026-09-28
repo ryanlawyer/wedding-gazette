@@ -1,3 +1,5 @@
+import { GeminiImageProvider } from '@/ai/images/geminiProvider'
+import { OpenAiImageProvider } from '@/ai/images/openaiProvider'
 import { buildWritingProvider } from '@/ai/providers'
 import { WritingError } from '@/ai/provider'
 import { createRateLimiter } from '@/auth/rateLimit'
@@ -29,6 +31,13 @@ function messageOf(err: unknown): string {
  */
 export async function testConnection(target: TestTarget): Promise<TestResult> {
   try {
+    if (target.capability === 'image') {
+      const provider = target.provider === 'gemini'
+        ? new GeminiImageProvider(target.apiKey, target.model)
+        : new OpenAiImageProvider(target.apiKey, target.model)
+      await provider.generate({ prompt: 'A small black dot on white.' })
+      return { ok: true }
+    }
     if (target.capability === 'text') {
       await buildWritingProvider(target.provider, target.apiKey, target.model).verify()
     } else {

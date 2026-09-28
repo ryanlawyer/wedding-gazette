@@ -8,12 +8,18 @@ import { Placeholder } from './Placeholder'
 const paragraphs = (body: string): string[] => body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
 
 export function AdBlock({ block }: { block: Block }) {
-  const { content } = useRender()
+  const { content, photoSrc, mode } = useRender()
   const ad = resolveRef(content, block) as Ad | undefined
   if (!ad) return <Placeholder>Ad — pick or write one in the side panel</Placeholder>
+  const image = ad.imagePhotoId ? (content.photos[ad.imagePhotoId] as Photo | undefined) : undefined
   return (
     <div className={`gz-ad gz-ad-${ad.adKind}`}>
       {ad.headline && <div className="gz-ad-head">{ad.headline}</div>}
+      {image && (
+        <div className={`gz-ad-illustration gz-treat-${image.treatment}`}>
+          <img src={photoSrc(image, mode === 'print' ? 'print' : 'preview')} alt={image.caption} draggable={false} />
+        </div>
+      )}
       {paragraphs(ad.body).map((p, i) => <p key={i}>{p}</p>)}
     </div>
   )
