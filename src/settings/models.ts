@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { PROVIDER_BASE_URL, ProviderError, type Capability, type Provider } from './providers'
 
 /** Live model lists, filtered to the capability being configured and cached briefly in memory. */
@@ -10,6 +11,11 @@ interface RawModel {
 
 const CACHE_MS = 5 * 60_000
 const cache = new Map<string, { at: number; models: string[] }>()
+
+/** A short, non-reversible fingerprint of the key, so cached lists never cross credentials. */
+function keyFingerprint(apiKey: string): string {
+  return createHash('sha256').update(apiKey).digest('hex').slice(0, 16)
+}
 
 /** Test helper: drop the in-memory cache. */
 export function clearModelCache(): void {
@@ -82,12 +88,11 @@ export function filterModels(provider: Provider, capability: Capability, models:
   return Array.from(new Set(kept)).sort()
 }
 
-async function readError(res: Response, provider: Provider): Promise<string> {
+// Status-based only: never echo the provider's raw error body, which could contain the submitted key.
+function readError(res: Response, provider: Provider): string {
   if (res.status === 401 || res.status === 403) return 'The API key was rejected by the provider.'
   if (res.status === 429) return 'The provider is rate-limiting requests. Try again in a minute.'
-  const body = (await res.json().catch(() => null)) as { error?: { message?: string } | string } | null
-  const detail = typeof body?.error === 'string' ? body.error : body?.error?.message
-  return detail ? `The provider (${provider}) returned an error: ${detail}` : `The provider (${provider}) returned an error (HTTP ${res.status}).`
+  return `The provider (${provider}) returned an error (HTTP ${res.status}).`
 }
 
 interface ListOptions {
@@ -100,7 +105,7 @@ interface ListOptions {
 export async function listModels(provider: Provider, capability: Capability, apiKey: string, opts: ListOptions = {}): Promise<string[]> {
   const now = opts.now ?? Date.now()
   const useCache = opts.useCache ?? true
-  const cacheKey = `${provider}:${capability}`
+  const cacheKey = `${provider}:${capability}:${keyFingerprint(apiKey)}`
   if (useCache) {
     const hit = cache.get(cacheKey)
     if (hit && now - hit.at < CACHE_MS) return hit.models
@@ -113,7 +118,7 @@ export async function listModels(provider: Provider, capability: Capability, api
   } catch {
     throw new ProviderError(`Could not reach the provider (${provider}).`)
   }
-  if (!res.ok) throw new ProviderError(await readError(res, provider))
+  if (!res.ok) throw new ProviderError(readError(res, provider))
   const body = await res.json().catch(() => null)
   const models = filterModels(provider, capability, parseModels(provider, body))
   if (useCache) cache.set(cacheKey, { at: now, models })

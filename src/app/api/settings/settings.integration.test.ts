@@ -11,12 +11,10 @@ beforeEach(() => vi.stubEnv('SETTINGS_ENCRYPTION_KEY', Buffer.alloc(32, 3).toStr
 afterEach(() => vi.unstubAllEnvs())
 
 // Clean up only what this test created, so running against a populated dev database is safe.
+// Deleting the connection clears any pick that referenced it (onDelete: SetNull), so pre-existing
+// picks on the shared settings row are left untouched.
 const createdIds: string[] = []
 afterAll(async () => {
-  await prisma.appSettings.updateMany({
-    where: { id: 'app' },
-    data: { writingConnectionId: null, imageConnectionId: null, visionConnectionId: null },
-  })
   if (createdIds.length) await prisma.aiConnection.deleteMany({ where: { id: { in: createdIds } } })
 })
 

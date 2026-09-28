@@ -48,4 +48,13 @@ describe('listModels', () => {
     await expect(listModels('gemini', 'text', 'bad-key', { useCache: false })).rejects.toThrow(/rejected/i)
     expect(good).toHaveBeenCalledTimes(2)
   })
+
+  it('caches per key, so a second key does not reuse the first key result', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(geminiBody), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await listModels('gemini', 'text', 'key-A')
+    await listModels('gemini', 'text', 'key-A') // cache hit, no fetch
+    await listModels('gemini', 'text', 'key-B') // different key, must fetch
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
 })

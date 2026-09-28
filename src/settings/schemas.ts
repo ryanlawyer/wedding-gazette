@@ -3,8 +3,14 @@ import { CAPABILITIES, PROVIDERS } from './providers'
 
 const purpose = z.enum(['writing', 'image', 'vision'])
 
-// No control characters: a line-wrapped key can make a provider SDK throw an error that echoes the key.
-const apiKey = z.string().min(1).max(400).regex(/^[^\u0000-\u001f\u007f]+$/, 'The key contains invalid characters.')
+// No control characters (a line-wrapped key can make a provider SDK throw an error that echoes it) and
+// not blank (a whitespace-only value would silently overwrite a working key on edit).
+const apiKey = z
+  .string()
+  .min(1)
+  .max(400)
+  .regex(/^[^\u0000-\u001f\u007f]+$/, 'The key contains invalid characters.')
+  .refine((v) => v.trim().length > 0, 'The key cannot be blank.')
 
 export const createConnectionBody = z.object({
   provider: z.enum(PROVIDERS),

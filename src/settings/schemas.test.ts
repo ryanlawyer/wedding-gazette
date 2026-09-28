@@ -11,4 +11,8 @@ describe('settings schemas', () => {
   it('rejects a key with control characters (which a provider SDK could echo in an error)', () => {
     expect(createConnectionBody.safeParse({ ...base, key: 'sk-ant-\nabcd' }).success).toBe(false)
   })
+
+  it('rejects a blank (whitespace-only) key so it cannot overwrite a working one', () => {
+    expect(createConnectionBody.safeParse({ ...base, key: '   ' }).success).toBe(false)
+  })
 })
