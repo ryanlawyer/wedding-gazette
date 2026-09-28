@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { listPublications } from '@/data/publicationRepo'
-import { NewPaperForm } from './NewPaperForm'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,7 +8,7 @@ export default async function EditorHome() {
   return (
     <main className="mx-auto max-w-2xl p-8">
       <h1 className="mb-4 text-2xl font-semibold">Your papers</h1>
-      <NewPaperForm />
+      <Link href="/editor/new" className="inline-block rounded bg-black px-4 py-2 text-white">Start a new paper</Link>
       <ul className="mt-6 flex flex-col gap-2">
         {papers.map((p) => (
           <li key={p.id} className="flex items-baseline gap-2">

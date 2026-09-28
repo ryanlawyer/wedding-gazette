@@ -40,6 +40,19 @@ describe('publications API', () => {
     expect((await docGet(new Request('http://x'), ctx('missing-id'))).status).toBe(404)
   })
 
+  it('creates a paper from onboarding with facts, look, and a laid-out front page', async () => {
+    const res = await createPost(new Request('http://x/api/publications', json({
+      title: 'Ryan & Nicole', mastheadText: 'The Daily Vow', preset: 'weekly-1950', frontPage: true,
+      brief: { couple: 'Ryan and Nicole', weddingDate: 'June 6', town: 'Asheville, N.C.' },
+    })))
+    expect(res.status).toBe(201)
+    const doc = ((await res.json()) as { data: PublicationDoc }).data
+    created.push(doc.id)
+    expect(doc).toMatchObject({ mastheadText: 'The Daily Vow', brief: { couple: 'Ryan and Nicole' }, theme: { preset: 'weekly-1950' } })
+    expect(doc.pages[0].blocks.length).toBe(8)
+    expect(doc.pages[0].blocks.some((b) => b.content.type === 'ref')).toBe(true)
+  })
+
   it('rejects a save from a stale tab with 409', async () => {
     const doc = ((await (await createPost(new Request('http://x', json({ title: 'Two Tabs' })))).json()) as { data: PublicationDoc }).data
     created.push(doc.id)

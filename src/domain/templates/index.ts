@@ -109,3 +109,13 @@ export function placeTemplate(doc: PublicationDoc, pageId: string, template: Pag
   })
   return { ...doc, pages: doc.pages.map((p) => (p.id === pageId ? { ...p, blocks } : p)) }
 }
+
+/** API input for the content a template seed creates. */
+export function seedInput(seed: Exclude<TemplateSeed, { text: string }>): Record<string, unknown> {
+  switch (seed.type) {
+    case 'article': return { sectionKind: seed.sectionKind }
+    case 'ad': return { adKind: seed.adKind }
+    case 'extra': return { extraKind: seed.extraKind, data: { title: seed.title, items: [] } }
+    case 'crossword': return {}
+  }
+}

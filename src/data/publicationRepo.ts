@@ -1,7 +1,8 @@
 import type { Prisma } from '@prisma/client'
 import { createDoc } from '@/domain/doc'
+import { applyPreset } from '@/domain/themes'
 import { slugify } from '@/domain/slug'
-import type { Block, PublicationDoc } from '@/domain/types'
+import type { Block, EraPreset, PublicationDoc } from '@/domain/types'
 import { toDoc } from './docMapper'
 import { prisma } from './prisma'
 
@@ -16,10 +17,19 @@ export interface PublicationSummary {
   updatedAt: Date
 }
 
-export async function createPublication(input: { title: string; mastheadText?: string }): Promise<PublicationDoc> {
+export interface NewPublicationInput {
+  title: string
+  mastheadText?: string
+  brief?: Record<string, string>
+  preset?: EraPreset
+}
+
+export async function createPublication(input: NewPublicationInput): Promise<PublicationDoc> {
   const title = input.title.trim()
   if (!title) throw new Error('Title is required')
-  const draft = createDoc({ slug: slugify(title), title, mastheadText: input.mastheadText?.trim() || title })
+  const base = createDoc({ slug: slugify(title), title, mastheadText: input.mastheadText?.trim() || title })
+  const withLook = input.preset ? applyPreset(base, input.preset) : base
+  const draft = { ...withLook, brief: { ...(input.brief ?? {}) } }
   const row = await prisma.publication.create({
     data: {
       id: draft.id, slug: draft.slug, title: draft.title, mastheadText: draft.mastheadText,

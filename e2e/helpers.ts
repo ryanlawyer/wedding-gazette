@@ -13,10 +13,10 @@ export async function login(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/editor$/)
 }
 
-export async function newPaper(page: Page, prefix = 'E2E Gazette'): Promise<string> {
-  const title = `${prefix} ${Date.now()}`
-  await page.getByLabel('Paper title').fill(title)
-  await page.getByRole('button', { name: 'New paper' }).click()
-  await expect(page).toHaveURL(/\/editor\/[^/]+$/)
-  return title
+export async function newPaper(page: Page, couple = 'Ryan and Nicole'): Promise<void> {
+  await page.getByRole('link', { name: 'Start a new paper' }).click()
+  await page.getByLabel('The couple').fill(`${couple} ${Date.now()}`)
+  await page.getByLabel('Masthead').fill('The Daily Vow')
+  await page.getByRole('button', { name: 'Create my paper' }).click()
+  await expect(page).toHaveURL(/\/editor\/(?!new)[^/]+$/, { timeout: 30_000 })
 }

@@ -1,0 +1,41 @@
+import { expect, test } from '@playwright/test'
+import sharp from 'sharp'
+import { login, newPaper } from './helpers'
+
+// Needs AI_PROVIDER="fake" in .env so the assistant answers without an API key.
+test('writes a story, adds a photo, exports a PDF, and reads the paper online', async ({ page }) => {
+  test.setTimeout(240_000)
+  await login(page)
+  await newPaper(page)
+
+  // Front-page lead: write it with the assistant.
+  const lead = page.locator('.gz-page [data-kind="story"]').first()
+  await lead.click()
+  await page.getByRole('button', { name: 'Write it' }).click()
+  await expect(lead.locator('.gz-story-head')).toContainText('Make News', { timeout: 30_000 })
+
+  // Photo: upload into the front-page photo box.
+  await page.locator('.gz-page [data-kind="photo"]').first().click()
+  const jpg = await sharp({ create: { width: 2400, height: 1800, channels: 3, background: '#808080' } }).jpeg().toBuffer()
+  await page.getByLabel(/Upload a photo/).setInputFiles({ name: 'couple.jpg', mimeType: 'image/jpeg', buffer: jpg })
+  await expect(page.getByText(/dpi at this size/)).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId('save-state')).toHaveText('Saved', { timeout: 15_000 })
+
+  // Export.
+  await page.getByRole('button', { name: 'Export PDF' }).click()
+  const download = page.getByRole('link', { name: 'Download PDF' })
+  await expect(download).toBeVisible({ timeout: 150_000 })
+  const pdf = await page.request.get((await download.getAttribute('href'))!)
+  expect(pdf.headers()['content-type']).toBe('application/pdf')
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-')
+
+  // Read online without logging in.
+  await page.getByRole('button', { name: 'Share' }).click()
+  const shareUrl = await page.getByLabel('Share link').inputValue()
+  const reader = await page.context().browser()!.newPage()
+  await reader.goto(shareUrl)
+  await expect(reader.getByText('Page 1 of 4')).toBeVisible()
+  await expect(reader.locator('.gz-nameplate')).toHaveText('The Daily Vow')
+  await reader.getByRole('link', { name: 'Read as articles' }).click()
+  await expect(reader.getByRole('heading', { level: 2 }).first()).toContainText('Make News')
+})

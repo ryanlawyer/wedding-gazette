@@ -12,8 +12,10 @@ test('rejects a wrong passphrase, then logs in, creates a paper, drags a block, 
   await newPaper(page)
 
   await page.getByLabel('Add block').selectOption('headline')
-  const block = page.locator('[data-kind="headline"]')
-  await expect(block).toHaveAttribute('data-selected', 'true')
+  const added = page.locator('[data-kind="headline"][data-selected="true"]')
+  await expect(added).toBeVisible()
+  const id = await added.getAttribute('data-block-id')
+  const block = page.locator(`[data-block-id="${id}"]`)
   const before = (await block.boundingBox())!
   const cx = before.x + before.width / 2
   const cy = before.y + before.height / 2
@@ -26,7 +28,7 @@ test('rejects a wrong passphrase, then logs in, creates a paper, drags a block, 
 
   await expect(page.getByTestId('save-state')).toHaveText('Saved', { timeout: 10_000 })
   await page.reload()
-  const reloaded = (await page.locator('[data-kind="headline"]').boundingBox())!
+  const reloaded = (await block.boundingBox())!
   expect(Math.abs(reloaded.x - after.x)).toBeLessThan(2)
   expect(Math.abs(reloaded.y - after.y)).toBeLessThan(2)
 })
