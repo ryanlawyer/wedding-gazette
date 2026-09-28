@@ -1,0 +1,58 @@
+'use client'
+
+import Link from 'next/link'
+import { addBlock, newBlock } from '@/domain/doc'
+import { BLOCK_KINDS, type BlockKind } from '@/domain/types'
+import { useEditorStore, type SaveState } from './store'
+
+const ZOOMS = [0.25, 0.5, 0.75, 1, 1.5, 2]
+
+const saveLabel = (saveState: SaveState, dirty: boolean): string => {
+  if (saveState === 'saving') return 'Saving…'
+  if (saveState === 'error') return 'Save failed — retrying'
+  return dirty ? 'Unsaved changes' : 'Saved'
+}
+
+export function Toolbar() {
+  const title = useEditorStore((s) => s.doc?.title ?? '')
+  const currentPageId = useEditorStore((s) => s.currentPageId)
+  const zoom = useEditorStore((s) => s.zoom)
+  const setZoom = useEditorStore((s) => s.setZoom)
+  const apply = useEditorStore((s) => s.apply)
+  const select = useEditorStore((s) => s.select)
+  const undo = useEditorStore((s) => s.undo)
+  const redo = useEditorStore((s) => s.redo)
+  const canUndo = useEditorStore((s) => s.past.length > 0)
+  const canRedo = useEditorStore((s) => s.future.length > 0)
+  const saveState = useEditorStore((s) => s.saveState)
+  const dirty = useEditorStore((s) => s.dirty)
+
+  const add = (kind: BlockKind) => {
+    if (!currentPageId) return
+    const block = newBlock(kind)
+    apply((d) => addBlock(d, currentPageId, block))
+    select(block.id)
+  }
+
+  return (
+    <header className="flex items-center gap-3 border-b bg-white px-3 py-2 text-sm">
+      <Link href="/editor" className="text-neutral-500 hover:underline">Papers</Link>
+      <strong>{title}</strong>
+      <span className="flex items-center gap-1">Add block
+        <select aria-label="Add block" value="" className="rounded border px-1"
+          onChange={(e) => { if (e.target.value) add(e.target.value as BlockKind) }}>
+          <option value="">Choose…</option>
+          {BLOCK_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+        </select>
+      </span>
+      <span className="flex items-center gap-1">Zoom
+        <select aria-label="Zoom" value={String(zoom)} className="rounded border px-1" onChange={(e) => setZoom(Number(e.target.value))}>
+          {ZOOMS.map((z) => <option key={z} value={String(z)}>{Math.round(z * 100)}%</option>)}
+        </select>
+      </span>
+      <button type="button" onClick={undo} disabled={!canUndo} className="rounded border px-2 disabled:opacity-40">Undo</button>
+      <button type="button" onClick={redo} disabled={!canRedo} className="rounded border px-2 disabled:opacity-40">Redo</button>
+      <span className="ml-auto text-xs text-neutral-600" data-testid="save-state" aria-live="polite">{saveLabel(saveState, dirty)}</span>
+    </header>
+  )
+}

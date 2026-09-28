@@ -1,0 +1,35 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createDoc } from '@/domain/doc'
+import { sequentialIds } from '@/domain/ids'
+import { useEditorStore } from './store'
+import { Toolbar } from './Toolbar'
+
+beforeEach(() => useEditorStore.getState().load(createDoc({ slug: 's', title: 'T' }, sequentialIds())))
+
+describe('Toolbar', () => {
+  it('adds a block of the chosen kind to the current page and selects it', () => {
+    render(<Toolbar />)
+    fireEvent.change(screen.getByLabelText('Add block'), { target: { value: 'headline' } })
+    const s = useEditorStore.getState()
+    expect(s.doc!.pages[0].blocks).toHaveLength(1)
+    expect(s.doc!.pages[0].blocks[0].kind).toBe('headline')
+    expect(s.selectedBlockId).toBe(s.doc!.pages[0].blocks[0].id)
+  })
+  it('changes zoom and exposes undo/redo state', () => {
+    render(<Toolbar />)
+    fireEvent.change(screen.getByLabelText('Zoom'), { target: { value: '1' } })
+    expect(useEditorStore.getState().zoom).toBe(1)
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Add block'), { target: { value: 'ad' } })
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(useEditorStore.getState().doc!.pages[0].blocks).toHaveLength(0)
+  })
+  it('shows the save state', () => {
+    render(<Toolbar />)
+    expect(screen.getByTestId('save-state')).toHaveTextContent('Saved')
+    fireEvent.change(screen.getByLabelText('Add block'), { target: { value: 'ad' } })
+    expect(screen.getByTestId('save-state')).toHaveTextContent('Unsaved changes')
+  })
+})
