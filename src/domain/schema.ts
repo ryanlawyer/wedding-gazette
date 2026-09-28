@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DEFAULT_PRESET, THEME_PRESETS } from './themes'
 import { BLOCK_KINDS, CONTENT_TYPES, ERA_PRESETS } from './types'
 import { MIN_BLOCK_IN } from './units'
 
@@ -33,7 +34,7 @@ export const pageSchema = z.object({
 })
 
 // New fields carry defaults so theme JSON saved before presets existed still parses.
-export const themeSchema = z.object({
+const themeObject = z.object({
   preset: z.enum(ERA_PRESETS).default('tabloid-1970'),
   fontMasthead: z.string().max(80).default('Libre Franklin'),
   fontDisplay: z.string().max(80),
@@ -45,6 +46,12 @@ export const themeSchema = z.object({
   columnRules: z.boolean().default(true),
   headlineCase: z.enum(['upper', 'title']).default('upper'),
 })
+
+/** Themes saved before era presets existed are upgraded to the default preset. */
+export const themeSchema = z.preprocess(
+  (v) => (v && typeof v === 'object' && !('preset' in v) ? THEME_PRESETS[DEFAULT_PRESET] : v),
+  themeObject,
+)
 
 export const docSchema = z.object({
   id: z.string().min(1),

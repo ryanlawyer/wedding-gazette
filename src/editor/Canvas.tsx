@@ -9,6 +9,9 @@ import { GRID_IN, SCREEN_DPI } from '@/domain/units'
 import { blockStyle } from '@/renderer/BlockView'
 import { PageSurface } from '@/renderer/PageSurface'
 import { PageView } from '@/renderer/PageView'
+import { editorPhotoSrc } from '@/renderer/photoSrc'
+import { RenderProvider } from '@/renderer/RenderContext'
+import { useContentStore } from './contentStore'
 import { commitDrag, commitResize, commitRotate } from './geometry'
 import { useEditorStore } from './store'
 
@@ -45,6 +48,7 @@ export function Canvas() {
   const apply = useEditorStore((s) => s.apply)
   const page = doc?.pages.find((p) => p.id === currentPageId)
   const { registerRef, target, guides } = useMoveableTargets(selectedBlockId, [page, zoom])
+  const content = useContentStore((s) => s.content)
   const surfaceRef = useRef<HTMLDivElement>(null)
   const moveableRef = useRef<Moveable>(null)
   const sel = selectedBlockId && doc ? findBlock(doc, selectedBlockId)?.block : undefined
@@ -93,7 +97,9 @@ export function Canvas() {
       <div ref={surfaceRef} className="relative inline-block" onMouseDown={(e) => { if (e.target === e.currentTarget.firstChild) select(null) }}>
         <PageSurface widthIn={doc.pageWidthIn} heightIn={doc.pageHeightIn} bleedIn={doc.bleedIn} safeIn={doc.safeIn}
           scale={scale} theme={doc.theme} background={page.background} showGuides>
-          <PageView page={page} scale={scale} selectedBlockId={selectedBlockId} onSelect={select} registerRef={registerRef} />
+          <RenderProvider value={{ doc, content, mode: 'edit', photoSrc: editorPhotoSrc(doc.id) }}>
+            <PageView page={page} scale={scale} selectedBlockId={selectedBlockId} onSelect={select} registerRef={registerRef} />
+          </RenderProvider>
         </PageSurface>
         {target && selected && !selected.locked && (
           <Moveable

@@ -24,9 +24,9 @@ describe('theme presets', () => {
     expect(next.theme).toEqual(THEME_PRESETS['broadsheet-1920'])
     expect(doc.theme.preset).toBe('tabloid-1970')
   })
-  it('fills new theme fields for rows saved before presets existed', () => {
+  it('upgrades themes saved before presets existed to the default preset', () => {
     const legacy = { fontDisplay: 'A', fontBody: 'B', fontSans: 'C', ink: '#111111', paper: '#f2efe8', ruleWeightPt: 0.75 }
-    expect(themeSchema.parse(legacy)).toMatchObject({ preset: 'tabloid-1970', columnRules: true, headlineCase: 'upper' })
+    expect(themeSchema.parse(legacy)).toEqual(THEME_PRESETS['tabloid-1970'])
     const doc = { ...createDoc({ slug: 's', title: 'T' }, sequentialIds()), theme: legacy }
     expect(docSchema.safeParse(doc).success).toBe(true)
   })

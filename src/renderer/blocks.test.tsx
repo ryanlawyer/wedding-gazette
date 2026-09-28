@@ -1,0 +1,54 @@
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { emptyContentMap, type Article } from '@/domain/content'
+import { addBlock, createDoc, newBlock } from '@/domain/doc'
+import { sequentialIds } from '@/domain/ids'
+import { applyPreset } from '@/domain/themes'
+import type { PublicationDoc } from '@/domain/types'
+import { PageSurface } from './PageSurface'
+import { PageView } from './PageView'
+import { RenderProvider } from './RenderContext'
+
+const article: Article = {
+  id: 'a1', publicationId: 'p', sectionKind: 'front-page-lead', headline: 'Ryan to Nicole: I Do', deck: 'The pair who met at a party',
+  byline: 'By a Staff Writer', dateline: '', body: 'First paragraph.\n\nSecond paragraph.', pullQuote: 'Best decision ever', status: 'draft', aiTranscript: [],
+}
+
+function renderPage(blocks: ReturnType<typeof newBlock>[]) {
+  let doc: PublicationDoc = { ...createDoc({ slug: 's', title: 'T', mastheadText: 'The Daily Vow' }, sequentialIds()), brief: { weddingDate: 'Saturday, June 6', town: 'Asheville, N.C.' } }
+  for (const b of blocks) doc = addBlock(doc, doc.pages[0].id, b)
+  const content = { ...emptyContentMap(), articles: { a1: article } }
+  render(
+    <RenderProvider value={{ doc, content, mode: 'read', photoSrc: () => '' }}>
+      <PageView page={doc.pages[0]} scale={96} />
+    </RenderProvider>,
+  )
+}
+
+describe('block renderers', () => {
+  it('renders a story from its article: headline, deck, byline, paragraphs', () => {
+    renderPage([newBlock('story', { content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+    expect(screen.getByRole('heading', { name: 'Ryan to Nicole: I Do' })).toBeInTheDocument()
+    expect(screen.getByText('The pair who met at a party')).toBeInTheDocument()
+    expect(screen.getByText('Second paragraph.')).toBeInTheDocument()
+  })
+  it('renders the masthead name and folio from the paper', () => {
+    renderPage([newBlock('masthead', {}, sequentialIds('m'))])
+    expect(screen.getByText('The Daily Vow')).toBeInTheDocument()
+    expect(screen.getByText(/Saturday, June 6/)).toBeInTheDocument()
+  })
+  it('shows a placeholder when a story has no article yet', () => {
+    renderPage([newBlock('story', {}, sequentialIds('s'))])
+    expect(screen.getByText(/Choose or write a story/)).toBeInTheDocument()
+  })
+})
+
+describe('PageSurface theme', () => {
+  it('exposes the era and theme variables on the page root', () => {
+    const doc = applyPreset(createDoc({ slug: 's', title: 'T' }, sequentialIds()), 'weekly-1950')
+    render(<PageSurface widthIn={11} heightIn={17} bleedIn={0.125} safeIn={0.375} scale={96} theme={doc.theme} background="paper" />)
+    const el = screen.getByTestId('page-surface')
+    expect(el).toHaveAttribute('data-era', 'weekly-1950')
+    expect(el.style.getPropertyValue('--gz-font-masthead')).toMatch(/Ultra/)
+  })
+})

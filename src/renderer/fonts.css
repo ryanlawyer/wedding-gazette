@@ -1,0 +1,18 @@
+/* Self-hosted so print rendering never depends on the network. */
+@import '@fontsource/libre-franklin/600.css';
+@import '@fontsource/libre-franklin/800.css';
+@import '@fontsource/libre-franklin/900-italic.css';
+@import '@fontsource/league-gothic/400.css';
+@import '@fontsource/pt-serif/400.css';
+@import '@fontsource/pt-serif/400-italic.css';
+@import '@fontsource/pt-serif/700.css';
+@import '@fontsource/ultra/400.css';
+@import '@fontsource/rokkitt/700.css';
+@import '@fontsource/rokkitt/800.css';
+@import '@fontsource/noticia-text/400.css';
+@import '@fontsource/noticia-text/400-italic.css';
+@import '@fontsource/noticia-text/700.css';
+@import '@fontsource/unifrakturmaguntia/400.css';
+@import '@fontsource-variable/noto-serif/wdth.css';
+@import '@fontsource/old-standard-tt/400.css';
+@import '@fontsource/old-standard-tt/400-italic.css';

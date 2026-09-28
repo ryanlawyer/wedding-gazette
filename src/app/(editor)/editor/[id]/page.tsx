@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { listContent } from '@/data/contentRepo'
 import { getDoc, getRevision } from '@/data/publicationRepo'
 import { Editor } from '@/editor/Editor'
 
@@ -8,5 +9,6 @@ export default async function EditorPage({ params }: { params: Promise<{ id: str
   const { id } = await params
   const [doc, revision] = await Promise.all([getDoc(id), getRevision(id)])
   if (!doc) notFound()
-  return <Editor doc={doc} revision={revision ?? 0} />
+  const content = await listContent(id)
+  return <Editor doc={doc} revision={revision ?? 0} content={content} />
 }

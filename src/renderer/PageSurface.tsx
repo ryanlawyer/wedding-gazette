@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { themeCssVars } from '@/domain/themes'
 import type { PageBackground, Theme } from '@/domain/types'
 
 export interface PageSurfaceProps {
@@ -14,16 +15,18 @@ export interface PageSurfaceProps {
 }
 
 export function PageSurface({ widthIn, heightIn, bleedIn, safeIn, scale, theme, background, showGuides = false, children }: PageSurfaceProps) {
-  const style: CSSProperties = {
+  const style = {
+    ...themeCssVars(theme),
     position: 'relative',
     width: widthIn * scale,
     height: heightIn * scale,
     background: background === 'paper' ? theme.paper : 'transparent',
     color: theme.ink,
-    fontFamily: `'${theme.fontBody}', Georgia, serif`,
-  }
+    // 1em = 1pt at the current zoom, so block CSS sizes type in points.
+    fontSize: scale / 72,
+  } as CSSProperties
   return (
-    <div data-testid="page-surface" style={style}>
+    <div data-testid="page-surface" className="gz-page" data-era={theme.preset} style={style}>
       {showGuides && (
         <>
           <div aria-hidden style={{ position: 'absolute', inset: -bleedIn * scale, border: '1px dashed rgba(220,38,38,0.6)', pointerEvents: 'none' }} />

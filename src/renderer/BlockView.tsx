@@ -24,7 +24,6 @@ export function blockStyle(block: Block, scale: number): CSSProperties {
     transform: `rotate(${block.rotationDeg}deg)`,
     transformOrigin: 'center center',
     zIndex: block.z,
-    fontSize: scale * 0.16,
   }
 }
 
