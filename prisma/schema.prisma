@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Publication {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  title        String
+  mastheadText String   @default("")
+  pageWidthIn  Float    @default(11)
+  pageHeightIn Float    @default(17)
+  bleedIn      Float    @default(0.125)
+  safeIn       Float    @default(0.375)
+  theme        Json
+  brief        Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  pages       Page[]
+  articles    Article[]
+  ads         Ad[]
+  photos      Photo[]
+  crosswords  Crossword[]
+  extras      Extra[]
+  snapshots   PublicationSnapshot[]
+  submissions Submission[]
+}
+
+model Page {
+  id            String      @id
+  publicationId String
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  index         Int
+  background    String      @default("paper")
+  blocks        Block[]
+
+  @@index([publicationId, index])
+}
+
+model Block {
+  id          String  @id
+  pageId      String
+  page        Page    @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  kind        String
+  xIn         Float
+  yIn         Float
+  wIn         Float
+  hIn         Float
+  rotationDeg Float   @default(0)
+  z           Int
+  locked      Boolean @default(false)
+  style       Json    @default("{}")
+  content     Json
+
+  @@index([pageId])
+}
+
+model Article {
+  id            String      @id @default(cuid())
+  publicationId String
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  sectionKind   String
+  headline      String      @default("")
+  deck          String      @default("")
+  byline        String      @default("")
+  dateline      String      @default("")
+  body          String      @default("")
+  pullQuote     String?
+  status        String      @default("draft")
+  aiTranscript  Json        @default("[]")
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([publicationId])
+}
+
+model Ad {
+  id            String      @id @default(cuid())
+  publicationId String
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  adKind        String
+  headline      String      @default("")
+  body          String      @default("")
+  imagePhotoId  String?
+  style         Json        @default("{}")
+
+  @@index([publicationId])
+}
+
+model Photo {
+  id            String      @id @default(cuid())
+  publicationId String
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  originalKey   String
+  mime          String
+  widthPx       Int
+  heightPx      Int
+  caption       String      @default("")
+  credit        String      @default("")
+  variants      Json        @default("{}")
+  treatment     String      @default("halftone")
+  createdAt     DateTime    @default(now())
+
+  @@index([publicationId])
+}
+
+model Crossword {
+  id            String      @id @default(cuid())
+  publicationId String
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  size          Int         @default(13)
+  symmetric     Boolean     @default(true)
+  seed          Int         @default(1)
+  words         Json        @default("[]")
+  grid          Json        @default("[]")
+  placements    Json        @default("[]")
+  unplaced      Json        @default("[]")
+
+  @@index([publicationId])
+}
+
+model Extra {
+  id            String      @id @default(cuid())
+  publicationId String
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  extraKind     String
+  data          Json        @default("{}")
+
+  @@index([publicationId])
+}
+
+model PublicationSnapshot {
+  id            String      @id @default(cuid())
+  publicationId String
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  label         String
+  json          Json
+  pdfKey        String?
+  createdAt     DateTime    @default(now())
+
+  @@index([publicationId])
+}
+
+model Contributor {
+  id          String       @id @default(cuid())
+  name        String
+  email       String       @unique
+  createdAt   DateTime     @default(now())
+  submissions Submission[]
+}
+
+model Submission {
+  id            String      @id @default(cuid())
+  publicationId String
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  contributorId String
+  contributor   Contributor @relation(fields: [contributorId], references: [id], onDelete: Cascade)
+  kind          String
+  payload       Json
+  status        String      @default("pending")
+  createdAt     DateTime    @default(now())
+}

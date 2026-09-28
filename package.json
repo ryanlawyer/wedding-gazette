@@ -14,7 +14,8 @@
     "test:e2e": "playwright test",
     "db:up": "docker compose up -d db",
     "db:migrate": "prisma migrate dev",
-    "db:generate": "prisma generate"
+    "db:generate": "prisma generate",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

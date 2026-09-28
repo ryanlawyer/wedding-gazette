@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    container_name: wedding-gazette-db
+    environment:
+      POSTGRES_USER: gazette
+      POSTGRES_PASSWORD: gazette
+      POSTGRES_DB: gazette
+    ports:
+      - "55433:5432"
+    volumes:
+      - gazette-db:/var/lib/postgresql/data
+volumes:
+  gazette-db:

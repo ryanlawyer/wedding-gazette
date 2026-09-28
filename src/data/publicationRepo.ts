@@ -1,0 +1,81 @@
+import type { Prisma } from '@prisma/client'
+import { createDoc } from '@/domain/doc'
+import { slugify } from '@/domain/slug'
+import type { Block, PublicationDoc } from '@/domain/types'
+import { toDoc } from './docMapper'
+import { prisma } from './prisma'
+
+const json = (v: unknown): Prisma.InputJsonValue => v as Prisma.InputJsonValue
+
+const include = { pages: { include: { blocks: true } } } as const
+
+export interface PublicationSummary {
+  id: string
+  slug: string
+  title: string
+  updatedAt: Date
+}
+
+export async function createPublication(input: { title: string; mastheadText?: string }): Promise<PublicationDoc> {
+  const title = input.title.trim()
+  if (!title) throw new Error('Title is required')
+  const draft = createDoc({ slug: slugify(title), title, mastheadText: input.mastheadText?.trim() || title })
+  const row = await prisma.publication.create({
+    data: {
+      id: draft.id, slug: draft.slug, title: draft.title, mastheadText: draft.mastheadText,
+      pageWidthIn: draft.pageWidthIn, pageHeightIn: draft.pageHeightIn, bleedIn: draft.bleedIn, safeIn: draft.safeIn,
+      theme: json(draft.theme), brief: json(draft.brief),
+      pages: { create: draft.pages.map((p) => ({ id: p.id, index: p.index, background: p.background })) },
+    },
+    include,
+  })
+  return toDoc(row)
+}
+
+export async function getDoc(id: string): Promise<PublicationDoc | null> {
+  const row = await prisma.publication.findUnique({ where: { id }, include })
+  return row ? toDoc(row) : null
+}
+
+export async function getDocBySlug(slug: string): Promise<PublicationDoc | null> {
+  const row = await prisma.publication.findUnique({ where: { slug }, include })
+  return row ? toDoc(row) : null
+}
+
+export async function listPublications(): Promise<PublicationSummary[]> {
+  return prisma.publication.findMany({ select: { id: true, slug: true, title: true, updatedAt: true }, orderBy: { updatedAt: 'desc' } })
+}
+
+const blockRow = (b: Block, pageId: string): Prisma.BlockCreateManyInput => ({
+  id: b.id, pageId, kind: b.kind, xIn: b.xIn, yIn: b.yIn, wIn: b.wIn, hIn: b.hIn,
+  rotationDeg: b.rotationDeg, z: b.z, locked: b.locked, style: json(b.style), content: json(b.content),
+})
+
+/**
+ * Persist the whole document. Blocks are replaced wholesale (nothing references
+ * a block row), which keeps the write to a fixed handful of queries.
+ */
+export async function saveDoc(doc: PublicationDoc): Promise<void> {
+  const pageIds = doc.pages.map((p) => p.id)
+  const blocks = doc.pages.flatMap((p) => p.blocks.map((b) => blockRow(b, p.id)))
+  await prisma.$transaction(async (tx) => {
+    await tx.publication.update({
+      where: { id: doc.id },
+      data: {
+        title: doc.title, mastheadText: doc.mastheadText,
+        pageWidthIn: doc.pageWidthIn, pageHeightIn: doc.pageHeightIn, bleedIn: doc.bleedIn, safeIn: doc.safeIn,
+        theme: json(doc.theme), brief: json(doc.brief),
+      },
+    })
+    await tx.page.deleteMany({ where: { publicationId: doc.id, id: { notIn: pageIds } } })
+    for (const page of doc.pages) {
+      await tx.page.upsert({
+        where: { id: page.id },
+        create: { id: page.id, publicationId: doc.id, index: page.index, background: page.background },
+        update: { index: page.index, background: page.background },
+      })
+    }
+    await tx.block.deleteMany({ where: { page: { publicationId: doc.id } } })
+    if (blocks.length > 0) await tx.block.createMany({ data: blocks })
+  }, { timeout: 15_000 })
+}
