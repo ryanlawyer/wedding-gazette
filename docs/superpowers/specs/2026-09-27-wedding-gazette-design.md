@@ -105,3 +105,15 @@ Vitest unit (domain, ai, export ≥80%); integration against docker Postgres; Pl
 ## 11. v1 cut line
 
 Out (v2): contributors, story linking, multi-select/rulers/grouping, more extras, CMYK conversion.
+
+## 12. Changes made during the build (2026-09-27)
+
+- **Look**: Ryan chose the 1970s picture tabloid as the default; the 1950s weekly and 1920s broadsheet ship as presets chosen per paper (onboarding or the Paper panel). Print is pure black and white. Reference renders: `design/directions/`.
+- **Tone**: mixed by section (dignified stories, deadpan comic extras), encoded in `src/ai/sections.ts`.
+- **Masthead**: chosen in onboarding (`/editor/new`) with AI suggestions.
+- **Storage**: photos and PDFs live on a Render persistent disk (`STORAGE_DIR`), not R2. Fewer credentials; same local-disk code in dev.
+- **Section prompts**: TypeScript constants in `src/ai/sections.ts` and `src/ai/prompts.ts` instead of `prompts/sections/*.md`.
+- **Crossword**: freeform placer (first word across the middle, others placed where they cross most). No symmetric grid.
+- **Preflight** reports problems but never blocks the PDF, so proofs can always be downloaded.
+- **Two tabs**: saves carry a revision number; a stale tab gets "Changed in another tab — reload" instead of overwriting.
+- **AI without a key**: routes return 503 with a clear message; `AI_PROVIDER="fake"` gives canned text for development and tests.
