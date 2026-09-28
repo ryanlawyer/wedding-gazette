@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import type { PublicationDoc } from '@/domain/types'
+import { useContentStore } from './contentStore'
 import { useEditorStore } from './store'
 
 export type SaveResult = 'saved' | 'stale' | 'error' | 'conflict' | 'unauthorized'
@@ -56,12 +57,16 @@ export function useAutosave(delayMs = 1500, retryMs = 5000): void {
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
-      if (useEditorStore.getState().dirty) e.preventDefault()
+      if (useEditorStore.getState().dirty || useContentStore.getState().hasPending()) {
+        void useContentStore.getState().flush()
+        e.preventDefault()
+      }
     }
     window.addEventListener('beforeunload', warn)
     return () => {
       window.removeEventListener('beforeunload', warn)
       // Leaving the editor in-app (Papers link, Back) must not drop pending edits.
+      void useContentStore.getState().flush()
       const s = useEditorStore.getState()
       if (s.doc && s.dirty && s.saveState !== 'saving' && s.saveState !== 'conflict') void save(s.doc, fetch, true)
     }

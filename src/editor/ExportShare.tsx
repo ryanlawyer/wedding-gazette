@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import type { Finding } from '@/export/preflight'
+import { useContentStore } from './contentStore'
 import { save } from './useAutosave'
 import { useEditorStore } from './store'
 
@@ -22,6 +23,7 @@ export function ExportShare() {
     try {
       const s = useEditorStore.getState()
       if (s.dirty && s.doc) await save(s.doc)
+      await useContentStore.getState().flush()
       const res = await fetch(`/api/publications/${doc.id}/export`, { method: 'POST' })
       const json = (await res.json()) as { success: boolean; data: ExportResult | null; error: string | null }
       if (!json.success || !json.data) throw new Error(json.error ?? 'Export failed.')

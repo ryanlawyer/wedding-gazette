@@ -16,7 +16,7 @@ export type ExtraKind = (typeof EXTRA_KINDS)[number]
 export const PHOTO_TREATMENTS = ['halftone', 'grayscale', 'none'] as const
 export type PhotoTreatment = (typeof PHOTO_TREATMENTS)[number]
 
-export const PHOTO_VARIANTS = ['thumb', 'preview'] as const
+export const PHOTO_VARIANTS = ['thumb', 'preview', 'print'] as const
 export type PhotoVariant = (typeof PHOTO_VARIANTS)[number]
 
 export interface TranscriptEntry {

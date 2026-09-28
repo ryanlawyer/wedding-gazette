@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname),
   // Native / binary packages run from node_modules instead of being bundled.
   serverExternalPackages: ['sharp', 'heic-convert', 'libheif-js', 'playwright', 'playwright-core'],
+  // Photo uploads (up to 25 MB) pass through middleware, which otherwise truncates bodies at 10 MB.
+  experimental: { middlewareClientMaxBodySize: '26mb' },
 }
 
 export default nextConfig

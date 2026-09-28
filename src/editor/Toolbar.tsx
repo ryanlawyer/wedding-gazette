@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { addBlock, newBlock } from '@/domain/doc'
 import { BLOCK_KINDS, type BlockKind } from '@/domain/types'
+import { useContentStore } from './contentStore'
 import { ExportShare } from './ExportShare'
 import { useEditorStore, type SaveState } from './store'
 
@@ -29,6 +30,7 @@ export function Toolbar() {
   const canRedo = useEditorStore((s) => s.future.length > 0)
   const saveState = useEditorStore((s) => s.saveState)
   const dirty = useEditorStore((s) => s.dirty)
+  const textStatus = useContentStore((s) => s.status)
 
   const add = (kind: BlockKind) => {
     if (!currentPageId) return
@@ -55,7 +57,7 @@ export function Toolbar() {
       </span>
       <button type="button" onClick={undo} disabled={!canUndo} className="rounded border px-2 disabled:opacity-40">Undo</button>
       <button type="button" onClick={redo} disabled={!canRedo} className="rounded border px-2 disabled:opacity-40">Redo</button>
-      <span className="ml-auto text-xs text-neutral-600" data-testid="save-state" aria-live="polite">{saveLabel(saveState, dirty)}</span>
+      <span className="ml-auto text-xs text-neutral-600" data-testid="save-state" aria-live="polite">{textStatus === 'error' ? 'Text not saved — retrying' : saveLabel(saveState, dirty)}</span>
       {saveState === 'conflict' && <button type="button" className="rounded border px-2" onClick={() => window.location.reload()}>Reload</button>}
       {saveState === 'unauthorized' && <a className="rounded border px-2" href="/login" target="_blank" rel="noreferrer">Log in</a>}
       <ExportShare />

@@ -32,6 +32,15 @@ describe('processUpload', () => {
     const preview = await sharp(await storage.get(out.variants.preview!)).metadata()
     expect(preview.width).toBe(1600)
   })
+  it('makes a grayscale print copy capped at 3400 px on the long edge', async () => {
+    const big = await sharp({ create: { width: 6000, height: 4000, channels: 3, background: '#aa3311' } }).jpeg().toBuffer()
+    const storage = createLocalStorage(dir)
+    const out = await processUpload(storage, 'pub1', 'photo3', big, 'image/jpeg')
+    const print = await sharp(await storage.get(out.variants.print!)).metadata()
+    expect(print.width).toBe(3400)
+    expect(print.channels).toBe(1)
+    expect(out.widthPx).toBe(6000)
+  })
   it('rejects files that are not images', async () => {
     await expect(processUpload(createLocalStorage(dir), 'pub1', 'p2', Buffer.from('not an image'), 'image/jpeg')).rejects.toThrow(/image/)
   })

@@ -30,3 +30,12 @@ describe('page templates', () => {
     expect(docSchema.safeParse(placed).success).toBe(true)
   })
 })
+
+describe('front-page banner', () => {
+  it('uses the couple names from the brief', () => {
+    const doc = { ...createDoc({ slug: 's', title: 'T' }, sequentialIds()), brief: { couple: 'Ryan and Nicole' } }
+    const placed = placeTemplate(doc, doc.pages[0].id, TEMPLATES[0], [], sequentialIds('b'))
+    const banner = placed.pages[0].blocks.find((b) => b.kind === 'headline')!
+    expect(banner.content).toEqual({ type: 'text', text: "RYAN AND NICOLE: 'I DO'" })
+  })
+})

@@ -6,5 +6,5 @@ const WORDS_PER_SQ_IN = 13
 export function wordsThatFit(block: Block): number {
   const headlineIn = Number(block.style.headSizePt ?? 36) / 72 * 1.4 + 0.4
   const bodyArea = Math.max(0, block.wIn * (block.hIn - headlineIn))
-  return Math.max(20, Math.round((bodyArea * WORDS_PER_SQ_IN) / 10) * 10)
+  return Math.min(2000, Math.max(20, Math.round((bodyArea * WORDS_PER_SQ_IN) / 10) * 10))
 }

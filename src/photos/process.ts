@@ -20,7 +20,7 @@ export interface ProcessedPhoto {
   variants: Photo['variants']
 }
 
-/** Store the original (HEIC converted to JPEG) plus a 320px thumb and a 1600px preview. */
+/** Store the original (HEIC converted to JPEG), a 320px thumb, a 1600px preview, and a grayscale print copy. */
 export async function processUpload(store: Storage, publicationId: string, photoId: string, data: Buffer, mime: string): Promise<ProcessedPhoto> {
   const isHeic = mime === 'image/heic' || mime === 'image/heif'
   const source = isHeic ? await heicToJpeg(data) : data
@@ -39,10 +39,13 @@ export async function processUpload(store: Storage, publicationId: string, photo
   const originalKey = `${dir}/original.${EXT[outMime] ?? 'jpg'}`
   const thumb = await sharp(source).rotate().resize({ width: 320, withoutEnlargement: true }).jpeg({ quality: 80 }).toBuffer()
   const preview = await sharp(source).rotate().resize({ width: 1600, withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer()
+  // Print copy: black and white, about 300 dpi across a full 11.25 in sheet. Keeps PDF export light.
+  const print = await sharp(source).rotate().resize({ width: 3400, height: 3400, fit: 'inside', withoutEnlargement: true }).grayscale().toColourspace('b-w').jpeg({ quality: 88 }).toBuffer()
   await Promise.all([
     store.put(originalKey, source),
     store.put(`${dir}/thumb.jpg`, thumb),
     store.put(`${dir}/preview.jpg`, preview),
+    store.put(`${dir}/print.jpg`, print),
   ])
-  return { originalKey, mime: outMime, widthPx, heightPx, variants: { thumb: `${dir}/thumb.jpg`, preview: `${dir}/preview.jpg` } }
+  return { originalKey, mime: outMime, widthPx, heightPx, variants: { thumb: `${dir}/thumb.jpg`, preview: `${dir}/preview.jpg`, print: `${dir}/print.jpg` } }
 }

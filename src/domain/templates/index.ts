@@ -37,7 +37,7 @@ export const TEMPLATES: PageTemplate[] = [
     id: 'front-page', name: 'Front page', description: 'Masthead, banner headline, big photo, lead story, two features, an ad, and the index.',
     blocks: [
       { kind: 'masthead', xIn: 0.375, yIn: 0.375, wIn: 10.25, hIn: 2 },
-      { kind: 'headline', xIn: 0.375, yIn: 2.5, wIn: 10.25, hIn: 2.2, style: { sizePt: 84 }, seed: { text: "RYAN TO NICOLE: 'I DO'" } },
+      { kind: 'headline', xIn: 0.375, yIn: 2.5, wIn: 10.25, hIn: 2.2, style: { sizePt: 84 }, seed: { text: "{COUPLE}: 'I DO'" } },
       { kind: 'photo', xIn: 0.375, yIn: 4.875, wIn: 6.25, hIn: 5 },
       { kind: 'story', xIn: 0.375, yIn: 10.125, wIn: 6.25, hIn: 5.375, style: { columns: 3, headSizePt: 24 }, seed: { type: 'article', sectionKind: 'front-page-lead' } },
       { kind: 'story', xIn: 6.875, yIn: 4.875, wIn: 3.75, hIn: 4.125, style: { columns: 2, headSizePt: 40, kicker: 'The Families' }, seed: { type: 'article', sectionKind: 'human-interest-feature' } },
@@ -103,7 +103,7 @@ export function placeTemplate(doc: PublicationDoc, pageId: string, template: Pag
     const seed = tb.seed
     const contentId = contentIds[i]
     const content = seed && 'text' in seed
-      ? { type: 'text' as const, text: seed.text }
+      ? { type: 'text' as const, text: seed.text.replace('{COUPLE}', (doc.brief.couple?.trim() || 'The happy couple').toUpperCase()) }
       : seed && contentId ? { type: 'ref' as const, contentType: seed.type, contentId } : { type: 'placeholder' as const }
     return newBlock(tb.kind, { xIn: tb.xIn, yIn: tb.yIn, wIn: tb.wIn, hIn: tb.hIn, style: { ...(tb.style ?? {}) }, content, z: i + 1 }, id)
   })

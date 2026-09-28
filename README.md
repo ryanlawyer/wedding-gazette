@@ -50,7 +50,7 @@ The integration and end-to-end tests need the Docker database. The end-to-end te
 
 ## Deploy to Render
 
-`render.yaml` creates a Postgres database and a Docker web service with a 5 GB disk for photos and PDFs. In the Render dashboard, create a Blueprint from this repo, then set `EDITOR_PASSPHRASE` and `ANTHROPIC_API_KEY`. Migrations run on every start. The disk requires a paid instance (Starter or above).
+`render.yaml` creates a Postgres database and a Docker web service with a 5 GB disk for photos and PDFs. In the Render dashboard, create a Blueprint from this repo, then set `EDITOR_PASSPHRASE` and `ANTHROPIC_API_KEY`. Migrations run on every start. The disk requires a paid instance. Starter (512 MB) should handle JPEG uploads and PDF export; if HEIC uploads or exports of photo-heavy papers restart the service, move to Standard (2 GB).
 
 ## Printing
 

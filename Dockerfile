@@ -6,7 +6,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
-RUN npm ci
+# npm install (not ci): the Windows lockfile lacks Linux builds of some optional native packages.
+RUN npm install --no-audit --no-fund
 
 COPY . .
 RUN npm run build
