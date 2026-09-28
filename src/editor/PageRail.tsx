@@ -68,7 +68,7 @@ export function PageRail() {
         <button type="button" disabled={busy} className="rounded border px-2 py-1 text-xs disabled:opacity-50" onClick={applyLayout}>
           {busy ? 'Laying out…' : 'Use layout on this page'}
         </button>
-        <p className="text-[11px] text-neutral-500">Replaces this page's blocks. Undo brings them back.</p>
+        <p className="text-[11px] text-neutral-500">Replaces this page&rsquo;s blocks. Undo brings them back.</p>
         {templateError && <p role="alert" className="text-xs text-red-700">{templateError}</p>}
       </div>
       {notMultipleOf4 && (
