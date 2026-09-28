@@ -37,7 +37,7 @@ export const TEMPLATES: PageTemplate[] = [
     id: 'front-page', name: 'Front page', description: 'Masthead, banner headline, big photo, lead story, two features, an ad, and the index.',
     blocks: [
       { kind: 'masthead', xIn: 0.375, yIn: 0.375, wIn: 10.25, hIn: 2 },
-      { kind: 'headline', xIn: 0.375, yIn: 2.5, wIn: 10.25, hIn: 2.2, style: { sizePt: 130 }, seed: { text: "RYAN TO NICOLE: 'I DO'" } },
+      { kind: 'headline', xIn: 0.375, yIn: 2.5, wIn: 10.25, hIn: 2.2, style: { sizePt: 84 }, seed: { text: "RYAN TO NICOLE: 'I DO'" } },
       { kind: 'photo', xIn: 0.375, yIn: 4.875, wIn: 6.25, hIn: 5 },
       { kind: 'story', xIn: 0.375, yIn: 10.125, wIn: 6.25, hIn: 5.375, style: { columns: 3, headSizePt: 24 }, seed: { type: 'article', sectionKind: 'front-page-lead' } },
       { kind: 'story', xIn: 6.875, yIn: 4.875, wIn: 3.75, hIn: 4.125, style: { columns: 2, headSizePt: 40, kicker: 'The Families' }, seed: { type: 'article', sectionKind: 'human-interest-feature' } },

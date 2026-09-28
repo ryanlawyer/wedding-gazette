@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ContentMap } from '@/domain/content'
 import type { PublicationDoc } from '@/domain/types'
 import { useContentStore } from './contentStore'
@@ -17,8 +17,16 @@ export function Editor({ doc, revision, content }: { doc: PublicationDoc; revisi
   const load = useEditorStore((s) => s.load)
   const setContent = useContentStore((s) => s.setAll)
   const [ready, setReady] = useState(false)
-  // Always start from the server copy; a doc left in memory from an earlier visit may be stale.
-  useEffect(() => { load(doc, revision); setContent(doc.id, content); setReady(true) }, [doc, revision, content, load, setContent])
+  const loadedFor = useRef<string | null>(null)
+  // Load the server copy once per visit (a doc left in memory from an earlier visit may be stale),
+  // but never again while editing: a re-render with fresh props must not discard unsaved work.
+  useEffect(() => {
+    if (loadedFor.current === doc.id) return
+    loadedFor.current = doc.id
+    load(doc, revision)
+    setContent(doc.id, content)
+    setReady(true)
+  }, [doc, revision, content, load, setContent])
   useKeyboard()
   useAutosave()
   if (!ready) return null
