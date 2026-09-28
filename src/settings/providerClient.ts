@@ -1,4 +1,4 @@
-import { claudeFromConnection } from '@/ai/claudeProvider'
+import { buildWritingProvider } from '@/ai/providers'
 import { WritingError } from '@/ai/provider'
 import { createRateLimiter } from '@/auth/rateLimit'
 import { listModels } from './models'
@@ -22,14 +22,15 @@ function messageOf(err: unknown): string {
 }
 
 /**
- * Test a connection. A Claude text connection makes one tiny structured call through `ClaudeProvider`;
- * every other provider or purpose is tested by listing models with the key (ruling D-W1-1 §6).
- * Later waves add a real call for the other providers and an image call for image connections.
+ * Test a connection. A text connection makes one tiny real structured call through its writing
+ * provider, so a wrong key or a model that cannot return valid JSON fails here (ruling D-W1-1 §6,
+ * hub ruling R-W1-1-a). A vision connection is tested by listing models with the key. Image
+ * connections are handled earlier in the `try` by chunk W1-3.
  */
 export async function testConnection(target: TestTarget): Promise<TestResult> {
   try {
-    if (target.provider === 'anthropic' && target.capability === 'text') {
-      await claudeFromConnection(target.apiKey, target.model).verify()
+    if (target.capability === 'text') {
+      await buildWritingProvider(target.provider, target.apiKey, target.model).verify()
     } else {
       // Bypass the cache so a stale list can't make a rejected key look valid.
       await listModels(target.provider, target.capability, target.apiKey, { useCache: false })

@@ -1,0 +1,72 @@
+import OpenAI, { APIConnectionError, APIError, AuthenticationError, RateLimitError } from 'openai'
+import { z } from 'zod'
+import { PROVIDER_BASE_URL } from '@/settings/providers'
+import { adPrompt, cluesPrompt, draftPrompt, extraPrompt, interviewPrompt, mastheadsPrompt, rewritePrompt, SYSTEM_PROMPT } from '../prompts'
+import { WritingError, type WritingProvider } from '../provider'
+import { adResult, cluesResult, draftResult, extraResult, interviewResult, mastheadsResult } from '../schemas'
+import { parseStructured, toResponseJsonSchema } from './support'
+
+type ChatClient = Pick<OpenAI, 'chat'>
+
+/**
+ * Writing provider backed by the `openai` SDK. OpenRouter reuses this class with a different base URL.
+ * The reply is requested as `response_format: json_schema` (non-strict) and validated with Zod, so a
+ * model that cannot honor the schema is caught by the Zod check rather than trusted.
+ */
+export class OpenAiProvider implements WritingProvider {
+  constructor(private readonly client: ChatClient, private readonly model: string) {}
+
+  private async ask<T>(name: string, prompt: string, schema: z.ZodType<T>): Promise<T> {
+    let completion
+    try {
+      completion = await this.client.chat.completions.create({
+        model: this.model,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: prompt },
+        ],
+        response_format: {
+          type: 'json_schema',
+          json_schema: { name, schema: toResponseJsonSchema(schema), strict: false },
+        },
+      })
+    } catch (err) {
+      throw openAiError(err)
+    }
+    const message = completion.choices?.[0]?.message
+    if (message?.refusal) throw new WritingError('The assistant declined to write this. Try rewording your notes.')
+    return parseStructured(message?.content, schema)
+  }
+
+  /** One tiny structured call to confirm the key and model can return valid JSON (Settings "Test"). */
+  async verify(): Promise<void> {
+    await this.ask('connection_test', 'Connection test. Reply with the JSON object {"ok": true}.', z.object({ ok: z.boolean() }))
+  }
+
+  interview = (r: Parameters<WritingProvider['interview']>[0]) => this.ask('interview', interviewPrompt(r), interviewResult)
+  draft = (r: Parameters<WritingProvider['draft']>[0]) => this.ask('draft', draftPrompt(r), draftResult)
+  rewrite = (r: Parameters<WritingProvider['rewrite']>[0]) => this.ask('rewrite', rewritePrompt(r), draftResult)
+  writeAd = (r: Parameters<WritingProvider['writeAd']>[0]) => this.ask('ad', adPrompt(r), adResult)
+  writeExtra = (r: Parameters<WritingProvider['writeExtra']>[0]) => this.ask('extra', extraPrompt(r), extraResult)
+  writeClues = (r: Parameters<WritingProvider['writeClues']>[0]) => this.ask('clues', cluesPrompt(r), cluesResult)
+  suggestMastheads = (r: Parameters<WritingProvider['suggestMastheads']>[0]) => this.ask('mastheads', mastheadsPrompt(r), mastheadsResult)
+}
+
+/** Map an SDK error to a friendly message, never echoing the provider's body (which may hold the key). */
+function openAiError(err: unknown): WritingError {
+  if (err instanceof AuthenticationError) return new WritingError('The AI key was rejected. Check the key in Settings.')
+  if (err instanceof RateLimitError) return new WritingError('The writing assistant is busy. Try again in a minute.')
+  if (err instanceof APIConnectionError) return new WritingError('Could not reach the writing assistant. Check the connection.')
+  if (err instanceof APIError) return new WritingError('The writing assistant returned an error. Try again.')
+  return new WritingError('Could not reach the writing assistant. Check the connection.')
+}
+
+/** Build an OpenAI provider from a stored connection's key and model. */
+export function openaiFromConnection(apiKey: string, model: string): OpenAiProvider {
+  return new OpenAiProvider(new OpenAI({ apiKey }), model)
+}
+
+/** Build an OpenRouter provider: the same OpenAI SDK pointed at OpenRouter's base URL. */
+export function openrouterFromConnection(apiKey: string, model: string): OpenAiProvider {
+  return new OpenAiProvider(new OpenAI({ apiKey, baseURL: PROVIDER_BASE_URL.openrouter }), model)
+}

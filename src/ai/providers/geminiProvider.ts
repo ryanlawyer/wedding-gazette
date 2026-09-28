@@ -1,0 +1,66 @@
+import { ApiError, GoogleGenAI } from '@google/genai'
+import { z } from 'zod'
+import { adPrompt, cluesPrompt, draftPrompt, extraPrompt, interviewPrompt, mastheadsPrompt, rewritePrompt, SYSTEM_PROMPT } from '../prompts'
+import { WritingError, type WritingProvider } from '../provider'
+import { adResult, cluesResult, draftResult, extraResult, interviewResult, mastheadsResult } from '../schemas'
+import { parseStructured, toResponseJsonSchema } from './support'
+
+/** Non-STOP finish reasons that mean the model refused rather than answered. */
+const BLOCKED = new Set(['SAFETY', 'RECITATION', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII', 'IMAGE_SAFETY', 'IMAGE_PROHIBITED_CONTENT'])
+
+type GenAiClient = Pick<GoogleGenAI, 'models'>
+
+/** Writing provider backed by Google's `@google/genai` SDK with JSON-schema structured output. */
+export class GeminiProvider implements WritingProvider {
+  constructor(private readonly client: GenAiClient, private readonly model: string) {}
+
+  private async ask<T>(prompt: string, schema: z.ZodType<T>): Promise<T> {
+    let response
+    try {
+      response = await this.client.models.generateContent({
+        model: this.model,
+        contents: prompt,
+        config: {
+          systemInstruction: SYSTEM_PROMPT,
+          responseMimeType: 'application/json',
+          responseJsonSchema: toResponseJsonSchema(schema),
+        },
+      })
+    } catch (err) {
+      throw geminiError(err)
+    }
+    const finish = response.candidates?.[0]?.finishReason
+    if (finish && BLOCKED.has(String(finish))) {
+      throw new WritingError('The assistant declined to write this. Try rewording your notes.')
+    }
+    return parseStructured(response.text, schema)
+  }
+
+  /** One tiny structured call to confirm the key and model can return valid JSON (Settings "Test"). */
+  async verify(): Promise<void> {
+    await this.ask('Connection test. Reply with the JSON object {"ok": true}.', z.object({ ok: z.boolean() }))
+  }
+
+  interview = (r: Parameters<WritingProvider['interview']>[0]) => this.ask(interviewPrompt(r), interviewResult)
+  draft = (r: Parameters<WritingProvider['draft']>[0]) => this.ask(draftPrompt(r), draftResult)
+  rewrite = (r: Parameters<WritingProvider['rewrite']>[0]) => this.ask(rewritePrompt(r), draftResult)
+  writeAd = (r: Parameters<WritingProvider['writeAd']>[0]) => this.ask(adPrompt(r), adResult)
+  writeExtra = (r: Parameters<WritingProvider['writeExtra']>[0]) => this.ask(extraPrompt(r), extraResult)
+  writeClues = (r: Parameters<WritingProvider['writeClues']>[0]) => this.ask(cluesPrompt(r), cluesResult)
+  suggestMastheads = (r: Parameters<WritingProvider['suggestMastheads']>[0]) => this.ask(mastheadsPrompt(r), mastheadsResult)
+}
+
+/** Map an SDK error to a friendly message, never echoing the provider's body (which may hold the key). */
+function geminiError(err: unknown): WritingError {
+  if (err instanceof ApiError) {
+    if (err.status === 401 || err.status === 403) return new WritingError('The AI key was rejected. Check the key in Settings.')
+    if (err.status === 429) return new WritingError('The writing assistant is busy. Try again in a minute.')
+    return new WritingError('The writing assistant returned an error. Try again.')
+  }
+  return new WritingError('Could not reach the writing assistant. Check the connection.')
+}
+
+/** Build a Gemini provider from a stored connection's key and model. */
+export function geminiFromConnection(apiKey: string, model: string): GeminiProvider {
+  return new GeminiProvider(new GoogleGenAI({ apiKey }), model)
+}

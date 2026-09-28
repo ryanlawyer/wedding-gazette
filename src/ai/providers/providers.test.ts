@@ -1,0 +1,80 @@
+// @vitest-environment node
+import { ApiError } from '@google/genai'
+import OpenAI from 'openai'
+import { describe, expect, it, vi } from 'vitest'
+import { WritingError } from '../provider'
+import { GeminiProvider, geminiFromConnection } from './geminiProvider'
+import { OpenAiProvider, openaiFromConnection, openrouterFromConnection } from './openaiProvider'
+
+const brief = { couple: 'Ryan and Nicole' }
+const draftReq = { sectionKind: 'profile' as const, brief, notes: '', answers: [] as { question: string; answer: string }[] }
+const draft = { headline: 'H', deck: 'D', byline: 'B', dateline: '', body: 'Body', pullQuote: null }
+
+/** Capture the WritingError message so we can assert it never leaks the raw provider body. */
+async function messageOf(run: () => Promise<unknown>): Promise<string> {
+  try { await run(); return '' } catch (err) { return err instanceof Error ? err.message : String(err) }
+}
+
+describe('GeminiProvider', () => {
+  it('sends a JSON-schema request and returns the schema-validated draft', async () => {
+    const generateContent = vi.fn(async (_req: { model: string; config: Record<string, unknown> }) =>
+      ({ text: JSON.stringify(draft), candidates: [{ finishReason: 'STOP' }] }))
+    const provider = new GeminiProvider({ models: { generateContent } } as never, 'gemini-2.5-flash')
+    expect(await provider.draft(draftReq)).toEqual(draft)
+    const req = generateContent.mock.calls[0][0]
+    expect(req.model).toBe('gemini-2.5-flash')
+    expect(req.config.responseMimeType).toBe('application/json')
+    expect(req.config.responseJsonSchema).toBeTruthy()
+  })
+
+  it('turns invalid JSON and an auth error into a friendly WritingError with no leaked body', async () => {
+    const bad = new GeminiProvider({ models: { generateContent: async () => ({ text: 'not json', candidates: [{ finishReason: 'STOP' }] }) } } as never, 'm')
+    await expect(bad.draft(draftReq)).rejects.toBeInstanceOf(WritingError)
+    const auth = new GeminiProvider({ models: { generateContent: async () => { throw new ApiError({ message: 'sk-secret-leaked', status: 401 }) } } } as never, 'm')
+    const msg = await messageOf(() => auth.draft(draftReq))
+    expect(msg).toMatch(/key/i)
+    expect(msg).not.toContain('sk-secret-leaked')
+  })
+})
+
+describe('OpenAiProvider (shared by OpenAI and OpenRouter)', () => {
+  it('sends a json_schema request and returns the schema-validated draft', async () => {
+    const create = vi.fn(async (_req: { model: string; response_format: { type: string } }) =>
+      ({ choices: [{ message: { content: JSON.stringify(draft), refusal: null } }] }))
+    const provider = new OpenAiProvider({ chat: { completions: { create } } } as never, 'gpt-5')
+    expect(await provider.draft(draftReq)).toEqual(draft)
+    const req = create.mock.calls[0][0]
+    expect(req.model).toBe('gpt-5')
+    expect(req.response_format.type).toBe('json_schema')
+  })
+
+  it('turns invalid JSON and an auth error into a friendly WritingError with no leaked body', async () => {
+    const bad = new OpenAiProvider({ chat: { completions: { create: async () => ({ choices: [{ message: { content: '{ not json', refusal: null } }] }) } } } as never, 'm')
+    await expect(bad.draft(draftReq)).rejects.toBeInstanceOf(WritingError)
+    const auth = new OpenAiProvider({ chat: { completions: { create: async () => { throw new OpenAI.AuthenticationError(401, undefined, 'sk-secret-leaked', new Headers()) } } } } as never, 'm')
+    const msg = await messageOf(() => auth.draft(draftReq))
+    expect(msg).toMatch(/key/i)
+    expect(msg).not.toContain('sk-secret-leaked')
+  })
+
+  it('treats an explicit model refusal as a friendly WritingError', async () => {
+    const refusing = new OpenAiProvider({ chat: { completions: { create: async () => ({ choices: [{ message: { content: null, refusal: 'I cannot help with that.' } }] }) } } } as never, 'm')
+    await expect(refusing.draft(draftReq)).rejects.toBeInstanceOf(WritingError)
+  })
+})
+
+describe('connection factories', () => {
+  it('openaiFromConnection targets the OpenAI API', () => {
+    const p = openaiFromConnection('k', 'gpt-5') as unknown as { client: OpenAI }
+    expect(p).toBeInstanceOf(OpenAiProvider)
+    expect(p.client.baseURL).toContain('api.openai.com')
+  })
+  it('openrouterFromConnection reuses the OpenAI SDK against the OpenRouter base URL', () => {
+    const p = openrouterFromConnection('k', 'anthropic/claude-3.5') as unknown as { client: OpenAI }
+    expect(p).toBeInstanceOf(OpenAiProvider)
+    expect(p.client.baseURL).toContain('openrouter.ai/api/v1')
+  })
+  it('geminiFromConnection builds a GeminiProvider', () => {
+    expect(geminiFromConnection('k', 'gemini-2.5-flash')).toBeInstanceOf(GeminiProvider)
+  })
+})
