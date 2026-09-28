@@ -1,0 +1,103 @@
+'use client'
+
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import Moveable, {
+  type OnDrag, type OnDragEnd, type OnResize, type OnResizeEnd, type OnRotate, type OnRotateEnd,
+} from 'react-moveable'
+import { findBlock, updateBlock } from '@/domain/doc'
+import { GRID_IN, SCREEN_DPI } from '@/domain/units'
+import { PageSurface } from '@/renderer/PageSurface'
+import { PageView } from '@/renderer/PageView'
+import { commitDrag, commitResize, commitRotate } from './geometry'
+import { useEditorStore } from './store'
+
+const px = (v: string): number => parseFloat(v || '0')
+
+function useMoveableTargets(selectedBlockId: string | null, deps: unknown[]) {
+  const refs = useRef(new Map<string, HTMLDivElement>())
+  const [target, setTarget] = useState<HTMLDivElement | null>(null)
+  const [guides, setGuides] = useState<HTMLDivElement[]>([])
+  const registerRef = useCallback((id: string, el: HTMLDivElement | null) => {
+    if (el) refs.current.set(id, el)
+    else refs.current.delete(id)
+  }, [])
+  useLayoutEffect(() => {
+    setTarget(selectedBlockId ? refs.current.get(selectedBlockId) ?? null : null)
+    setGuides([...refs.current.entries()].filter(([id]) => id !== selectedBlockId).map(([, el]) => el))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedBlockId, ...deps])
+  return { registerRef, target, guides }
+}
+
+export function Canvas() {
+  const doc = useEditorStore((s) => s.doc)
+  const currentPageId = useEditorStore((s) => s.currentPageId)
+  const selectedBlockId = useEditorStore((s) => s.selectedBlockId)
+  const zoom = useEditorStore((s) => s.zoom)
+  const select = useEditorStore((s) => s.select)
+  const apply = useEditorStore((s) => s.apply)
+  const page = doc?.pages.find((p) => p.id === currentPageId)
+  const { registerRef, target, guides } = useMoveableTargets(selectedBlockId, [page, zoom])
+  const surfaceRef = useRef<HTMLDivElement>(null)
+
+  if (!doc || !page) return null
+  const scale = SCREEN_DPI * zoom
+  const selected = selectedBlockId ? findBlock(doc, selectedBlockId)?.block : undefined
+
+  const commit = (patch: Parameters<typeof updateBlock>[2]) => {
+    if (selectedBlockId) apply((d) => updateBlock(d, selectedBlockId, patch))
+  }
+  const onDrag = (e: OnDrag) => { e.target.style.left = `${e.left}px`; e.target.style.top = `${e.top}px` }
+  const onDragEnd = (e: OnDragEnd) => {
+    if (!e.isDrag) return
+    const el = e.target as HTMLElement
+    commit(commitDrag(px(el.style.left), px(el.style.top), scale))
+  }
+  const onResize = (e: OnResize) => {
+    e.target.style.width = `${e.width}px`
+    e.target.style.height = `${e.height}px`
+    e.target.style.left = `${e.drag.left}px`
+    e.target.style.top = `${e.drag.top}px`
+  }
+  const onResizeEnd = (e: OnResizeEnd) => {
+    if (!e.isDrag) return
+    const el = e.target as HTMLElement
+    commit(commitResize(px(el.style.width), px(el.style.height), px(el.style.left), px(el.style.top), scale))
+  }
+  const onRotate = (e: OnRotate) => { e.target.style.transform = `rotate(${e.rotation}deg)` }
+  const onRotateEnd = (e: OnRotateEnd) => {
+    if (!e.isDrag || !e.lastEvent) return
+    commit({ rotationDeg: commitRotate(e.lastEvent.rotation) })
+  }
+
+  return (
+    <div data-testid="canvas" className="relative flex-1 overflow-auto bg-neutral-300 p-16"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) select(null) }}>
+      <div ref={surfaceRef} className="relative inline-block" onMouseDown={(e) => { if (e.target === e.currentTarget.firstChild) select(null) }}>
+        <PageSurface widthIn={doc.pageWidthIn} heightIn={doc.pageHeightIn} bleedIn={doc.bleedIn} safeIn={doc.safeIn}
+          scale={scale} theme={doc.theme} background={page.background} showGuides>
+          <PageView page={page} scale={scale} selectedBlockId={selectedBlockId} onSelect={select} registerRef={registerRef} />
+        </PageSurface>
+        {target && selected && !selected.locked && (
+          <Moveable
+            key={`${selectedBlockId}-${zoom}`}
+            target={target}
+            container={surfaceRef.current}
+            draggable resizable rotatable snappable
+            origin={false}
+            throttleRotate={0.5}
+            snapThreshold={6}
+            snapGridWidth={GRID_IN * scale}
+            snapGridHeight={GRID_IN * scale}
+            elementGuidelines={guides}
+            verticalGuidelines={[(doc.pageWidthIn / 2) * scale]}
+            horizontalGuidelines={[(doc.pageHeightIn / 2) * scale]}
+            onDrag={onDrag} onDragEnd={onDragEnd}
+            onResize={onResize} onResizeEnd={onResizeEnd}
+            onRotate={onRotate} onRotateEnd={onRotateEnd}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
