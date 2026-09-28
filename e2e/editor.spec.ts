@@ -1,0 +1,37 @@
+import { expect, test } from '@playwright/test'
+import { login, newPaper } from './helpers'
+
+test('rejects a wrong passphrase, then logs in, creates a paper, drags a block, and it persists', async ({ page }) => {
+  await page.goto('/editor')
+  await expect(page).toHaveURL(/\/login/)
+  await page.getByLabel('Editor passphrase').fill('definitely wrong')
+  await page.getByRole('button', { name: 'Enter' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'Wrong passphrase.' })).toBeVisible()
+
+  await login(page)
+  await newPaper(page)
+
+  await page.getByLabel('Add block').selectOption('headline')
+  const block = page.locator('[data-kind="headline"]')
+  await expect(block).toHaveAttribute('data-selected', 'true')
+  const before = (await block.boundingBox())!
+  const cx = before.x + before.width / 2
+  const cy = before.y + before.height / 2
+  await page.mouse.move(cx, cy)
+  await page.mouse.down()
+  await page.mouse.move(cx + 120, cy + 60, { steps: 8 })
+  await page.mouse.up()
+  const after = (await block.boundingBox())!
+  expect(after.x).toBeGreaterThan(before.x + 50)
+
+  await expect(page.getByTestId('save-state')).toHaveText('Saved', { timeout: 10_000 })
+  await page.reload()
+  const reloaded = (await page.locator('[data-kind="headline"]').boundingBox())!
+  expect(Math.abs(reloaded.x - after.x)).toBeLessThan(2)
+  expect(Math.abs(reloaded.y - after.y)).toBeLessThan(2)
+})
+
+test('API rejects unauthenticated requests', async ({ request }) => {
+  const res = await request.get('/api/publications')
+  expect(res.status()).toBe(401)
+})
