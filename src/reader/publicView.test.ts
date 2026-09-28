@@ -31,15 +31,15 @@ describe('publicView', () => {
     expect(placedPhotoIds(doc, content)).toEqual(new Set(['ph1']))
   })
 
-  it('exposes a placed ad\'s illustration but not an unplaced ad\'s, and scrubs the AI prompt', () => {
+  it('exposes a placed ad\'s illustration but not an unplaced ad\'s, and scrubs its private fields', () => {
     let doc = createDoc({ slug: 's', title: 'T' }, sequentialIds())
     doc = addBlock(doc, 'id-1', newBlock('ad', { content: { type: 'ref', contentType: 'ad', contentId: 'placedAd' } }))
     const content = {
       ...emptyContentMap(),
       ads: { placedAd: ad('placedAd', 'gen1'), looseAd: ad('looseAd', 'gen2') },
       photos: {
-        gen1: photo('gen1', { source: 'generated', prompt: 'a bakery', credit: 'Illustration' }),
-        gen2: photo('gen2', { source: 'generated', prompt: 'unused', credit: 'Illustration' }),
+        gen1: photo('gen1', { source: 'generated', prompt: 'a bakery', sourcePhotoId: 'orig-1', credit: 'Illustration' }),
+        gen2: photo('gen2', { source: 'generated', prompt: 'unused', sourcePhotoId: 'orig-2', credit: 'Illustration' }),
       },
     }
 
@@ -48,6 +48,21 @@ describe('publicView', () => {
     expect(view.content.photos.gen1.prompt).toBeNull()
     expect(view.content.photos.gen1.sourcePhotoId).toBeNull()
     expect(view.content.photos.gen1.originalKey).toBe('')
+    expect(view.content.photos.gen1.variants).toEqual({})
     expect(placedPhotoIds(doc, content)).toEqual(new Set(['gen1']))
+  })
+
+  it('does not expose an ad\'s illustration when a non-ad block references the ad', () => {
+    let doc = createDoc({ slug: 's', title: 'T' }, sequentialIds())
+    // A malformed story block referencing an ad: AdBlock never renders it, so its illustration must stay private.
+    doc = addBlock(doc, 'id-1', newBlock('story', { content: { type: 'ref', contentType: 'ad', contentId: 'placedAd' } }))
+    const content = {
+      ...emptyContentMap(),
+      ads: { placedAd: ad('placedAd', 'gen1') },
+      photos: { gen1: photo('gen1', { source: 'generated', prompt: 'secret', sourcePhotoId: 'orig-1' }) },
+    }
+
+    expect(publicView(doc, content).content.photos).toEqual({})
+    expect(placedPhotoIds(doc, content)).toEqual(new Set())
   })
 })
