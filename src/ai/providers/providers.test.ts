@@ -35,6 +35,16 @@ describe('GeminiProvider', () => {
     expect(msg).toMatch(/key/i)
     expect(msg).not.toContain('sk-secret-leaked')
   })
+
+  it('reports an invalid key even when Gemini returns it as HTTP 400 (API_KEY_INVALID)', async () => {
+    const bad = new GeminiProvider({ models: { generateContent: async () => { throw new ApiError({ message: 'API key not valid. Please pass a valid API key.', status: 400 }) } } } as never, 'm')
+    expect(await messageOf(() => bad.draft(draftReq))).toMatch(/key/i)
+  })
+
+  it('treats a blocked prompt (promptFeedback.blockReason) as a refusal, not an empty reply', async () => {
+    const blocked = new GeminiProvider({ models: { generateContent: async () => ({ promptFeedback: { blockReason: 'SAFETY' }, candidates: [] }) } } as never, 'm')
+    await expect(blocked.draft(draftReq)).rejects.toBeInstanceOf(WritingError)
+  })
 })
 
 describe('OpenAiProvider (shared by OpenAI and OpenRouter)', () => {

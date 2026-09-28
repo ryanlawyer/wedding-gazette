@@ -61,12 +61,14 @@ function openAiError(err: unknown): WritingError {
   return new WritingError('Could not reach the writing assistant. Check the connection.')
 }
 
+// `logLevel: 'off'` overrides an inherited OPENAI_LOG=debug, which would otherwise log a raw
+// non-JSON provider error body before openAiError() sanitizes the exception.
 /** Build an OpenAI provider from a stored connection's key and model. */
 export function openaiFromConnection(apiKey: string, model: string): OpenAiProvider {
-  return new OpenAiProvider(new OpenAI({ apiKey }), model)
+  return new OpenAiProvider(new OpenAI({ apiKey, logLevel: 'off' }), model)
 }
 
 /** Build an OpenRouter provider: the same OpenAI SDK pointed at OpenRouter's base URL. */
 export function openrouterFromConnection(apiKey: string, model: string): OpenAiProvider {
-  return new OpenAiProvider(new OpenAI({ apiKey, baseURL: PROVIDER_BASE_URL.openrouter }), model)
+  return new OpenAiProvider(new OpenAI({ apiKey, baseURL: PROVIDER_BASE_URL.openrouter, logLevel: 'off' }), model)
 }

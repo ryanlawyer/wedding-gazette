@@ -29,8 +29,10 @@ export class GeminiProvider implements WritingProvider {
     } catch (err) {
       throw geminiError(err)
     }
+    // A blocked prompt comes back with a blockReason and no candidates; a blocked answer comes
+    // back as a non-STOP finish reason. Both are refusals, not "empty reply".
     const finish = response.candidates?.[0]?.finishReason
-    if (finish && BLOCKED.has(String(finish))) {
+    if (response.promptFeedback?.blockReason || (finish && BLOCKED.has(String(finish)))) {
       throw new WritingError('The assistant declined to write this. Try rewording your notes.')
     }
     return parseStructured(response.text, schema)
@@ -53,7 +55,10 @@ export class GeminiProvider implements WritingProvider {
 /** Map an SDK error to a friendly message, never echoing the provider's body (which may hold the key). */
 function geminiError(err: unknown): WritingError {
   if (err instanceof ApiError) {
-    if (err.status === 401 || err.status === 403) return new WritingError('The AI key was rejected. Check the key in Settings.')
+    // The Gemini API returns an invalid key as HTTP 400 (API_KEY_INVALID), not 401/403. Match on the
+    // generic "API key" phrasing — never the raw body — so Settings still says "check the key".
+    const badKey = err.status === 401 || err.status === 403 || (err.status === 400 && /api[\s_-]?key/i.test(err.message))
+    if (badKey) return new WritingError('The AI key was rejected. Check the key in Settings.')
     if (err.status === 429) return new WritingError('The writing assistant is busy. Try again in a minute.')
     return new WritingError('The writing assistant returned an error. Try again.')
   }
