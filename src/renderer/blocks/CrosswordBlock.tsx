@@ -3,6 +3,7 @@
 import { resolveRef, type Crossword } from '@/domain/content'
 import type { Block } from '@/domain/types'
 import { useRender } from '../RenderContext'
+import { Placeholder } from './Placeholder'
 
 function bounds(grid: (string | null)[][]) {
   let top = Infinity, left = Infinity, bottom = -1, right = -1
@@ -31,7 +32,7 @@ export function CrosswordBlock({ block }: { block: Block }) {
   const { content } = useRender()
   const cw = resolveRef(content, block) as Crossword | undefined
   const box = cw ? bounds(cw.grid) : null
-  if (!cw || !box) return <div className="gz-placeholder">Crossword — add words in the side panel</div>
+  if (!cw || !box) return <Placeholder>Crossword — add words in the side panel</Placeholder>
   const showAnswers = block.style.showAnswers === true
   const numbers = new Map(cw.placements.map((p) => [`${p.row},${p.col}`, p.number]))
   const cells = []

@@ -34,6 +34,7 @@
     "heic-convert": "^2.1.0",
     "jose": "^6.2.12",
     "next": "15.5.26",
+    "playwright": "^1.63.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-moveable": "^0.56.0",

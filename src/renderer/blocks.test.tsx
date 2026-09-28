@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { emptyContentMap, type Article } from '@/domain/content'
 import { addBlock, createDoc, newBlock } from '@/domain/doc'
@@ -14,12 +14,12 @@ const article: Article = {
   byline: 'By a Staff Writer', dateline: '', body: 'First paragraph.\n\nSecond paragraph.', pullQuote: 'Best decision ever', status: 'draft', aiTranscript: [],
 }
 
-function renderPage(blocks: ReturnType<typeof newBlock>[]) {
+function renderPage(blocks: ReturnType<typeof newBlock>[], mode: 'edit' | 'read' = 'read') {
   let doc: PublicationDoc = { ...createDoc({ slug: 's', title: 'T', mastheadText: 'The Daily Vow' }, sequentialIds()), brief: { weddingDate: 'Saturday, June 6', town: 'Asheville, N.C.' } }
   for (const b of blocks) doc = addBlock(doc, doc.pages[0].id, b)
   const content = { ...emptyContentMap(), articles: { a1: article } }
   render(
-    <RenderProvider value={{ doc, content, mode: 'read', photoSrc: () => '' }}>
+    <RenderProvider value={{ doc, content, mode, photoSrc: () => '' }}>
       <PageView page={doc.pages[0]} scale={96} />
     </RenderProvider>,
   )
@@ -37,9 +37,12 @@ describe('block renderers', () => {
     expect(screen.getByText('The Daily Vow')).toBeInTheDocument()
     expect(screen.getByText(/Saturday, June 6/)).toBeInTheDocument()
   })
-  it('shows a placeholder when a story has no article yet', () => {
-    renderPage([newBlock('story', {}, sequentialIds('s'))])
+  it('shows an editing placeholder in the editor only', () => {
+    renderPage([newBlock('story', {}, sequentialIds('s'))], 'edit')
     expect(screen.getByText(/Choose or write a story/)).toBeInTheDocument()
+    cleanup()
+    renderPage([newBlock('story', {}, sequentialIds('s'))], 'read')
+    expect(screen.queryByText(/Choose or write a story/)).toBeNull()
   })
 })
 

@@ -3,13 +3,14 @@
 import { resolveRef, type Ad, type Extra, type Photo } from '@/domain/content'
 import type { Block } from '@/domain/types'
 import { useRender } from '../RenderContext'
+import { Placeholder } from './Placeholder'
 
 const paragraphs = (body: string): string[] => body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
 
 export function AdBlock({ block }: { block: Block }) {
   const { content } = useRender()
   const ad = resolveRef(content, block) as Ad | undefined
-  if (!ad) return <div className="gz-placeholder">Ad — pick or write one in the side panel</div>
+  if (!ad) return <Placeholder>Ad — pick or write one in the side panel</Placeholder>
   return (
     <div className={`gz-ad gz-ad-${ad.adKind}`}>
       {ad.headline && <div className="gz-ad-head">{ad.headline}</div>}
@@ -23,7 +24,7 @@ interface ExtraItem { label?: string; text?: string }
 export function ExtraBlock({ block }: { block: Block }) {
   const { content } = useRender()
   const extra = resolveRef(content, block) as Extra | undefined
-  if (!extra) return <div className="gz-placeholder">Extra — weather, horoscope, schedule, menu, or index</div>
+  if (!extra) return <Placeholder>Extra — weather, horoscope, schedule, menu, or index</Placeholder>
   const title = typeof extra.data.title === 'string' ? extra.data.title : extra.extraKind
   const items = Array.isArray(extra.data.items) ? (extra.data.items as ExtraItem[]) : []
   return (
@@ -47,7 +48,7 @@ export function PhotoBlock({ block }: { block: Block }) {
       <div className={`gz-photo-frame gz-treat-${photo?.treatment ?? 'halftone'}`}>
         {photo
           ? <img src={photoSrc(photo, mode === 'print' ? 'print' : 'preview')} alt={photo.caption} style={{ objectFit: fit }} draggable={false} />
-          : <div className="gz-photo-empty">Photo</div>}
+          : <Placeholder className="gz-photo-empty">Photo</Placeholder>}
       </div>
       {(photo?.caption || photo?.credit) && (
         <figcaption>

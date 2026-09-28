@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { resolveRef, type Article } from '@/domain/content'
 import type { Block } from '@/domain/types'
 import { useRender } from '../RenderContext'
+import { Placeholder } from './Placeholder'
 
 const str = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback)
 const num = (v: unknown, fallback: number): number => (typeof v === 'number' ? v : fallback)
@@ -65,9 +66,9 @@ function StoryBody({ article, block }: { article: Article; block: Block }) {
 export function StoryBlock({ block }: { block: Block }) {
   const { content } = useRender()
   const article = resolveRef(content, block) as Article | undefined
-  if (!article) return <div className="gz-placeholder">Story — Choose or write a story in the side panel</div>
+  if (!article) return <Placeholder>Story — Choose or write a story in the side panel</Placeholder>
   if (!article.headline && !article.body) {
-    return <div className="gz-placeholder">{article.sectionKind.replace(/-/g, ' ')} — write it in the side panel</div>
+    return <Placeholder>{article.sectionKind.replace(/-/g, ' ')} — write it in the side panel</Placeholder>
   }
   return <StoryBody article={article} block={block} />
 }
