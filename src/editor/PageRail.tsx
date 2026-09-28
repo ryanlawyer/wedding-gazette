@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { addPage, movePage, removePage } from '@/domain/doc'
+import { getTemplate, TEMPLATES } from '@/domain/templates'
+import { applyTemplateToCurrentPage } from './templateActions'
 import { useEditorStore } from './store'
 
 export function PageRail() {
@@ -10,6 +12,16 @@ export function PageRail() {
   const setCurrentPage = useEditorStore((s) => s.setCurrentPage)
   const apply = useEditorStore((s) => s.apply)
   const [confirming, setConfirming] = useState(false)
+  const [templateId, setTemplateId] = useState(TEMPLATES[0].id)
+  const [busy, setBusy] = useState(false)
+  const [templateError, setTemplateError] = useState<string | null>(null)
+  const applyLayout = async () => {
+    const t = getTemplate(templateId)
+    if (!t) return
+    setBusy(true)
+    setTemplateError(null)
+    try { await applyTemplateToCurrentPage(t) } catch (e) { setTemplateError((e as Error).message) } finally { setBusy(false) }
+  }
   if (!doc) return null
   const current = doc.pages.find((p) => p.id === currentPageId)
   const notMultipleOf4 = doc.pages.length % 4 !== 0
@@ -48,6 +60,17 @@ export function PageRail() {
           </div>
         </div>
       )}
+      <div className="flex flex-col gap-1 border-t pt-2">
+        <label htmlFor="page-template" className="text-xs font-medium text-neutral-600">Page layout</label>
+        <select id="page-template" value={templateId} onChange={(e) => setTemplateId(e.target.value)} className="rounded border px-1 text-xs">
+          {TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+        </select>
+        <button type="button" disabled={busy} className="rounded border px-2 py-1 text-xs disabled:opacity-50" onClick={applyLayout}>
+          {busy ? 'Laying out…' : 'Use layout on this page'}
+        </button>
+        <p className="text-[11px] text-neutral-500">Replaces this page's blocks. Undo brings them back.</p>
+        {templateError && <p role="alert" className="text-xs text-red-700">{templateError}</p>}
+      </div>
       {notMultipleOf4 && (
         <p className="rounded bg-amber-100 p-2 text-xs text-amber-900">Print needs a multiple of 4 pages ({doc.pages.length} now).</p>
       )}

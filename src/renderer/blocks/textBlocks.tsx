@@ -66,6 +66,9 @@ export function StoryBlock({ block }: { block: Block }) {
   const { content } = useRender()
   const article = resolveRef(content, block) as Article | undefined
   if (!article) return <div className="gz-placeholder">Story — Choose or write a story in the side panel</div>
+  if (!article.headline && !article.body) {
+    return <div className="gz-placeholder">{article.sectionKind.replace(/-/g, ' ')} — write it in the side panel</div>
+  }
   return <StoryBody article={article} block={block} />
 }
 
