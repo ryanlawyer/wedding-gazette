@@ -1,0 +1,42 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearModelCache, filterModels, listModels } from './models'
+
+const geminiBody = {
+  models: [
+    { name: 'models/gemini-2.5-pro', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-2.5-flash-image', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/imagen-4.0-generate', supportedGenerationMethods: ['predict'] },
+    { name: 'models/text-embedding-004', supportedGenerationMethods: ['embedContent'] },
+  ],
+}
+
+describe('filterModels', () => {
+  it('keeps chat models for text and image models for image (Gemini)', () => {
+    const raw = geminiBody.models.map((m) => ({ id: m.name.replace(/^models\//, ''), methods: m.supportedGenerationMethods }))
+    expect(filterModels('gemini', 'text', raw)).toEqual(['gemini-2.5-pro'])
+    expect(filterModels('gemini', 'image', raw)).toEqual(['gemini-2.5-flash-image', 'imagen-4.0-generate'])
+  })
+})
+
+describe('listModels', () => {
+  beforeEach(() => clearModelCache())
+  afterEach(() => vi.restoreAllMocks())
+
+  it('fetches, filters, and never puts the key in the URL', async () => {
+    const fetchMock = vi.fn(async (_url: string | URL, _init?: RequestInit) => new Response(JSON.stringify(geminiBody), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const models = await listModels('gemini', 'text', 'secret-key-9999')
+    expect(models).toEqual(['gemini-2.5-pro'])
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(String(url)).not.toContain('secret-key-9999')
+    expect(init?.headers).toMatchObject({ 'x-goog-api-key': 'secret-key-9999' })
+  })
+
+  it('turns a rejected key into a plain ProviderError', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })))
+    await expect(listModels('openai', 'text', 'bad')).rejects.toThrow(/rejected/i)
+  })
+})

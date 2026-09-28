@@ -27,4 +27,11 @@ describe('NewPaperWizard', () => {
       brief: { couple: 'Ryan and Nicole', weddingDate: 'Saturday, June 6' },
     })
   })
+
+  it('shows a Settings banner and disables Suggest names when AI is not configured', () => {
+    render(<NewPaperWizard aiConfigured={false} />)
+    expect(screen.getByRole('button', { name: 'Suggest names' })).toBeDisabled()
+    const link = screen.getByRole('link', { name: /Settings/ })
+    expect(link).toHaveAttribute('href', '/editor/settings')
+  })
 })

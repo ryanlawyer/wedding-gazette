@@ -1,5 +1,8 @@
 import { NewPaperWizard } from '@/editor/onboarding/NewPaperWizard'
+import { isWritingConfigured } from '@/settings/status'
 
-export default function NewPaperPage() {
-  return <NewPaperWizard />
+export const dynamic = 'force-dynamic'
+
+export default async function NewPaperPage() {
+  return <NewPaperWizard aiConfigured={await isWritingConfigured()} />
 }

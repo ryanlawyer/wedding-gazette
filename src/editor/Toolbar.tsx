@@ -42,6 +42,7 @@ export function Toolbar() {
   return (
     <header className="flex items-center gap-3 border-b bg-white px-3 py-2 text-sm">
       <Link href="/editor" className="text-neutral-500 hover:underline">Papers</Link>
+      <Link href="/editor/settings" className="text-neutral-500 hover:underline">Settings</Link>
       <strong>{title}</strong>
       <span className="flex items-center gap-1">Add block
         <select aria-label="Add block" value="" className="rounded border px-1"

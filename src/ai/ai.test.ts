@@ -1,9 +1,17 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ClaudeProvider } from './claudeProvider'
 import { fakeProvider } from './fakeProvider'
+import { getProvider } from './getProvider'
 import { WritingError } from './provider'
 import { draftPrompt, SYSTEM_PROMPT } from './prompts'
+
+const { getWritingConnection, decryptKey } = vi.hoisted(() => ({
+  getWritingConnection: vi.fn(),
+  decryptKey: vi.fn(),
+}))
+vi.mock('@/settings/settingsRepo', () => ({ getWritingConnection }))
+vi.mock('@/settings/crypto', () => ({ decryptKey }))
 
 const brief = { couple: 'Ryan and Nicole', howTheyMet: 'at a party neither wanted to attend' }
 
@@ -38,5 +46,49 @@ describe('fakeProvider', () => {
     expect((await fakeProvider.interview({ sectionKind: 'profile', brief, notes: '' })).questions.length).toBeGreaterThan(0)
     expect((await fakeProvider.draft({ sectionKind: 'profile', brief, notes: '', answers: [] })).headline).toBeTruthy()
     expect((await fakeProvider.suggestMastheads({ brief })).names.length).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('getProvider order: fake, connection, env, null', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    getWritingConnection.mockReset()
+    decryptKey.mockReset()
+  })
+
+  it('returns the fake provider first when AI_PROVIDER=fake', async () => {
+    vi.stubEnv('AI_PROVIDER', 'fake')
+    getWritingConnection.mockResolvedValue(null)
+    expect(await getProvider()).toBe(fakeProvider)
+  })
+
+  it('uses the writing connection when one is set', async () => {
+    vi.stubEnv('AI_PROVIDER', '')
+    getWritingConnection.mockResolvedValue({ provider: 'anthropic', model: 'claude-x', keyCiphertext: 'ct' })
+    decryptKey.mockReturnValue('sk-connection')
+    const provider = await getProvider()
+    expect(provider).toBeInstanceOf(ClaudeProvider)
+    expect(provider).not.toBe(fakeProvider)
+    expect(decryptKey).toHaveBeenCalledWith('ct')
+  })
+
+  it('rejects a connection whose provider has no writing yet, and an unreadable key', async () => {
+    vi.stubEnv('AI_PROVIDER', '')
+    getWritingConnection.mockResolvedValue({ provider: 'openai', model: 'gpt', keyCiphertext: 'ct' })
+    await expect(getProvider()).rejects.toBeInstanceOf(WritingError)
+
+    getWritingConnection.mockResolvedValue({ provider: 'anthropic', model: 'claude-x', keyCiphertext: 'bad' })
+    decryptKey.mockImplementation(() => { throw new Error('tampered') })
+    await expect(getProvider()).rejects.toBeInstanceOf(WritingError)
+  })
+
+  it('falls back to the env key, then null', async () => {
+    vi.stubEnv('AI_PROVIDER', '')
+    getWritingConnection.mockResolvedValue(null)
+    vi.stubEnv('ANTHROPIC_API_KEY', 'sk-env')
+    expect(await getProvider()).toBeInstanceOf(ClaudeProvider)
+
+    vi.stubEnv('ANTHROPIC_API_KEY', '')
+    expect(await getProvider()).toBeNull()
   })
 })
