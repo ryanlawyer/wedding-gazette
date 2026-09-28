@@ -166,3 +166,33 @@ model Submission {
   status        String      @default("pending")
   createdAt     DateTime    @default(now())
 }
+
+model AiConnection {
+  id            String   @id @default(cuid())
+  provider      String // 'anthropic' | 'gemini' | 'openai' | 'openrouter'
+  label         String
+  model         String
+  baseUrl       String?
+  keyCiphertext String
+  keyLast4      String
+  capabilities  String[] @default([]) // 'text' | 'image' | 'vision'
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  writingFor AppSettings[] @relation("writingConnection")
+  imageFor   AppSettings[] @relation("imageConnection")
+  visionFor  AppSettings[] @relation("visionConnection")
+}
+
+// Singleton row (id = "app"). Deleting a picked connection clears the pick (SetNull).
+model AppSettings {
+  id                  String   @id @default("app")
+  writingConnectionId String?
+  imageConnectionId   String?
+  visionConnectionId  String?
+  updatedAt           DateTime @updatedAt
+
+  writingConnection AiConnection? @relation("writingConnection", fields: [writingConnectionId], references: [id], onDelete: SetNull)
+  imageConnection   AiConnection? @relation("imageConnection", fields: [imageConnectionId], references: [id], onDelete: SetNull)
+  visionConnection  AiConnection? @relation("visionConnection", fields: [visionConnectionId], references: [id], onDelete: SetNull)
+}

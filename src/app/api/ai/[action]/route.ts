@@ -26,13 +26,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
   const { action } = await params
   const handler = ACTIONS[action]
   if (!handler) return fail('Unknown writing action.', 404)
-  const provider = getProvider()
-  if (!provider) return fail('AI writing is not configured. Add ANTHROPIC_API_KEY to the server environment.', 503)
   if (!limiter.hit(clientIp(req)).allowed) return fail('Too many writing requests. Wait a minute and try again.', 429)
 
   const parsed = handler.schema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return fail(`Invalid request: ${parsed.error.issues[0]?.path.join('.') || 'input'}`, 400)
   try {
+    // Resolve inside the try so a connection's WritingError (unsupported provider, unreadable key) surfaces with 502.
+    const provider = await getProvider()
+    if (!provider) return fail('AI writing is not configured. Add a connection on the Settings page or set ANTHROPIC_API_KEY.', 503)
     return ok(await handler.run(provider, parsed.data as never))
   } catch (err) {
     if (err instanceof WritingError) return fail(err.message, 502)

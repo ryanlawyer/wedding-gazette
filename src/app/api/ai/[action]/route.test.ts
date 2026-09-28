@@ -1,5 +1,9 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+// No writing connection in these unit tests, so getProvider falls through to the env fallback (no DB needed).
+vi.mock('@/settings/settingsRepo', () => ({ getWritingConnection: vi.fn(async () => null) }))
+
 import { POST } from './route'
 
 const call = (action: string, body: unknown) =>

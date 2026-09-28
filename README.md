@@ -21,7 +21,7 @@ npm install
 cp .env.example .env
 ```
 
-Edit `.env`: set a passphrase, a random 32+ character `SESSION_SECRET`, and either `ANTHROPIC_API_KEY` (real writing) or `AI_PROVIDER="fake"` (canned text).
+Edit `.env`: set a passphrase, a random 32+ character `SESSION_SECRET`, and either `ANTHROPIC_API_KEY` (real writing) or `AI_PROVIDER="fake"` (canned text). To add AI connections on the Settings page, also set `SETTINGS_ENCRYPTION_KEY` (32 random bytes, base64) — it encrypts saved provider keys; generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
 
 ```bash
 npm run db:up

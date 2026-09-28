@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { DEFAULT_PRESET, ERA_PRESETS, PRESET_LABELS, type EraPreset } from '@/domain/themes'
@@ -9,7 +10,7 @@ import { callAi } from '../assistant/aiClient'
 
 const LABELS: Record<string, string> = { couple: 'The couple', weddingDate: 'Wedding date', town: 'Town, State' }
 
-export function NewPaperWizard() {
+export function NewPaperWizard({ aiConfigured = true }: { aiConfigured?: boolean } = {}) {
   const router = useRouter()
   const [brief, setBrief] = useState<Record<string, string>>({})
   const [preset, setPreset] = useState<EraPreset>(DEFAULT_PRESET)
@@ -65,9 +66,14 @@ export function NewPaperWizard() {
       </section>
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">3. Name the paper</h2>
+        {!aiConfigured && (
+          <p role="alert" className="rounded border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900">
+            The writing assistant is not set up yet. <Link href="/editor/settings" className="underline">Add an AI connection in Settings</Link> to suggest names and write stories.
+          </p>
+        )}
         <TextField label="Masthead" value={masthead} onChange={setMasthead} />
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="rounded border px-2 py-1 text-sm disabled:opacity-50" disabled={!!busy} onClick={suggest}>
+          <button type="button" className="rounded border px-2 py-1 text-sm disabled:opacity-50" disabled={!!busy || !aiConfigured} onClick={suggest}>
             {busy === 'suggest' ? 'Thinking…' : 'Suggest names'}
           </button>
           {names.map((n) => (

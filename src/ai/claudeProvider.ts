@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
-import type { z } from 'zod'
+import { z } from 'zod'
 import { WritingError, type WritingProvider } from './provider'
 import { adPrompt, cluesPrompt, draftPrompt, extraPrompt, interviewPrompt, mastheadsPrompt, rewritePrompt, SYSTEM_PROMPT } from './prompts'
 import { adResult, cluesResult, draftResult, extraResult, interviewResult, mastheadsResult } from './schemas'
@@ -9,14 +9,18 @@ export const MODEL = 'claude-opus-5'
 
 /** Server-side only. Thinking is on by default for this model; a declined request is retried on Anthropic's recommended fallback model. */
 export class ClaudeProvider implements WritingProvider {
-  constructor(private readonly client: Anthropic = new Anthropic()) {}
+  /** With no client and no model it behaves as before: the env key and `claude-opus-5`. */
+  constructor(
+    private readonly client: Anthropic = new Anthropic(),
+    private readonly model: string = MODEL,
+  ) {}
 
-  private async ask<T>(prompt: string, schema: z.ZodType<T>): Promise<T> {
+  private async ask<T>(prompt: string, schema: z.ZodType<T>, maxTokens = 16_000): Promise<T> {
     let response
     try {
       response = await this.client.beta.messages.parse({
-        model: MODEL,
-        max_tokens: 16_000,
+        model: this.model,
+        max_tokens: maxTokens,
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
         system: SYSTEM_PROMPT,
@@ -25,13 +29,18 @@ export class ClaudeProvider implements WritingProvider {
       })
     } catch (err) {
       if (err instanceof Anthropic.RateLimitError) throw new WritingError('The writing assistant is busy. Try again in a minute.')
-      if (err instanceof Anthropic.AuthenticationError) throw new WritingError('The AI key was rejected. Check ANTHROPIC_API_KEY.')
+      if (err instanceof Anthropic.AuthenticationError) throw new WritingError('The AI key was rejected. Check the key in Settings.')
       if (err instanceof Anthropic.APIConnectionError) throw new WritingError('Could not reach the writing assistant. Check the connection.')
       throw err
     }
     if (response.stop_reason === 'refusal') throw new WritingError('The assistant declined to write this. Try rewording your notes.')
     if (!response.parsed_output) throw new WritingError('The assistant returned something unexpected. Try again.')
     return response.parsed_output as T
+  }
+
+  /** One tiny structured call to confirm the key and model work (used by the Settings "Test" button). */
+  async verify(): Promise<void> {
+    await this.ask('Connection test. Reply with the JSON object {"ok": true}.', z.object({ ok: z.boolean() }), 64)
   }
 
   interview = (r: Parameters<WritingProvider['interview']>[0]) => this.ask(interviewPrompt(r), interviewResult)
@@ -41,4 +50,9 @@ export class ClaudeProvider implements WritingProvider {
   writeExtra = (r: Parameters<WritingProvider['writeExtra']>[0]) => this.ask(extraPrompt(r), extraResult)
   writeClues = (r: Parameters<WritingProvider['writeClues']>[0]) => this.ask(cluesPrompt(r), cluesResult)
   suggestMastheads = (r: Parameters<WritingProvider['suggestMastheads']>[0]) => this.ask(mastheadsPrompt(r), mastheadsResult)
+}
+
+/** Build a Claude provider from a stored connection's key and model. */
+export function claudeFromConnection(apiKey: string, model: string): ClaudeProvider {
+  return new ClaudeProvider(new Anthropic({ apiKey }), model)
 }
