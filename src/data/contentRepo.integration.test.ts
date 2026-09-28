@@ -32,6 +32,22 @@ describe('contentRepo', () => {
     expect(await listContent(pubB)).toEqual({ articles: {}, ads: {}, photos: {}, crosswords: {}, extras: {} })
   })
 
+  it('saves a generated photo with its source and prompt and reads it back', async () => {
+    const photo = await createPhotoRecord(pubA, {
+      originalKey: `${pubA}/gen/original.png`, mime: 'image/png', widthPx: 1024, heightPx: 1024,
+      source: 'generated', prompt: 'a corner bakery storefront', credit: 'Illustration',
+    })
+    expect(photo).toMatchObject({ source: 'generated', prompt: 'a corner bakery storefront', credit: 'Illustration', treatment: 'halftone' })
+
+    const map = await listContent(pubA)
+    expect(map.photos[photo.id]).toMatchObject({ source: 'generated', prompt: 'a corner bakery storefront', sourcePhotoId: null })
+  })
+
+  it('defaults an uploaded photo to source "upload"', async () => {
+    const photo = await createPhotoRecord(pubA, { originalKey: `${pubA}/up/original.jpg`, mime: 'image/jpeg', widthPx: 100, heightPx: 100 })
+    expect(photo).toMatchObject({ source: 'upload', prompt: null, sourcePhotoId: null })
+  })
+
   it('updates and deletes only within the owning paper', async () => {
     const article = await createContent(pubA, 'article', { sectionKind: 'profile' })
     expect(await updateContent(pubB, 'article', article.id, { headline: 'Hijacked' })).toBeNull()

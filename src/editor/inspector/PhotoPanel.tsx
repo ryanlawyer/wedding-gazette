@@ -6,6 +6,7 @@ import type { Block } from '@/domain/types'
 import { dpiStatus, effectiveDpi } from '@/photos/dpi'
 import { useContentStore } from '../contentStore'
 import { Section, SelectField, TextField } from './fields'
+import { PhotoImageTools } from './ImageTools'
 import { useBlockEditing } from './useBlockEditing'
 
 const DPI_TEXT = {
@@ -33,6 +34,7 @@ export function PhotoPanel({ block }: { block: Block }) {
   }
 
   return (
+    <>
     <Section title="Photo">
       <label className="flex cursor-pointer flex-col gap-0.5 text-xs font-medium text-neutral-600">
         Upload a photo (JPEG, PNG, WebP, or HEIC)
@@ -53,5 +55,7 @@ export function PhotoPanel({ block }: { block: Block }) {
         </>
       )}
     </Section>
+    <PhotoImageTools block={block} />
+    </>
   )
 }
