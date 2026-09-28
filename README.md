@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Wedding Gazette
 
-## Getting Started
+Design a personalized newspaper for a wedding (or any event): lay out pages freely, write stories with an AI assistant, add photos and a crossword, export a press-ready PDF, and share a web edition.
 
-First, run the development server:
+## What it does
+
+- **Onboarding** (`/editor/new`): facts about the couple, a look (1970s tabloid, 1950s weekly, 1920s broadsheet), and a masthead name with AI suggestions. The front page is laid out for you.
+- **Editor**: 11 × 17 in tabloid pages. Drag, resize, rotate, and snap blocks; undo and redo; autosave. Page layouts for the front page, society page, classifieds, extras, and puzzles.
+- **Writing assistant**: per story it interviews you, drafts in newspaper voice, and rewrites (shorter, longer, funnier, more formal, fit the box). It also writes ads, fills extras (weather, horoscope, schedule, menu), writes crossword clues, and suggests mastheads.
+- **Photos**: upload JPEG, PNG, WebP, or HEIC. Printed in black and white (halftone or grayscale) with a resolution check.
+- **Crossword**: built from your own words; the AI writes clues. An answer-key option is included.
+- **Export**: a PDF at 11.25 × 17.25 in (trim plus 1/8 in bleed) with fonts embedded, plus checks before printing (multiple of 4 pages, blurry photos, text that does not fit).
+- **Web edition**: `/read/<slug>` shows the pages and a plain article view for phones. No login needed.
+
+## Run it locally
+
+Requirements: Node 24, Docker.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Edit `.env`: set a passphrase, a random 32+ character `SESSION_SECRET`, and either `ANTHROPIC_API_KEY` (real writing) or `AI_PROVIDER="fake"` (canned text).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run db:up
+npx prisma migrate dev
+npx playwright install chromium
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open http://localhost:3000 and log in with the passphrase.
 
-## Learn More
+## Tests
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm test
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run test:integration
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run test:e2e
+```
 
-## Deploy on Vercel
+The integration and end-to-end tests need the Docker database. The end-to-end tests need `AI_PROVIDER="fake"` in `.env`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deploy to Render
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`render.yaml` creates a Postgres database and a Docker web service with a 5 GB disk for photos and PDFs. In the Render dashboard, create a Blueprint from this repo, then set `EDITOR_PASSPHRASE` and `ANTHROPIC_API_KEY`. Migrations run on every start. The disk requires a paid instance (Starter or above).
+
+## Printing
+
+Upload the exported PDF to a newspaper printer such as Newspaper Club (tabloid format). Page count must be a multiple of 4.
