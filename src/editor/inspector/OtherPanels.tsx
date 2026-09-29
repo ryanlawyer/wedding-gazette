@@ -56,7 +56,7 @@ export function AdPanel({ block }: { block: Block }) {
       <SelectField label="Use ad" value={ad?.id ?? ''} options={options} onChange={(v) => v && attach('ad', v)} />
       <div className="flex items-end gap-2">
         <div className="flex-1"><SelectField label="Kind" value={kind} options={AD_KINDS} onChange={setKind} /></div>
-        <button type="button" className="rounded border px-2 py-1 text-sm" onClick={() => void createAndAttach('ad', { adKind: kind })}>New ad</button>
+        <button type="button" className="btn" onClick={() => void createAndAttach('ad', { adKind: kind })}>New ad</button>
       </div>
       {ad && (
         <>
@@ -88,7 +88,7 @@ export function ExtraPanel({ block }: { block: Block }) {
       {!extra && (
         <div className="flex items-end gap-2">
           <div className="flex-1"><SelectField label="Kind" value={kind} options={EXTRA_KINDS} onChange={setKind} /></div>
-          <button type="button" className="rounded border px-2 py-1 text-sm" onClick={() => void createAndAttach('extra', { extraKind: kind, data: { title: kind, items: [] } })}>New extra</button>
+          <button type="button" className="btn" onClick={() => void createAndAttach('extra', { extraKind: kind, data: { title: kind, items: [] } })}>New extra</button>
         </div>
       )}
       {extra && (

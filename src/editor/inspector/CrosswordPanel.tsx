@@ -32,7 +32,7 @@ export function CrosswordPanel({ block }: { block: Block }) {
   if (!cw) {
     return (
       <Section title="Crossword">
-        <button type="button" className="self-start rounded border px-2 py-1 text-sm" onClick={() => void createAndAttach('crossword', {})}>New crossword</button>
+        <button type="button" className="btn self-start" onClick={() => void createAndAttach('crossword', {})}>New crossword</button>
       </Section>
     )
   }
@@ -54,17 +54,17 @@ export function CrosswordPanel({ block }: { block: Block }) {
 
   return (
     <Section title="Crossword">
-      <label htmlFor="cw-words" className="text-xs font-medium text-neutral-600">Words, one per line as ANSWER: hint (first word goes in the middle)</label>
-      <textarea id="cw-words" rows={8} value={text} onChange={(e) => setText(e.target.value)} className="rounded border px-2 py-1 font-mono text-sm"
+      <label htmlFor="cw-words" className="field-label">Words, one per line as ANSWER: hint (first word goes in the middle)</label>
+      <textarea id="cw-words" rows={8} value={text} onChange={(e) => setText(e.target.value)} className="input font-plex"
         placeholder={'NICOLE: the bride\nRYAN: the groom'} />
       <SelectField label="Grid size" value={String(cw.size) as '13'} options={['11', '13', '15'] as const} onChange={(v) => build(cw.seed, Number(v))} />
       <div className="flex flex-wrap gap-1">
-        <button type="button" className="rounded bg-black px-2 py-1 text-sm text-white" onClick={() => build(cw.seed)}>Build puzzle</button>
-        <button type="button" className="rounded border px-2 py-1 text-sm" onClick={() => build(cw.seed + 1)}>Shuffle</button>
-        <button type="button" className="rounded border px-2 py-1 text-sm disabled:opacity-50" disabled={busy} onClick={writeClues}>{busy ? 'Writing clues…' : 'Write clues'}</button>
+        <button type="button" className="btn btn-primary" onClick={() => build(cw.seed)}>Build puzzle</button>
+        <button type="button" className="btn" onClick={() => build(cw.seed + 1)}>Shuffle</button>
+        <button type="button" className="btn" disabled={busy} onClick={writeClues}>{busy ? 'Writing clues…' : 'Write clues'}</button>
       </div>
-      {cw.unplaced.length > 0 && <p className="text-xs text-amber-800">Could not fit: {cw.unplaced.join(', ')}. Try Shuffle, a bigger grid, or words that share letters.</p>}
-      {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+      {cw.unplaced.length > 0 && <p className="text-xs text-warn">Could not fit: {cw.unplaced.join(', ')}. Try Shuffle, a bigger grid, or words that share letters.</p>}
+      {error && <p role="alert" className="text-xs text-bad">{error}</p>}
       <CheckField label="Show answers (answer key)" checked={block.style.showAnswers === true} onChange={(v) => setStyle('showAnswers', v)} />
     </Section>
   )

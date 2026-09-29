@@ -1,26 +1,54 @@
 import Link from 'next/link'
-import { listPublications } from '@/data/publicationRepo'
+import { getDoc, listPublications } from '@/data/publicationRepo'
+import { PRESET_LABELS } from '@/domain/themes'
+import { HomeHeader } from '@/editor/ui/DeskHeader'
+import { PageThumb } from '@/editor/ui/PageThumb'
 
 export const dynamic = 'force-dynamic'
 
 export default async function EditorHome() {
-  const papers = await listPublications()
+  const summaries = await listPublications()
+  const papers = await Promise.all(summaries.map(async (p) => ({ ...p, doc: await getDoc(p.id) })))
   return (
-    <main className="mx-auto max-w-2xl p-8">
-      <div className="mb-4 flex items-baseline justify-between">
-        <h1 className="text-2xl font-semibold">Your papers</h1>
-        <Link href="/editor/settings" className="text-sm underline">AI settings</Link>
-      </div>
-      <Link href="/editor/new" className="inline-block rounded bg-black px-4 py-2 text-white">Start a new paper</Link>
-      <ul className="mt-6 flex flex-col gap-2">
-        {papers.map((p) => (
-          <li key={p.id} className="flex items-baseline gap-2">
-            <Link className="underline" href={`/editor/${p.id}`}>{p.title}</Link>
-            <span className="text-xs text-neutral-500">Edited {p.updatedAt.toLocaleString('en-US')}</span>
+    <>
+      <HomeHeader />
+      <main className="flex flex-col gap-8 px-6 py-12 sm:px-12 lg:px-[120px]">
+        <div className="flex items-end gap-6 border-b border-rule pb-5">
+          <div className="flex flex-1 flex-col gap-1.5">
+            <span className="eyebrow text-editor-red">On the desk</span>
+            <h1 className="font-title text-[44px] font-semibold leading-[1.05] tracking-tight">Your papers</h1>
+          </div>
+          <Link href="/editor/new" className="btn btn-primary min-h-11! px-5! text-sm!">+ Start a new paper</Link>
+        </div>
+        <ul className="grid grid-cols-2 gap-7 lg:grid-cols-4">
+          {papers.map((p) => (
+            <li key={p.id}>
+              <Link href={`/editor/${p.id}`} className="flex flex-col gap-3 text-ink no-underline">
+                {p.doc && (
+                  <PageThumb blocks={p.doc.pages[0]?.blocks ?? []} widthIn={p.doc.pageWidthIn} heightIn={p.doc.pageHeightIn}
+                    className="w-full shadow-sheet" />
+                )}
+                <span className="flex flex-col gap-0.5">
+                  <span className="font-title text-[19px] font-semibold">{p.title}</span>
+                  <span className="text-xs text-muted">
+                    {p.doc ? `${PRESET_LABELS[p.doc.theme.preset].name} · ${p.doc.pages.length} pages · ` : ''}Edited {p.updatedAt.toLocaleString('en-US')}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+          <li className="flex">
+            {/* Repeats the button above for people who look for it here, so it stays out of the tab order and the accessibility tree. */}
+            <Link href="/editor/new" aria-hidden tabIndex={-1}
+              className="flex min-h-64 flex-1 flex-col items-center justify-center gap-2.5 border-[1.5px] border-dashed border-stone text-body no-underline">
+              <span className="font-title text-[40px] leading-none">+</span>
+              <span className="text-sm font-semibold">Start a new paper</span>
+              <span className="text-xs text-muted">Pick a look, fill in the couple</span>
+            </Link>
           </li>
-        ))}
-        {papers.length === 0 && <li className="text-neutral-500">No papers yet. Name your first one above.</li>}
-      </ul>
-    </main>
+        </ul>
+        {papers.length === 0 && <p className="text-sm text-muted">No papers yet. Start your first one above.</p>}
+      </main>
+    </>
   )
 }

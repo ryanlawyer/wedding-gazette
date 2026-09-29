@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createDoc } from '@/domain/doc'
+import { addBlock, createDoc, newBlock } from '@/domain/doc'
 import { sequentialIds } from '@/domain/ids'
 import { PageRail } from './PageRail'
 import { useEditorStore } from './store'
@@ -14,9 +14,17 @@ describe('PageRail', () => {
     expect(screen.queryByText(/multiple of 4/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Page 3' }))
     expect(useEditorStore.getState().currentPageId).toBe('id-3')
-    fireEvent.click(screen.getByRole('button', { name: 'Add page' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ Add page' }))
     expect(useEditorStore.getState().doc!.pages).toHaveLength(5)
     expect(screen.getByText(/multiple of 4/)).toBeInTheDocument()
+  })
+  it('draws each page as boxes labelled by kind and marks the current page', () => {
+    useEditorStore.getState().apply((d) => addBlock(d, 'id-1', newBlock('headline')))
+    render(<PageRail />)
+    const first = screen.getByRole('button', { name: 'Page 1' })
+    expect(first).toHaveTextContent('headline')
+    expect(first).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: 'Page 2' })).not.toHaveAttribute('aria-current')
   })
   it('offers Auto-fill this page under the layout picker', () => {
     render(<PageRail />)

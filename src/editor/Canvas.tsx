@@ -5,6 +5,7 @@ import Moveable, {
   type OnDrag, type OnDragEnd, type OnResize, type OnResizeEnd, type OnRotate, type OnRotateEnd,
 } from 'react-moveable'
 import { findBlock, updateBlock } from '@/domain/doc'
+import { PRESET_LABELS } from '@/domain/themes'
 import { GRID_IN, SCREEN_DPI } from '@/domain/units'
 import { blockStyle } from '@/renderer/BlockView'
 import { PageSurface } from '@/renderer/PageSurface'
@@ -92,35 +93,47 @@ export function Canvas() {
   }
 
   return (
-    <div data-testid="canvas" className="relative flex-1 overflow-auto bg-neutral-300 p-16"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) select(null) }}>
-      <div ref={surfaceRef} className="relative inline-block" onMouseDown={(e) => { if (e.target === e.currentTarget.firstChild) select(null) }}>
-        <PageSurface widthIn={doc.pageWidthIn} heightIn={doc.pageHeightIn} bleedIn={doc.bleedIn} safeIn={doc.safeIn}
-          scale={scale} theme={doc.theme} background={page.background} showGuides>
-          <RenderProvider value={{ doc, content, mode: 'edit', photoSrc: editorPhotoSrc(doc.id) }}>
-            <PageView page={page} scale={scale} selectedBlockId={selectedBlockId} onSelect={select} registerRef={registerRef} />
-          </RenderProvider>
-        </PageSurface>
-        {target && selected && !selected.locked && (
-          <Moveable
-            ref={moveableRef}
-            key={`${selectedBlockId}-${zoom}`}
-            target={target}
-            container={surfaceRef.current}
-            draggable resizable rotatable snappable
-            origin={false}
-            throttleRotate={0.5}
-            snapThreshold={6}
-            snapGridWidth={GRID_IN * scale}
-            snapGridHeight={GRID_IN * scale}
-            elementGuidelines={guides}
-            verticalGuidelines={[(doc.pageWidthIn / 2) * scale]}
-            horizontalGuidelines={[(doc.pageHeightIn / 2) * scale]}
-            onDrag={onDrag} onDragEnd={onDragEnd}
-            onResize={onResize} onResizeEnd={onResizeEnd}
-            onRotate={onRotate} onRotateEnd={onRotateEnd}
-          />
-        )}
+    <div className="relative flex min-w-0 flex-1 flex-col">
+      <div data-testid="canvas" className="light-table relative flex-1 overflow-auto p-16"
+        onMouseDown={(e) => { if (e.target === e.currentTarget) select(null) }}>
+        <div className="mx-auto flex w-fit flex-col gap-2.5">
+          <div className="flex justify-between font-plex text-[11px] uppercase text-table-ink" style={{ width: doc.pageWidthIn * scale }}>
+            <span>Page {page.index + 1} of {doc.pages.length}</span>
+            <span>{doc.pageWidthIn} × {doc.pageHeightIn} in &middot; {PRESET_LABELS[doc.theme.preset].name}</span>
+          </div>
+          <div ref={surfaceRef} className="relative inline-block shadow-sheet" onMouseDown={(e) => { if (e.target === e.currentTarget.firstChild) select(null) }}>
+            <PageSurface widthIn={doc.pageWidthIn} heightIn={doc.pageHeightIn} bleedIn={doc.bleedIn} safeIn={doc.safeIn}
+              scale={scale} theme={doc.theme} background={page.background} showGuides>
+              <RenderProvider value={{ doc, content, mode: 'edit', photoSrc: editorPhotoSrc(doc.id) }}>
+                <PageView page={page} scale={scale} selectedBlockId={selectedBlockId} onSelect={select} registerRef={registerRef} />
+              </RenderProvider>
+            </PageSurface>
+            {target && selected && !selected.locked && (
+              <Moveable
+                ref={moveableRef}
+                key={`${selectedBlockId}-${zoom}`}
+                target={target}
+                container={surfaceRef.current}
+                className="desk-moveable"
+                draggable resizable rotatable snappable
+                origin={false}
+                throttleRotate={0.5}
+                snapThreshold={6}
+                snapGridWidth={GRID_IN * scale}
+                snapGridHeight={GRID_IN * scale}
+                elementGuidelines={guides}
+                verticalGuidelines={[(doc.pageWidthIn / 2) * scale]}
+                horizontalGuidelines={[(doc.pageHeightIn / 2) * scale]}
+                onDrag={onDrag} onDragEnd={onDragEnd}
+                onResize={onResize} onResizeEnd={onResizeEnd}
+                onRotate={onRotate} onRotateEnd={onRotateEnd}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="pointer-events-none absolute bottom-2 right-2 rounded border border-rule bg-panel px-2 py-1 font-plex text-[11px] leading-snug text-table-ink">
+        Red dashes = bleed edge<br />Blue dashes = safe area
       </div>
     </div>
   )

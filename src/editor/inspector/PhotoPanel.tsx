@@ -36,17 +36,17 @@ export function PhotoPanel({ block }: { block: Block }) {
   return (
     <>
     <Section title="Photo">
-      <label className="flex cursor-pointer flex-col gap-0.5 text-xs font-medium text-neutral-600">
+      <label className="flex cursor-pointer flex-col gap-0.5 field-label">
         Upload a photo (JPEG, PNG, WebP, or HEIC)
         <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,.heic" disabled={busy} onChange={(e) => onFile(e.target.files?.[0])} className="text-sm" />
       </label>
-      {busy && <p className="text-xs text-neutral-500" aria-live="polite">Uploading…</p>}
-      {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+      {busy && <p className="text-xs text-muted" aria-live="polite">Uploading…</p>}
+      {error && <p role="alert" className="text-xs text-bad">{error}</p>}
       <SelectField label="Use photo" value={photo?.id ?? ''} options={options} onChange={(v) => v && attach('photo', v)} />
       <SelectField label="Fit" value={String(block.style.fit ?? 'cover') as 'cover'} options={['cover', 'contain'] as const} onChange={(v) => setStyle('fit', v)} />
       {photo && (
         <>
-          <p className={`text-xs ${status === 'ok' ? 'text-neutral-600' : status === 'warn' ? 'text-amber-800' : 'text-red-700'}`}>
+          <p className={`text-xs ${status === 'ok' ? 'text-muted' : status === 'warn' ? 'text-warn' : 'text-bad'}`}>
             {dpi} dpi at this size. {DPI_TEXT[status]}
           </p>
           <SelectField label="Look" value={photo.treatment} options={PHOTO_TREATMENTS} onChange={(v) => patch('photo', photo.id, { treatment: v })} />

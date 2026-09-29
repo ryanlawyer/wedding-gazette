@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { createSessionToken, SESSION_COOKIE } from '../src/auth/session'
-import { newPaper } from './helpers'
+import { addToPage, newPaper } from './helpers'
 
 // Runs against the fake writing provider (AI_PROVIDER="fake"), which answers plan and fill offline.
 
@@ -20,7 +20,7 @@ test('Auto-fill this page places an unplaced story into an empty box', async ({ 
   await newPaper(page)
 
   // Make a story, then undo the attach: the article stays in the paper, the box goes back to empty.
-  await page.getByLabel('Add block').selectOption('story')
+  await addToPage(page, 'Story')
   const box = page.locator('[data-kind="story"][data-selected="true"]')
   await expect(box).toContainText('Choose or write a story')
   await page.getByRole('button', { name: 'New story' }).click()

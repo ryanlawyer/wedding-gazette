@@ -13,11 +13,11 @@ export function AutoFillButton() {
   }
   return (
     <div className="flex flex-col gap-1">
-      <button type="button" disabled={busy} className="rounded border px-2 py-1 text-xs disabled:opacity-50" onClick={run}>
+      <button type="button" disabled={busy} className="btn btn-ink" onClick={run}>
         {busy ? 'Filling…' : 'Auto-fill this page'}
       </button>
-      {note && <p className="text-[11px] text-neutral-600" aria-live="polite">{note}</p>}
-      {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+      {note && <p className="text-xs text-muted" aria-live="polite">{note}</p>}
+      {error && <p role="alert" className="text-xs text-bad">{error}</p>}
     </div>
   )
 }

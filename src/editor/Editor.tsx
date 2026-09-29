@@ -6,7 +6,6 @@ import type { PublicationDoc } from '@/domain/types'
 import { useContentStore } from './contentStore'
 import { Inspector } from './inspector/Inspector'
 import { Canvas } from './Canvas'
-import { LayersPanel } from './LayersPanel'
 import { PageRail } from './PageRail'
 import { useEditorStore } from './store'
 import { Toolbar } from './Toolbar'
@@ -31,14 +30,13 @@ export function Editor({ doc, revision, content }: { doc: PublicationDoc; revisi
   useAutosave()
   if (!ready) return null
   return (
-    <div className="flex h-screen flex-col">
+    <div className="desk flex h-screen flex-col overflow-hidden">
       <Toolbar />
       <div className="flex min-h-0 flex-1">
         <PageRail />
         <Canvas />
-        <aside className="flex w-72 shrink-0 flex-col gap-4 overflow-y-auto border-l bg-white p-3">
+        <aside aria-label="Inspector" className="flex w-[328px] shrink-0 flex-col overflow-hidden border-l border-rule bg-panel">
           <Inspector />
-          <LayersPanel />
         </aside>
       </div>
     </div>

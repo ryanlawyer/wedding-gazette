@@ -8,6 +8,7 @@ import { LayoutsButton } from './layout/LayoutsButton'
 import { PolishButton } from './layout/PolishButton'
 import { applyTemplateToCurrentPage } from './templateActions'
 import { useEditorStore } from './store'
+import { PageThumb } from './ui/PageThumb'
 
 export function PageRail() {
   const doc = useEditorStore((s) => s.doc)
@@ -30,56 +31,63 @@ export function PageRail() {
   const notMultipleOf4 = doc.pages.length % 4 !== 0
 
   return (
-    <aside className="flex w-40 shrink-0 flex-col gap-2 border-r bg-white p-2 text-sm" aria-label="Pages">
-      <div className="flex flex-col gap-1">
-        {doc.pages.map((p) => (
-          <button key={p.id} type="button" onClick={() => { setConfirming(false); setCurrentPage(p.id) }}
-            aria-current={p.id === currentPageId ? 'page' : undefined}
-            className={`rounded border px-2 py-1 text-left ${p.id === currentPageId ? 'bg-black text-white' : ''}`}>
-            Page {p.index + 1}
-          </button>
-        ))}
+    <nav className="flex w-[212px] shrink-0 flex-col gap-3.5 overflow-y-auto border-r border-rule bg-panel p-4 text-sm" aria-label="Pages">
+      <span className="eyebrow">Pages</span>
+      <div className="grid grid-cols-2 gap-3">
+        {doc.pages.map((p) => {
+          const active = p.id === currentPageId
+          return (
+            <button key={p.id} type="button" onClick={() => { setConfirming(false); setCurrentPage(p.id) }}
+              aria-current={active ? 'page' : undefined} aria-label={`Page ${p.index + 1}`}
+              className="flex cursor-pointer flex-col gap-1.5 text-left text-ink">
+              <PageThumb blocks={p.blocks} widthIn={doc.pageWidthIn} heightIn={doc.pageHeightIn}
+                className={`w-full ${active ? 'border-2! border-editor-red outline-2 -outline-offset-4 outline-panel' : ''}`} />
+              <span className={`text-xs ${active ? 'font-bold' : ''}`}>Page {p.index + 1}</span>
+            </button>
+          )
+        })}
       </div>
-      <button type="button" className="rounded border px-2 py-1" onClick={() => apply((d) => addPage(d))}>Add page</button>
+      <button type="button" className="btn btn-ink min-h-9! border-dashed! border-stone! bg-transparent!" onClick={() => apply((d) => addPage(d))}>+ Add page</button>
       {current && (
-        <div className="flex gap-1">
-          <button type="button" aria-label="Move page up" className="rounded border px-2"
+        <div className="flex gap-1.5">
+          <button type="button" aria-label="Move page up" className="btn flex-1"
             onClick={() => apply((d) => movePage(d, current.id, current.index - 1))}>↑</button>
-          <button type="button" aria-label="Move page down" className="rounded border px-2"
+          <button type="button" aria-label="Move page down" className="btn flex-1"
             onClick={() => apply((d) => movePage(d, current.id, current.index + 1))}>↓</button>
-          <button type="button" aria-label="Delete page" className="rounded border px-2 text-red-700"
+          <button type="button" aria-label="Delete page" className="btn flex-1 text-bad!"
             disabled={doc.pages.length <= 1} onClick={() => setConfirming(true)}>✕</button>
         </div>
       )}
       {current && confirming && (
-        <div role="group" aria-label="Confirm delete" className="flex flex-col gap-1 rounded border border-red-300 bg-red-50 p-2 text-xs">
+        <div role="group" aria-label="Confirm delete" className="flex flex-col gap-2 rounded-md border border-bad bg-bad-bg p-2.5 text-xs text-ink">
           <span>Delete page {current.index + 1} and everything on it?</span>
-          <div className="flex gap-1">
-            <button type="button" className="rounded bg-red-700 px-2 py-1 text-white"
+          <div className="flex gap-1.5">
+            <button type="button" className="btn btn-primary"
               onClick={() => { apply((d) => removePage(d, current.id)); setConfirming(false) }}>
               Delete page {current.index + 1}
             </button>
-            <button type="button" className="rounded border px-2 py-1" onClick={() => setConfirming(false)}>Cancel</button>
+            <button type="button" className="btn" onClick={() => setConfirming(false)}>Cancel</button>
           </div>
         </div>
       )}
-      <div className="flex flex-col gap-1 border-t pt-2">
-        <label htmlFor="page-template" className="text-xs font-medium text-neutral-600">Page layout</label>
-        <select id="page-template" value={templateId} onChange={(e) => setTemplateId(e.target.value)} className="rounded border px-1 text-xs">
+      <div className="h-px bg-rule" />
+      <div className="flex flex-col gap-2">
+        <label htmlFor="page-template" className="eyebrow">Layout for page {current ? current.index + 1 : ''}</label>
+        <select id="page-template" value={templateId} onChange={(e) => setTemplateId(e.target.value)} className="input">
           {TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
-        <button type="button" disabled={busy} className="rounded border px-2 py-1 text-xs disabled:opacity-50" onClick={applyLayout}>
-          {busy ? 'Laying out…' : 'Use layout on this page'}
+        <button type="button" disabled={busy} className="btn btn-ink" onClick={applyLayout}>
+          {busy ? 'Laying out…' : 'Apply layout'}
         </button>
-        <p className="text-[11px] text-neutral-500">Replaces this page&rsquo;s blocks. Undo brings them back.</p>
-        {templateError && <p role="alert" className="text-xs text-red-700">{templateError}</p>}
+        <p className="text-xs leading-snug text-muted">Replaces this page&rsquo;s boxes. Undo brings them back.</p>
+        {templateError && <p role="alert" className="text-xs text-bad">{templateError}</p>}
         <AutoFillButton />
         <PolishButton />
         <LayoutsButton />
       </div>
       {notMultipleOf4 && (
-        <p className="rounded bg-amber-100 p-2 text-xs text-amber-900">Print needs a multiple of 4 pages ({doc.pages.length} now).</p>
+        <p className="rounded-md border border-warn bg-field p-2.5 text-xs text-warn">Print needs a multiple of 4 pages ({doc.pages.length} now).</p>
       )}
-    </aside>
+    </nav>
   )
 }

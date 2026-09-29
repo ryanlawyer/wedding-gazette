@@ -17,14 +17,14 @@ const REWRITES = [
   { label: 'More formal', instruction: 'make it more formal and dignified' },
 ]
 
-const btn = 'rounded border px-2 py-1 text-sm disabled:opacity-50'
+const btn = 'btn'
 
 function Question({ q, value, onChange }: { q: string; value: string; onChange: (v: string) => void }) {
   const id = useId()
   return (
     <div className="flex flex-col gap-0.5">
-      <label htmlFor={id} className="text-xs text-neutral-700">{q}</label>
-      <textarea id={id} rows={2} value={value} onChange={(e) => onChange(e.target.value)} className="rounded border px-2 py-1 text-sm" />
+      <label htmlFor={id} className="text-xs text-body">{q}</label>
+      <textarea id={id} rows={2} value={value} onChange={(e) => onChange(e.target.value)} className="input" />
     </div>
   )
 }
@@ -68,10 +68,10 @@ export function StoryAssistant({ block }: { block: Block }) {
   return (
     <Section title="Writing assistant">
       <textarea aria-label="Notes for the assistant" rows={3} placeholder="Anything it should know: names, a funny moment, inside jokes…" value={notes}
-        onChange={(e) => setNotes(e.target.value)} className="rounded border px-2 py-1 text-sm" />
+        onChange={(e) => setNotes(e.target.value)} className="input" />
       <div className="flex flex-wrap gap-1">
         <button type="button" className={btn} disabled={!!busy} onClick={interview}>Interview me</button>
-        <button type="button" className={`${btn} bg-black text-white`} disabled={!!busy} onClick={write}>Write it</button>
+        <button type="button" className={`${btn} btn-primary`} disabled={!!busy} onClick={write}>Write it</button>
       </div>
       {questions.map((q) => <Question key={q} q={q} value={answers[q] ?? ''} onChange={(v) => setAnswers((a) => ({ ...a, [q]: v }))} />)}
       {article.body && (
@@ -80,8 +80,8 @@ export function StoryAssistant({ block }: { block: Block }) {
           <button type="button" className={btn} disabled={!!busy} onClick={() => rewrite('Fit the box', 'fit the space exactly', wordsThatFit(block))}>Fit the box</button>
         </div>
       )}
-      {busy && <p className="text-xs text-neutral-500" aria-live="polite">{busy === 'Interview me' ? 'Thinking of questions…' : 'Writing…'}</p>}
-      {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+      {busy && <p className="text-xs text-muted" aria-live="polite">{busy === 'Interview me' ? 'Thinking of questions…' : 'Writing…'}</p>}
+      {error && <p role="alert" className="text-xs text-bad">{error}</p>}
     </Section>
   )
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emptyContentMap, type Article } from '@/domain/content'
 import { addBlock, createDoc, findBlock, newBlock } from '@/domain/doc'
@@ -39,5 +39,39 @@ describe('Inspector', () => {
     render(<Inspector />)
     fireEvent.change(screen.getByLabelText('X (in)'), { target: { value: '2.5' } })
     expect(findBlock(useEditorStore.getState().doc!, 'b-1')!.block.xIn).toBe(2.5)
+  })
+})
+
+describe('Inspector tabs', () => {
+  it('has Box, Paper and Layers tabs, and shows the Paper settings under Paper', () => {
+    render(<Inspector />)
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs.map((t) => t.textContent)).toEqual(['Box', 'Paper', 'Layers'])
+    expect(screen.getByRole('tab', { name: 'Box' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('tab', { name: 'Paper' }))
+    expect(screen.getByRole('tab', { name: 'Paper' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByLabelText('Paper name')).toBeInTheDocument()
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Paper')
+  })
+  it('lists the page\'s boxes under Layers and moves between tabs with the arrow keys', () => {
+    render(<Inspector />)
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Box' }), { key: 'ArrowRight' })
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Paper' }), { key: 'ArrowRight' })
+    expect(screen.getByRole('tab', { name: 'Layers' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('button', { name: 'Bring story forward' })).toBeInTheDocument()
+  })
+  it('brings the Box tab forward when a box is picked on the page', () => {
+    useEditorStore.getState().select(null)
+    render(<Inspector />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Layers' }))
+    act(() => useEditorStore.getState().select('b-1'))
+    expect(screen.getByRole('tab', { name: 'Box' })).toHaveAttribute('aria-selected', 'true')
+  })
+  it('locks and removes the selected box from the Box tab', () => {
+    render(<Inspector />)
+    fireEvent.click(screen.getByRole('button', { name: 'Lock in place' }))
+    expect(findBlock(useEditorStore.getState().doc!, 'b-1')!.block.locked).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove box' }))
+    expect(findBlock(useEditorStore.getState().doc!, 'b-1')).toBeUndefined()
   })
 })
