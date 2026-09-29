@@ -5,7 +5,7 @@ import { validateFill, type RawAssignment } from '@/layout/fillValidator'
 import { BLOCK_CONTENT_TYPE } from '@/layout/kinds'
 import { useContentStore } from '../contentStore'
 import { useEditorStore } from '../store'
-import { fitStories } from './fitStories'
+import { fitNote, fitStories } from './fitStories'
 import { callLayout, contentItems } from './layoutClient'
 
 const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many)
@@ -34,7 +34,8 @@ export async function autoFillCurrentPage(): Promise<string> {
   const latest = useEditorStore.getState()
   const latestPage = latest.doc?.pages.find((p) => p.id === page.id)
   if (!latestPage) return ''
-  const kept = validateFill(latestPage, useContentStore.getState().content, assignments, new Set(placed))
+  const placedNow = new Set(latest.doc!.pages.flatMap((p) => p.blocks).flatMap((b) => (b.content.type === 'ref' ? [b.content.contentId] : [])))
+  const kept = validateFill(latestPage, useContentStore.getState().content, assignments, placedNow)
   if (kept.length) latest.apply((d) => applyAssignments(d, page.id, kept))
 
   const skipped = assignments.length - kept.length
@@ -42,6 +43,6 @@ export async function autoFillCurrentPage(): Promise<string> {
     `Placed ${kept.length} ${plural(kept.length, 'item', 'items')}.`,
     skipped > 0 ? `${skipped} ${plural(skipped, "suggestion didn't fit and was skipped", "suggestions didn't fit and were skipped")}.` : '',
   ].filter(Boolean).join(' ')
-  await fitStories(kept.filter((a) => a.contentType === 'article').map((a) => a.blockId))
-  return note
+  const failed = await fitStories(kept.filter((a) => a.contentType === 'article').map((a) => a.blockId))
+  return [note, fitNote(failed)].filter(Boolean).join(' ')
 }

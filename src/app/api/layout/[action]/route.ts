@@ -19,7 +19,7 @@ const limiter = createRateLimiter({ max: 10, windowMs: 60_000 })
 
 export async function POST(req: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params
-  const handler = ACTIONS[action]
+  const handler = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : undefined
   if (!handler) return fail('Unknown layout action.', 404)
   if (!limiter.hit(clientIp(req)).allowed) return fail('Too many layout requests. Wait a minute and try again.', 429)
 

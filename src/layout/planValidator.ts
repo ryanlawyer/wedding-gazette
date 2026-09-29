@@ -34,7 +34,9 @@ export function validatePlan(plan: PlanResult): PlanCheck {
     for (const s of p.sections) {
       if (!isSection(s)) return { ok: false, error: `The plan used an unknown section ("${s}"). Try again.` }
     }
-    pages.push({ templateId: p.templateId, sections: p.sections.filter(isSection) })
+    // A page only has so many story boxes; keep the list to what will actually appear.
+    const storyBoxes = getTemplate(p.templateId)!.blocks.filter((b) => b.kind === 'story').length
+    pages.push({ templateId: p.templateId, sections: p.sections.filter(isSection).slice(0, storyBoxes) })
   }
   return { ok: true, pages }
 }

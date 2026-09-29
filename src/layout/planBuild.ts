@@ -81,6 +81,7 @@ export function buildPlanDoc(doc: PublicationDoc, pages: PlanPage[], content: Co
   const used = new Set<string>()
   pages.forEach((pp, i) => {
     const page = next.pages[i]
+    const claimed = new Set<string>() // `used` only grows after validation, so boxes of one kind on this page claim distinct items here
     const proposal: RawAssignment[] = slotsFor(pp).flatMap((slot): RawAssignment[] => {
       const blockId = page.blocks[slot.blockIndex]?.id
       if (!blockId) return []
@@ -90,7 +91,8 @@ export function buildPlanDoc(doc: PublicationDoc, pages: PlanPage[], content: Co
         contentId = taken.id
         pool = taken.rest
       } else {
-        contentId = idsOf(content, slot.type).find((cid) => !used.has(cid))
+        contentId = idsOf(content, slot.type).find((cid) => !used.has(cid) && !claimed.has(cid))
+        if (contentId) claimed.add(contentId)
       }
       return contentId ? [{ blockId, contentType: slot.type, contentId }] : []
     })

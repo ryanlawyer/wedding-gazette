@@ -12,9 +12,10 @@ const wordCount = (text: string): number => text.split(/\s+/).filter(Boolean).le
 /**
  * Run the story assistant's "Fit the box" rewrite on each listed story block whose article is longer than
  * the box holds. It changes text, not layout, so it sits outside the layout's undo step, like the Fit
- * button. A failed rewrite leaves that story as it was.
+ * button. A failed rewrite leaves that story as it was; returns how many failed.
  */
-export async function fitStories(blockIds: string[]): Promise<void> {
+export async function fitStories(blockIds: string[]): Promise<number> {
+  let failed = 0
   for (const blockId of blockIds) {
     const doc = useEditorStore.getState().doc
     const block = doc?.pages.flatMap((p) => p.blocks).find((b) => b.id === blockId)
@@ -29,9 +30,15 @@ export async function fitStories(blockIds: string[]): Promise<void> {
         instruction: 'fit the space exactly', targetWords: target,
       })
       const current = useContentStore.getState().content.articles[article.id]
+      if (!current || current.body !== article.body) continue // the editor changed it meanwhile; keep their text
       useContentStore.getState().patch('article', article.id, {
         ...d, aiTranscript: [...current.aiTranscript, entry('user', 'notes', 'fit the space exactly'), entry('assistant', 'rewrite', `${d.headline}\n\n${d.body}`)].slice(-200),
       })
-    } catch { /* leave the story as it was */ }
+    } catch { failed += 1 /* leave the story as it was */ }
   }
+  return failed
 }
+
+/** One-line note for stories the fit pass could not shorten, or an empty string. */
+export const fitNote = (failed: number): string =>
+  failed > 0 ? `${failed} ${failed === 1 ? "story couldn't" : "stories couldn't"} be shortened to fit. Use Fit the box on ${failed === 1 ? 'it' : 'them'}.` : ''

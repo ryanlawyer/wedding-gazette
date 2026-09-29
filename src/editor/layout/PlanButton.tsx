@@ -14,21 +14,23 @@ export function PlanButton() {
   const [plan, setPlan] = useState<PlanPage[] | null>(null)
   const [busy, setBusy] = useState<'planning' | 'creating' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [note, setNote] = useState('')
 
   const ask = async () => {
-    setOpen(true); setPlan(null); setError(null); setBusy('planning')
+    setOpen(true); setPlan(null); setError(null); setNote(''); setBusy('planning')
     try { setPlan(await requestPlan()) } catch (e) { setError((e as Error).message) } finally { setBusy(null) }
   }
   const create = async () => {
     if (!plan) return
     setBusy('creating'); setError(null)
-    try { await createPlannedPages(plan); setOpen(false); setPlan(null) } catch (e) { setError((e as Error).message) } finally { setBusy(null) }
+    try { setNote(await createPlannedPages(plan)); setOpen(false); setPlan(null) } catch (e) { setError((e as Error).message) } finally { setBusy(null) }
   }
   const close = () => { setOpen(false); setPlan(null); setError(null) }
 
   return (
     <>
       <button type="button" className="rounded border px-2" onClick={ask} disabled={busy !== null}>Plan the whole paper</button>
+      {note && <span role="status" className="text-xs text-neutral-600">{note}</span>}
       {open && (
         <div role="dialog" aria-label="Plan the whole paper" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <div className="flex max-h-[80vh] w-[32rem] flex-col gap-3 overflow-y-auto rounded border bg-white p-4 text-sm">
@@ -46,6 +48,7 @@ export function PlanButton() {
                   ))}
                 </ol>
                 <p className="text-xs text-neutral-700">This replaces your current {pageCount} pages. Undo brings them back.</p>
+                <p className="text-xs text-neutral-500">Stories longer than their box are rewritten to fit. Undo does not restore that text.</p>
               </>
             )}
             <div className="flex gap-2">

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { emptyContentMap, withContent, type Article, type ContentMap, type Photo } from '@/domain/content'
+import { emptyContentMap, withContent, type Ad, type Article, type ContentMap, type Photo } from '@/domain/content'
 import { createDoc, newBlock } from '@/domain/doc'
 import { sequentialIds } from '@/domain/ids'
 import type { Block, PublicationDoc } from '@/domain/types'
@@ -16,7 +16,9 @@ const photo = (id: string): Photo => ({
   id, publicationId: 'p', originalKey: 'k', mime: 'image/jpeg', widthPx: 10, heightPx: 10, caption: '', credit: '', variants: {}, treatment: 'halftone',
 })
 
-const content: ContentMap = ['a1', 'a2'].reduce((c, id) => withContent(c, 'article', article(id)), withContent(emptyContentMap(), 'photo', photo('p1')))
+const ad = (id: string): Ad => ({ id, publicationId: 'p', adKind: 'display', headline: id, body: '', imagePhotoId: null, style: {} })
+
+const content: ContentMap =['a1', 'a2'].reduce((c, id) => withContent(c, 'article', article(id)), withContent(emptyContentMap(), 'photo', photo('p1')))
 
 const block = (id: string, kind: Block['kind']): Block => ({ ...newBlock(kind), id })
 
@@ -54,6 +56,10 @@ describe('plan validator', () => {
     expect(validatePlan({ pages: Array(6).fill(page) }).ok).toBe(false)
     expect(validatePlan({ pages: [{ templateId: 'nope', sections: [] }, ...Array(3).fill(page)] }).ok).toBe(false)
   })
+  it('trims a page to the story boxes its template has, so the preview matches the result', () => {
+    const r = validatePlan({ pages: Array(4).fill({ templateId: 'puzzles', sections: ['profile', 'editorial', 'weather'] }) })
+    expect(r.ok && r.pages[0].sections).toEqual(['profile'])
+  })
 })
 
 describe('applying is one undo step', () => {
@@ -70,6 +76,15 @@ describe('applying is one undo step', () => {
     expect(s.doc!.pages[0].blocks.map((b) => b.content.type)).toEqual(['ref', 'ref'])
     s.undo()
     expect(useEditorStore.getState().doc).toBe(before)
+  })
+
+  it('a plan fills every box of one kind on a page with a different item', () => {
+    const ads = ['ad1', 'ad2', 'ad3', 'ad4'].reduce((c, id) => withContent(c, 'ad', ad(id)), content)
+    const check = validatePlan({ pages: Array(4).fill({ templateId: 'classifieds', sections: [] }) })
+    if (!check.ok) throw new Error(check.error)
+    const doc = buildPlanDoc(paperWith([]), check.pages, ads, sequentialIds('n'))
+    const adRefs = doc.pages[0].blocks.flatMap((b) => (b.kind === 'ad' && b.content.type === 'ref' ? [b.content.contentId] : []))
+    expect([...adRefs].sort()).toEqual(['ad1', 'ad2', 'ad3', 'ad4']) // the classifieds page has 4 ad boxes
   })
 
   it('a plan replaces the pages, fills them, and undo brings the old pages back', () => {

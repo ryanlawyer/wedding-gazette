@@ -6,7 +6,7 @@ import { validatePlan, type PlanPage } from '@/layout/planValidator'
 import type { PlanResult } from '@/layout/schemas'
 import { useContentStore } from '../contentStore'
 import { useEditorStore } from '../store'
-import { fitStories } from './fitStories'
+import { fitNote, fitStories } from './fitStories'
 import { callLayout, contentItems } from './layoutClient'
 
 /** Ask the model for a plan and validate it. Throws a friendly message when the plan is unusable. */
@@ -27,12 +27,12 @@ const storyBlockIds = (doc: PublicationDoc): string[] =>
  * content store is removed), then the new pages are placed and auto-filled as ONE editor step, so one
  * Undo brings the old pages back. Fitting story text runs after and, like the Fit button, is not part of it.
  */
-export async function createPlannedPages(pages: PlanPage[]): Promise<void> {
+export async function createPlannedPages(pages: PlanPage[]): Promise<string> {
   const { create } = useContentStore.getState()
   for (const sectionKind of articlesToCreate(pages, useContentStore.getState().content)) await create('article', { sectionKind })
 
   const content = useContentStore.getState().content
   useEditorStore.getState().apply((d) => buildPlanDoc(d, pages, content))
   const doc = useEditorStore.getState().doc
-  if (doc) await fitStories(storyBlockIds(doc))
+  return doc ? fitNote(await fitStories(storyBlockIds(doc))) : ''
 }
