@@ -31,7 +31,10 @@ export function LayoutsButton() {
     setOpen(true); setLayouts(null); setError(null); setBusy(true)
     try { setLayouts(await requestLayouts()) } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
-  const pick = (arrangement: TemplateBlock[]) => { applyLayoutToCurrentPage(arrangement); setOpen(false); setLayouts(null) }
+  const pick = (pageId: string, arrangement: TemplateBlock[]) => {
+    if (!applyLayoutToPage(pageId, arrangement)) { setError('The page changed while you were looking. Try again.'); setLayouts(null); return }
+    setOpen(false); setLayouts(null)
+  }
   const close = () => { setOpen(false); setLayouts(null); setError(null) }
 
   return (
