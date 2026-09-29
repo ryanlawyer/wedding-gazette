@@ -18,6 +18,10 @@ describe('PageRail', () => {
     expect(useEditorStore.getState().doc!.pages).toHaveLength(5)
     expect(screen.getByText(/multiple of 4/)).toBeInTheDocument()
   })
+  it('offers Auto-fill this page under the layout picker', () => {
+    render(<PageRail />)
+    expect(screen.getByRole('button', { name: 'Auto-fill this page' })).toBeInTheDocument()
+  })
   it('moves the current page and deletes it only after the inline confirm', () => {
     render(<PageRail />)
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))

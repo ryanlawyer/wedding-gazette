@@ -1,3 +1,4 @@
+import { BLOCK_CONTENT_TYPE } from '@/layout/kinds'
 import { SECTION_GUIDES } from './sections'
 import type { WritingProvider } from './provider'
 
@@ -33,5 +34,26 @@ export const fakeProvider: WritingProvider = {
   },
   async suggestMastheads() {
     return { names: ['The Daily Vow', 'The Wedding Tribune', 'The Newlywed Times', 'The Happily Ever Herald', 'The Aisle Gazette', 'The Evening Toast'] }
+  },
+  async planPaper() {
+    return {
+      pages: [
+        { templateId: 'front-page', sections: ['front-page-lead', 'human-interest-feature', 'profile'] },
+        { templateId: 'society-page', sections: ['human-interest-feature', 'profile', 'letters-to-the-editor'] },
+        { templateId: 'extras', sections: ['police-blotter', 'advice-column'] },
+        { templateId: 'puzzles', sections: ['sports-recap'] },
+      ],
+    }
+  },
+  async fillPage({ boxes, content }) {
+    const used = new Set<string>()
+    const assignments = boxes.flatMap((box) => {
+      const type = BLOCK_CONTENT_TYPE[box.kind]
+      const item = type ? content.find((c) => c.type === type && !used.has(c.id)) : undefined
+      if (!type || !item) return []
+      used.add(item.id)
+      return [{ blockId: box.blockId, contentType: type, contentId: item.id }]
+    })
+    return { assignments }
   },
 }

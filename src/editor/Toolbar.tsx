@@ -5,6 +5,7 @@ import { addBlock, newBlock } from '@/domain/doc'
 import { BLOCK_KINDS, type BlockKind } from '@/domain/types'
 import { useContentStore } from './contentStore'
 import { ExportShare } from './ExportShare'
+import { PlanButton } from './layout/PlanButton'
 import { useEditorStore, type SaveState } from './store'
 
 const ZOOMS = [0.25, 0.5, 0.75, 1, 1.5, 2]
@@ -56,6 +57,7 @@ export function Toolbar() {
           {ZOOMS.map((z) => <option key={z} value={String(z)}>{Math.round(z * 100)}%</option>)}
         </select>
       </span>
+      <PlanButton />
       <button type="button" onClick={undo} disabled={!canUndo} className="rounded border px-2 disabled:opacity-40">Undo</button>
       <button type="button" onClick={redo} disabled={!canRedo} className="rounded border px-2 disabled:opacity-40">Redo</button>
       <span className="ml-auto text-xs text-neutral-600" data-testid="save-state" aria-live="polite">{textStatus === 'error' ? 'Text not saved — retrying' : saveLabel(saveState, dirty)}</span>

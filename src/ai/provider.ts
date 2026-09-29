@@ -2,6 +2,7 @@ import type {
   AdRequest, AdResult, CluesRequest, CluesResult, DraftRequest, DraftResult, ExtraRequest, ExtraResult,
   InterviewRequest, InterviewResult, MastheadsRequest, MastheadsResult, RewriteRequest,
 } from './schemas'
+import type { FillRequest, FillResult, PlanRequest, PlanResult } from '@/layout/schemas'
 
 export interface WritingProvider {
   interview(req: InterviewRequest): Promise<InterviewResult>
@@ -11,6 +12,8 @@ export interface WritingProvider {
   writeExtra(req: ExtraRequest): Promise<ExtraResult>
   writeClues(req: CluesRequest): Promise<CluesResult>
   suggestMastheads(req: MastheadsRequest): Promise<MastheadsResult>
+  planPaper(req: PlanRequest): Promise<PlanResult>
+  fillPage(req: FillRequest): Promise<FillResult>
 }
 
 /** A user-facing failure (refusal, bad output). Routes return its message with 502. */

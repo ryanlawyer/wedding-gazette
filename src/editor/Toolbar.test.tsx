@@ -26,6 +26,10 @@ describe('Toolbar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(useEditorStore.getState().doc!.pages[0].blocks).toHaveLength(0)
   })
+  it('offers Plan the whole paper', () => {
+    render(<Toolbar />)
+    expect(screen.getByRole('button', { name: 'Plan the whole paper' })).toBeInTheDocument()
+  })
   it('shows the save state', () => {
     render(<Toolbar />)
     expect(screen.getByTestId('save-state')).toHaveTextContent('Saved')
