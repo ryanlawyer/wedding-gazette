@@ -1,6 +1,7 @@
 import { GeminiImageProvider } from '@/ai/images/geminiProvider'
 import { OpenAiImageProvider } from '@/ai/images/openaiProvider'
 import { buildWritingProvider } from '@/ai/providers'
+import { ImageError } from '@/ai/images/provider'
 import { WritingError } from '@/ai/provider'
 import { createRateLimiter } from '@/auth/rateLimit'
 import { verifyVision } from '@/layout/vision/build'
@@ -16,11 +17,16 @@ export interface TestTarget {
   apiKey: string
 }
 
-export type TestResult = { ok: true } | { ok: false; error: string }
+/** `status` is the provider's numeric HTTP status, 'network' when no response came back, or 'none' when the failure had no HTTP cause. */
+export type TestResult = { ok: true } | { ok: false; error: string; status: number | 'network' | 'none' }
 
 function messageOf(err: unknown): string {
-  if (err instanceof WritingError || err instanceof ProviderError) return err.message
+  if (err instanceof WritingError || err instanceof ImageError || err instanceof ProviderError) return err.message
   return 'Could not reach the provider.'
+}
+
+function statusOf(err: unknown): number | 'network' | 'none' {
+  return err instanceof WritingError || err instanceof ImageError ? err.status ?? 'none' : 'none'
 }
 
 /**
@@ -45,6 +51,6 @@ export async function testConnection(target: TestTarget): Promise<TestResult> {
     await buildWritingProvider(target.provider, target.apiKey, target.model).verify()
     return { ok: true }
   } catch (err) {
-    return { ok: false, error: messageOf(err) }
+    return { ok: false, error: messageOf(err), status: statusOf(err) }
   }
 }

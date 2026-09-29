@@ -3,7 +3,7 @@ import { PROVIDER_BASE_URL } from '@/settings/providers'
 import { critiquePrompt, VISION_SYSTEM_PROMPT } from './prompt'
 import { critiqueJsonSchema, parseCritique } from './reply'
 import type { CritiqueResult, PageContext } from './schemas'
-import { VISION_BUSY, VISION_FAILED, VISION_KEY_REJECTED, VISION_UNEXPECTED, VISION_UNREACHABLE, VisionError, type VisionProvider } from './types'
+import { VISION_BUSY, VISION_KEY_REJECTED, VISION_QUOTA, VISION_UNEXPECTED, VISION_UNREACHABLE, VisionError, visionFailed, type VisionProvider } from './types'
 
 type ChatClient = Pick<OpenAI, 'chat'>
 
@@ -39,11 +39,15 @@ export class OpenAiVisionProvider implements VisionProvider {
 
 /** Map an SDK error to a friendly message, never echoing the provider's body (which may hold the key). */
 function openAiError(err: unknown): VisionError {
-  if (err instanceof AuthenticationError) return new VisionError(VISION_KEY_REJECTED)
-  if (err instanceof RateLimitError) return new VisionError(VISION_BUSY)
-  if (err instanceof APIConnectionError) return new VisionError(VISION_UNREACHABLE)
-  if (err instanceof APIError) return new VisionError(VISION_FAILED)
-  return new VisionError(VISION_UNREACHABLE)
+  if (err instanceof APIConnectionError) return new VisionError(VISION_UNREACHABLE, 'network')
+  if (err instanceof APIError) {
+    // OpenAI answers 429 for both "slow down" and "no credit left"; only its typed `code` tells them apart.
+    if (err.status === 402 || err.code === 'insufficient_quota') return new VisionError(VISION_QUOTA, err.status)
+    if (err instanceof AuthenticationError) return new VisionError(VISION_KEY_REJECTED, err.status)
+    if (err instanceof RateLimitError) return new VisionError(VISION_BUSY, err.status)
+    return visionFailed(err.status)
+  }
+  return new VisionError(VISION_UNREACHABLE, 'network')
 }
 
 // logLevel 'off' overrides an inherited OPENAI_LOG=debug, which would log a raw provider error body.

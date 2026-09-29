@@ -15,6 +15,11 @@ async function messageOf(run: () => Promise<unknown>): Promise<string> {
   try { await run(); return '' } catch (err) { return err instanceof Error ? err.message : String(err) }
 }
 
+async function errOf(run: () => Promise<unknown>): Promise<WritingError> {
+  try { await run() } catch (err) { return err as WritingError }
+  throw new Error('expected the call to fail')
+}
+
 describe('GeminiProvider', () => {
   it('sends a JSON-schema request and returns the schema-validated draft', async () => {
     const generateContent = vi.fn(async (_req: { model: string; config: Record<string, unknown> }) =>
@@ -39,6 +44,14 @@ describe('GeminiProvider', () => {
   it('reports an invalid key even when Gemini returns it as HTTP 400 (API_KEY_INVALID)', async () => {
     const bad = new GeminiProvider({ models: { generateContent: async () => { throw new ApiError({ message: 'API key not valid. Please pass a valid API key.', status: 400 }) } } } as never, 'm')
     expect(await messageOf(() => bad.draft(draftReq))).toMatch(/key/i)
+  })
+
+  it('names the HTTP status of any other provider error without echoing its text', async () => {
+    const down = new GeminiProvider({ models: { generateContent: async () => { throw new ApiError({ message: 'sk-secret-leaked', status: 404 }) } } } as never, 'm')
+    const err = await errOf(() => down.draft(draftReq))
+    expect(err.message).toContain('HTTP 404')
+    expect(err.message).not.toContain('sk-secret-leaked')
+    expect(err.status).toBe(404)
   })
 
   it('treats a blocked prompt (promptFeedback.blockReason) as a refusal, not an empty reply', async () => {
@@ -88,6 +101,16 @@ describe('OpenAiProvider (shared by OpenAI and OpenRouter)', () => {
     const msg = await messageOf(() => auth.draft(draftReq))
     expect(msg).toMatch(/key/i)
     expect(msg).not.toContain('sk-secret-leaked')
+  })
+
+  it('tells out-of-credit apart from busy on a 429, and names the status of any other error', async () => {
+    const failWith = (err: unknown) => new OpenAiProvider({ chat: { completions: { create: async () => { throw err } } } } as never, 'm')
+    const quota = new OpenAI.RateLimitError(429, { code: 'insufficient_quota', message: 'sk-secret-leaked' }, 'sk-secret-leaked', new Headers())
+    const quotaMsg = await messageOf(() => failWith(quota).draft(draftReq))
+    expect(quotaMsg).toMatch(/credit|quota/i)
+    expect(quotaMsg).not.toContain('sk-secret-leaked')
+    expect(await messageOf(() => failWith(new OpenAI.RateLimitError(429, { code: 'rate_limit_exceeded' }, 'slow', new Headers())).draft(draftReq))).toMatch(/busy/i)
+    expect(await messageOf(() => failWith(new OpenAI.NotFoundError(404, undefined, 'sk-secret-leaked', new Headers())).draft(draftReq))).toContain('HTTP 404')
   })
 
   it('treats an explicit model refusal as a friendly WritingError', async () => {

@@ -24,5 +24,8 @@ export async function POST(req: Request) {
 
   const capability = (row.capabilities[0] as Capability | undefined) ?? 'text'
   const result = await testConnection({ provider: row.provider as Provider, capability, model: row.model, apiKey })
-  return result.ok ? ok({ ok: true }) : fail(result.error, 502)
+  if (result.ok) return ok({ ok: true })
+  // Provider, capability, model and status only: no key, no provider body, no raw error message.
+  console.error('[settings-test] failed', JSON.stringify({ provider: row.provider, capability, model: row.model, status: result.status }))
+  return fail(result.error, 502)
 }

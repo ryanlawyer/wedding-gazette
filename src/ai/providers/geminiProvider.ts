@@ -5,7 +5,7 @@ import { fillResult, generateResult, planResult } from '@/layout/schemas'
 import { adPrompt, cluesPrompt, draftPrompt, extraPrompt, interviewPrompt, mastheadsPrompt, rewritePrompt, SYSTEM_PROMPT } from '../prompts'
 import { WritingError, type WritingProvider } from '../provider'
 import { adResult, cluesResult, draftResult, extraResult, interviewResult, mastheadsResult } from '../schemas'
-import { parseStructured, toResponseJsonSchema } from './support'
+import { parseStructured, toResponseJsonSchema, WRITING_BUSY, WRITING_KEY_REJECTED, WRITING_UNREACHABLE, writingFailed } from './support'
 
 /** Non-STOP finish reasons that mean the model refused rather than answered. */
 const BLOCKED = new Set(['SAFETY', 'RECITATION', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII', 'IMAGE_SAFETY', 'IMAGE_PROHIBITED_CONTENT'])
@@ -63,11 +63,11 @@ function geminiError(err: unknown): WritingError {
     // The Gemini API returns an invalid key as HTTP 400 (API_KEY_INVALID), not 401/403. Match on the
     // generic "API key" phrasing — never the raw body — so Settings still says "check the key".
     const badKey = err.status === 401 || err.status === 403 || (err.status === 400 && /api[\s_-]?key/i.test(err.message))
-    if (badKey) return new WritingError('The AI key was rejected. Check the key in Settings.')
-    if (err.status === 429) return new WritingError('The writing assistant is busy. Try again in a minute.')
-    return new WritingError('The writing assistant returned an error. Try again.')
+    if (badKey) return new WritingError(WRITING_KEY_REJECTED, err.status)
+    if (err.status === 429) return new WritingError(WRITING_BUSY, err.status)
+    return writingFailed(err.status)
   }
-  return new WritingError('Could not reach the writing assistant. Check the connection.')
+  return new WritingError(WRITING_UNREACHABLE, 'network')
 }
 
 /** Build a Gemini provider from a stored connection's key and model. */

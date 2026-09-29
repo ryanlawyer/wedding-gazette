@@ -6,7 +6,7 @@ import { PROVIDER_BASE_URL } from '@/settings/providers'
 import { adPrompt, cluesPrompt, draftPrompt, extraPrompt, interviewPrompt, mastheadsPrompt, rewritePrompt, SYSTEM_PROMPT } from '../prompts'
 import { WritingError, type WritingProvider } from '../provider'
 import { adResult, cluesResult, draftResult, extraResult, interviewResult, mastheadsResult } from '../schemas'
-import { parseStructured, toResponseJsonSchema } from './support'
+import { parseStructured, toResponseJsonSchema, WRITING_BUSY, WRITING_KEY_REJECTED, WRITING_QUOTA, WRITING_UNREACHABLE, writingFailed } from './support'
 
 type ChatClient = Pick<OpenAI, 'chat'>
 
@@ -59,11 +59,15 @@ export class OpenAiProvider implements WritingProvider {
 
 /** Map an SDK error to a friendly message, never echoing the provider's body (which may hold the key). */
 function openAiError(err: unknown): WritingError {
-  if (err instanceof AuthenticationError) return new WritingError('The AI key was rejected. Check the key in Settings.')
-  if (err instanceof RateLimitError) return new WritingError('The writing assistant is busy. Try again in a minute.')
-  if (err instanceof APIConnectionError) return new WritingError('Could not reach the writing assistant. Check the connection.')
-  if (err instanceof APIError) return new WritingError('The writing assistant returned an error. Try again.')
-  return new WritingError('Could not reach the writing assistant. Check the connection.')
+  if (err instanceof APIConnectionError) return new WritingError(WRITING_UNREACHABLE, 'network')
+  if (err instanceof APIError) {
+    // OpenAI answers 429 for both "slow down" and "no credit left"; only its typed `code` tells them apart.
+    if (err.status === 402 || err.code === 'insufficient_quota') return new WritingError(WRITING_QUOTA, err.status)
+    if (err instanceof AuthenticationError) return new WritingError(WRITING_KEY_REJECTED, err.status)
+    if (err instanceof RateLimitError) return new WritingError(WRITING_BUSY, err.status)
+    return writingFailed(err.status)
+  }
+  return new WritingError(WRITING_UNREACHABLE, 'network')
 }
 
 // `logLevel: 'off'` overrides an inherited OPENAI_LOG=debug, which would otherwise log a raw

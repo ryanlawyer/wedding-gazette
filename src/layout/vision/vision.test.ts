@@ -1,4 +1,5 @@
 // @vitest-environment node
+import OpenAI from 'openai'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDoc, newBlock } from '@/domain/doc'
 import { sequentialIds } from '@/domain/ids'
@@ -104,6 +105,11 @@ const reply = { issues: [{ blockId: 'story', problem: 'Too long.', fix: { kind: 
 const png = testPng()
 const b64 = png.toString('base64')
 
+async function errOf(run: () => Promise<unknown>): Promise<VisionError> {
+  try { await run() } catch (err) { return err as VisionError }
+  throw new Error('expected the call to fail')
+}
+
 describe('vision providers', () => {
   it('Claude sends an image content block and returns the parsed reply', async () => {
     const parse = vi.fn(async (_req: { model: string; messages: { content: { type: string; source?: { data: string } }[] }[] }) => ({ stop_reason: 'end_turn', parsed_output: reply }))
@@ -136,5 +142,18 @@ describe('vision providers', () => {
     const err = await boom.critiquePage(png, context).catch((e: Error) => e)
     expect(err).toBeInstanceOf(VisionError)
     expect((err as Error).message).not.toContain('sk-secret-leaked')
+  })
+
+  it('OpenAI vision tells out-of-credit from busy on a 429, and names the status of other errors', async () => {
+    const failWith = (err: unknown) => new OpenAiVisionProvider({ chat: { completions: { create: async () => { throw err } } } } as never, 'm')
+    const quota = new OpenAI.RateLimitError(429, { code: 'insufficient_quota', message: 'sk-secret-leaked' }, 'sk-secret-leaked', new Headers())
+    const quotaErr = await errOf(() => failWith(quota).critiquePage(png, context))
+    expect(quotaErr.message).toMatch(/credit|quota/i)
+    expect(quotaErr.message).not.toContain('sk-secret-leaked')
+    const busyErr = await errOf(() => failWith(new OpenAI.RateLimitError(429, { code: 'rate_limit_exceeded' }, 'slow', new Headers())).critiquePage(png, context))
+    expect(busyErr.message).toMatch(/busy/i)
+    const otherErr = await errOf(() => failWith(new OpenAI.NotFoundError(404, undefined, 'nope', new Headers())).critiquePage(png, context))
+    expect(otherErr.message).toContain('HTTP 404')
+    expect(otherErr.status).toBe(404)
   })
 })
