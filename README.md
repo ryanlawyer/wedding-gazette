@@ -30,7 +30,7 @@ npx playwright install chromium
 npm run dev
 ```
 
-Open http://localhost:3000 and log in with the passphrase.
+Open http://localhost:3000 and log in with the passphrase. If you run the dev server on another port (`npm run dev -- -p 3109`), set `INTERNAL_URL="http://127.0.0.1:3109"` in `.env` (your port) so PDF export and Polish screenshot the right server.
 
 ## Tests
 

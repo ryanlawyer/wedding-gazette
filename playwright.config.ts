@@ -10,5 +10,12 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', viewport: { width: 1400, height: 900 } },
-  webServer: { command: `npm run dev -- -p ${port}`, url: `http://localhost:${port}/login`, reuseExistingServer: true, timeout: 180_000 },
+  // INTERNAL_URL points PDF export and Polish screenshots at this server, not whatever is on port 3000.
+  webServer: {
+    command: `npm run dev -- -p ${port}`,
+    url: `http://localhost:${port}/login`,
+    reuseExistingServer: true,
+    timeout: 180_000,
+    env: { INTERNAL_URL: `http://127.0.0.1:${port}` },
+  },
 })
