@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyContentMap, type Article } from '@/domain/content'
+import { emptyContentMap, type Ad, type Article } from '@/domain/content'
 import { addBlock, createDoc, newBlock } from '@/domain/doc'
 import { sequentialIds } from '@/domain/ids'
 import { placedArticles } from './articles'
@@ -18,5 +18,14 @@ describe('placedArticles', () => {
     doc = addBlock(doc, 'id-2', newBlock('story', { yIn: 3, content: ref('a1') }))
     const content = { ...emptyContentMap(), articles: { a1: art('a1', 'First'), a2: art('a2', 'Second'), b: art('b', 'Third'), unused: art('unused', 'Nope') } }
     expect(placedArticles(doc, content).map((x) => [x.article.headline, x.page])).toEqual([['First', 1], ['Second', 1], ['Third', 2]])
+  })
+
+  it('leaves out a story block whose ref is not an article', () => {
+    let doc = createDoc({ slug: 's', title: 'T' }, sequentialIds())
+    const ad: Ad = { id: 'ad1', publicationId: 'p', adKind: 'classified', headline: 'Buy now', body: 'Cheap', imagePhotoId: null, style: {} }
+    doc = addBlock(doc, 'id-1', newBlock('story', { yIn: 1, content: { type: 'ref', contentType: 'ad', contentId: 'ad1' } }))
+    doc = addBlock(doc, 'id-1', newBlock('story', { yIn: 2, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }))
+    const content = { ...emptyContentMap(), ads: { ad1: ad }, articles: { a1: art('a1', 'Real') } }
+    expect(placedArticles(doc, content).map((x) => x.article.headline)).toEqual(['Real'])
   })
 })
