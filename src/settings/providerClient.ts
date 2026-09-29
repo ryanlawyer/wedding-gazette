@@ -4,7 +4,6 @@ import { buildWritingProvider } from '@/ai/providers'
 import { WritingError } from '@/ai/provider'
 import { createRateLimiter } from '@/auth/rateLimit'
 import { verifyVision } from '@/layout/vision/build'
-import { listModels } from './models'
 import { ProviderError, type Capability, type Provider } from './providers'
 
 /** Shared limiter for the two routes that call providers (list models, test): 20 per minute. */
@@ -43,12 +42,7 @@ export async function testConnection(target: TestTarget): Promise<TestResult> {
       await verifyVision(target.provider, target.apiKey, target.model)
       return { ok: true }
     }
-    if (target.capability === 'text') {
-      await buildWritingProvider(target.provider, target.apiKey, target.model).verify()
-    } else {
-      // Bypass the cache so a stale list can't make a rejected key look valid.
-      await listModels(target.provider, target.capability, target.apiKey, { useCache: false })
-    }
+    await buildWritingProvider(target.provider, target.apiKey, target.model).verify()
     return { ok: true }
   } catch (err) {
     return { ok: false, error: messageOf(err) }
