@@ -5,6 +5,7 @@ import { listContent } from '@/data/contentRepo'
 import { getDocBySlug } from '@/data/publicationRepo'
 import { themeCssVars } from '@/domain/themes'
 import { placedArticles } from '@/reader/articles'
+import { publicView } from '@/reader/publicView'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,9 +17,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 const paragraphs = (body: string) => body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
 
 export default async function ArticlesPage({ params }: { params: Promise<{ slug: string }> }) {
-  const doc = await getDocBySlug((await params).slug)
-  if (!doc) notFound()
-  const items = placedArticles(doc, await listContent(doc.id))
+  const found = await getDocBySlug((await params).slug)
+  if (!found) notFound()
+  const { doc, content } = publicView(found, await listContent(found.id))
+  const items = placedArticles(doc, content)
   return (
     <main className="gz-page mx-auto max-w-2xl px-4 py-6" data-era={doc.theme.preset}
       style={{ ...themeCssVars(doc.theme), background: doc.theme.paper, color: doc.theme.ink, fontSize: '1.33px' } as React.CSSProperties}>

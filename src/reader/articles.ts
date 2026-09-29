@@ -8,6 +8,7 @@ export function placedArticles(doc: PublicationDoc, content: ContentMap): { arti
   for (const page of doc.pages) {
     const stories = page.blocks.filter((b) => b.kind === 'story').sort((a, b) => a.yIn - b.yIn || a.xIn - b.xIn)
     for (const b of stories) {
+      if (b.content.type !== 'ref' || b.content.contentType !== 'article') continue
       const a = resolveRef(content, b) as Article | undefined
       if (!a || seen.has(a.id) || (!a.headline && !a.body)) continue
       seen.add(a.id)
