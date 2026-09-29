@@ -31,14 +31,15 @@ export function pageContext(doc: { pageWidthIn: number; pageHeightIn: number; sa
   }
 }
 
-/** The screenshot is taken from the saved paper, so wait for any pending edits to reach the server first. */
+/** The screenshot is taken from the saved paper, so wait until the document and every story edit have reached the server. */
 async function waitUntilSaved(): Promise<void> {
   await useContentStore.getState().flush()
   const deadline = Date.now() + SAVE_WAIT_MS
   for (;;) {
     const { dirty, saveState } = useEditorStore.getState()
-    if (!dirty && saveState !== 'saving') return
-    if (saveState === 'error' || saveState === 'conflict' || saveState === 'unauthorized' || Date.now() > deadline) {
+    const content = useContentStore.getState()
+    if (!dirty && saveState !== 'saving' && !content.hasPending()) return
+    if (saveState === 'error' || saveState === 'conflict' || saveState === 'unauthorized' || content.status === 'error' || Date.now() > deadline) {
       throw new Error("Your latest changes haven't saved yet. Wait for Saved in the toolbar, then try again.")
     }
     await new Promise((resolve) => setTimeout(resolve, 250))

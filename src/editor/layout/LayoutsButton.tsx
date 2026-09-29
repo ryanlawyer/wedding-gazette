@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import type { TemplateBlock } from '@/domain/templates'
 import { useEditorStore } from '../store'
-import { requestLayouts, applyLayoutToCurrentPage } from './layoutActions'
+import { applyLayoutToPage, requestLayouts, type Suggestions } from './layoutActions'
 
 /** A scaled sketch of an arrangement: one labelled box per block. */
 function Thumb({ blocks, widthIn, heightIn }: { blocks: TemplateBlock[]; widthIn: number; heightIn: number }) {
@@ -23,7 +23,7 @@ function Thumb({ blocks, widthIn, heightIn }: { blocks: TemplateBlock[]; widthIn
 export function LayoutsButton() {
   const doc = useEditorStore((s) => s.doc)
   const [open, setOpen] = useState(false)
-  const [layouts, setLayouts] = useState<TemplateBlock[][] | null>(null)
+  const [layouts, setLayouts] = useState<Suggestions | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -46,10 +46,10 @@ export function LayoutsButton() {
             {layouts && (
               <>
                 <ul className="flex flex-wrap gap-3" aria-label="Suggested layouts">
-                  {layouts.map((blocks, i) => (
+                  {layouts.layouts.map((blocks, i) => (
                     <li key={i} className="flex flex-col items-center gap-1">
                       <Thumb blocks={blocks} widthIn={doc.pageWidthIn} heightIn={doc.pageHeightIn} />
-                      <button type="button" className="rounded border px-2 py-1 text-xs" onClick={() => pick(blocks)}>Use layout {i + 1}</button>
+                      <button type="button" className="rounded border px-2 py-1 text-xs" onClick={() => pick(layouts.pageId, blocks)}>Use layout {i + 1}</button>
                     </li>
                   ))}
                 </ul>

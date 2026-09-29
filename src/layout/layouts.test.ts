@@ -3,6 +3,7 @@ import { createDoc, newBlock } from '@/domain/doc'
 import { sequentialIds } from '@/domain/ids'
 import type { Block, PublicationDoc } from '@/domain/types'
 import { useEditorStore } from '@/editor/store'
+import { applyLayoutToPage } from '@/editor/layout/layoutActions'
 import { applyArrangement } from './applyArrangement'
 import { fakeLayouts } from './fakeLayouts'
 import { validateArrangements } from './layoutsValidator'
@@ -59,6 +60,15 @@ describe('layout validator', () => {
 })
 
 describe('applying a generated layout is one undo step', () => {
+  it('refuses an arrangement the page no longer fits, and applies nothing', () => {
+    const before = docWith([upper, photo])
+    useEditorStore.getState().load(before)
+    const twoStories = [b('story', 0.5, 0.5, 5, 6), b('story', 6, 0.5, 4.5, 6), b('photo', 0.5, 7, 10, 5)].map((x) => ({ ...x, kind: x.kind as Block['kind'] }))
+    useEditorStore.getState().apply((d) => ({ ...d, pages: d.pages.map((p, i) => (i === 0 ? { ...p, blocks: [...p.blocks, block('third', 'story', 0.5, 13, 4, 3), block('fourth', 'story', 5, 13, 4, 3)] } : p)) }))
+    expect(applyLayoutToPage(before.pages[0].id, twoStories)).toBe(false) // the page now holds 3 stories
+    expect(useEditorStore.getState().past).toHaveLength(1)
+  })
+
   beforeEach(() => useEditorStore.getState().load(docWith([])))
 
   it('carries content over by kind in reading order, keeps ids, and undo restores the page', () => {

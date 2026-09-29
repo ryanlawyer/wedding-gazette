@@ -33,18 +33,26 @@ const insideSafe = (r: Rect, doc: PublicationDoc): boolean =>
   r.xIn >= doc.safeIn - EPS && r.yIn >= doc.safeIn - EPS &&
   r.xIn + r.wIn <= doc.pageWidthIn - doc.safeIn + EPS && r.yIn + r.hIn <= doc.pageHeightIn - doc.safeIn + EPS
 
+/** The block's box as drawn: a rotated block turns about its centre, so its bounds are the turned box's. */
+function boundsOf(b: Block): Rect {
+  const rad = (b.rotationDeg * Math.PI) / 180
+  const w = Math.abs(b.wIn * Math.cos(rad)) + Math.abs(b.hIn * Math.sin(rad))
+  const h = Math.abs(b.wIn * Math.sin(rad)) + Math.abs(b.hIn * Math.cos(rad))
+  return { xIn: b.xIn + b.wIn / 2 - w / 2, yIn: b.yIn + b.hIn / 2 - h / 2, wIn: w, hIn: h }
+}
+
 const num = (v: number | null | undefined): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
 /**
  * Keep only the model's issues that are safe to offer. An issue is kept when its block (and a swap's second
- * block) is on this page and unlocked, and its fix is sane: a move or resize snapped to the 1/8 in grid that
- * stays inside the safe area and overlaps no other block, a headline or story font size in range, a trim of a
+ * block) is on this page and unlocked, and its fix is sane: a move or resize of an unrotated block, snapped to the 1/8 in grid that
+ * stays inside the safe area and overlaps no other block (a rotated neighbour counts as the box it draws), a headline or story font size in range, a trim of a
  * story that holds an article, or a swap of two blocks of the same kind. Geometry is checked against the page
  * as earlier kept issues would leave it, so applying them together can't collide. Returns the kept issues
  * and how many were dropped.
  */
 export function validateIssues(doc: PublicationDoc, page: Page, proposal: RawIssue[]): { issues: PolishIssue[]; dropped: number } {
-  const rects = new Map<string, Rect>(page.blocks.map((b) => [b.id, { xIn: b.xIn, yIn: b.yIn, wIn: b.wIn, hIn: b.hIn }]))
+  const rects = new Map<string, Rect>(page.blocks.map((b) => [b.id, boundsOf(b)]))
   const byId = new Map(page.blocks.map((b) => [b.id, b]))
   const issues: PolishIssue[] = []
 
@@ -55,11 +63,13 @@ export function validateIssues(doc: PublicationDoc, page: Page, proposal: RawIss
   for (const raw of proposal) {
     const block = raw.blockId ? byId.get(raw.blockId) : undefined
     if (!block || block.locked || !raw.problem.trim()) continue
+    const turned = block.rotationDeg % 360 !== 0
     const problem = raw.problem.trim()
     const f = raw.fix
     const cur = rects.get(block.id)!
 
     if (f.kind === 'move') {
+      if (turned) continue // a rotated block's drawn bounds are not its box; leave its position to the editor
       const x = num(f.xIn), y = num(f.yIn)
       if (x === null || y === null) continue
       const next = { ...cur, xIn: snapIn(x), yIn: snapIn(y) }
@@ -67,6 +77,7 @@ export function validateIssues(doc: PublicationDoc, page: Page, proposal: RawIss
       rects.set(block.id, next)
       issues.push({ blockId: block.id, problem, fix: { kind: 'move', xIn: next.xIn, yIn: next.yIn } })
     } else if (f.kind === 'resize') {
+      if (turned) continue
       const w = num(f.wIn), h = num(f.hIn)
       if (w === null || h === null) continue
       const next = { ...cur, wIn: snapIn(w), hIn: snapIn(h) }

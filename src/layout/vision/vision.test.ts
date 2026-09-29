@@ -60,6 +60,19 @@ describe('polish validator', () => {
   })
 })
 
+describe('polish validator and rotation', () => {
+  it('drops a move of a rotated block and treats a rotated neighbour as the box it draws', () => {
+    const turned = block('turned', 'photo', 5, 9, 4, 1, { rotationDeg: 90 }) // drawn as a 1 x 4 box centred at (7, 9.5)
+    const doc = docWith([story, turned, other])
+    const { issues } = validateIssues(doc, doc.pages[0], [
+      issue('turned', { kind: 'move', xIn: 5, yIn: 6 }), // rotated blocks are left alone
+      issue('other', { kind: 'resize', wIn: 6, hIn: 4 }), // ends at x 6.5, just touching the drawn box
+      issue('other', { kind: 'resize', wIn: 7, hIn: 4 }), // ends at 7.5, into the drawn box
+    ])
+    expect(issues.map((i) => i.blockId + ':' + i.fix.kind)).toEqual(['other:resize'])
+  })
+})
+
 describe('applying polish fixes is one undo step', () => {
   beforeEach(() => useEditorStore.getState().load(docWith([])))
 
