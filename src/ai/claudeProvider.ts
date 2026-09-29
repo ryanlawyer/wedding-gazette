@@ -14,7 +14,7 @@ export const MODEL = 'claude-opus-5'
 export class ClaudeProvider implements WritingProvider {
   /** With no client and no model it behaves as before: the env key and `claude-opus-5`. */
   constructor(
-    private readonly client: Anthropic = new Anthropic(),
+    private readonly client: Anthropic = new Anthropic({ logLevel: 'off' }),
     private readonly model: string = MODEL,
   ) {}
 
@@ -61,5 +61,5 @@ export class ClaudeProvider implements WritingProvider {
 
 /** Build a Claude provider from a stored connection's key and model. */
 export function claudeFromConnection(apiKey: string, model: string): ClaudeProvider {
-  return new ClaudeProvider(new Anthropic({ apiKey }), model)
+  return new ClaudeProvider(new Anthropic({ apiKey, logLevel: 'off' }), model)
 }

@@ -5,6 +5,7 @@ vi.mock('@/settings/settingsRepo', () => ({ getConnectionRow: vi.fn() }))
 vi.mock('@/settings/crypto', () => ({ decryptKey: vi.fn(() => 'sk-secret-leaked') }))
 vi.mock('@/settings/providerClient', () => ({ providerLimiter: { hit: () => ({ allowed: true }) }, testConnection: vi.fn() }))
 
+import { decryptKey } from '@/settings/crypto'
 import { testConnection } from '@/settings/providerClient'
 import { getConnectionRow } from '@/settings/settingsRepo'
 import { POST } from './route'
@@ -36,6 +37,15 @@ describe('POST /api/settings/test', () => {
     vi.mocked(testConnection).mockResolvedValue({ ok: false, error: 'The AI key was rejected. Check the key in Settings.', status: 401 })
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     await call()
+    expect(log.mock.calls[0].join(' ')).not.toContain('sk-secret-leaked')
+  })
+
+  it('logs a failed decrypt without the model', async () => {
+    vi.mocked(getConnectionRow).mockResolvedValue({ provider: 'openai', capabilities: ['text'], model: 'sk-secret-leaked', keyCiphertext: 'x' } as never)
+    vi.mocked(decryptKey).mockImplementationOnce(() => { throw new Error('bad') })
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect((await call()).status).toBe(400)
+    expect(log).toHaveBeenCalledTimes(1)
     expect(log.mock.calls[0].join(' ')).not.toContain('sk-secret-leaked')
   })
 

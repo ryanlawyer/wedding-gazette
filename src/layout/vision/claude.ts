@@ -44,4 +44,4 @@ function claudeError(err: unknown): VisionError {
 }
 
 export const claudeVision = (apiKey: string, model: string): ClaudeVisionProvider =>
-  new ClaudeVisionProvider(new Anthropic({ apiKey, baseURL: PROVIDER_BASE_URL.anthropic }), model)
+  new ClaudeVisionProvider(new Anthropic({ apiKey, baseURL: PROVIDER_BASE_URL.anthropic, logLevel: 'off' }), model)

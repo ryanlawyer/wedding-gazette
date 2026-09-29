@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   try {
     apiKey = decryptKey(row.keyCiphertext)
   } catch {
-    logFailure(row.provider, capability, row.model, 'none')
+    logFailure(row.provider, capability, null, 'none')
     return fail('The saved key could not be read. Re-enter it in Settings.', 400)
   }
 
@@ -32,9 +32,10 @@ export async function POST(req: Request) {
 
 /**
  * One line per failed Test: provider, capability, model and status only. No provider body and no raw
- * error message. The model is free text, so it is dropped if it holds the key (e.g. pasted into the wrong field).
+ * error message. The model is free text, so it is dropped if it holds the key (e.g. pasted into the wrong
+ * field); with no readable key to compare against (`model` null) it is not logged at all.
  */
-function logFailure(provider: string, capability: string, model: string, status: number | 'network' | 'none', apiKey?: string) {
-  const safeModel = apiKey && model.includes(apiKey) ? '[redacted]' : model
+function logFailure(provider: string, capability: string, model: string | null, status: number | 'network' | 'none', apiKey?: string) {
+  const safeModel = model === null || (apiKey && model.includes(apiKey)) ? '[redacted]' : model
   console.error('[settings-test] failed', JSON.stringify({ provider, capability, model: safeModel, status }))
 }
