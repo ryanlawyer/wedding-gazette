@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { describeFix, type PolishIssue } from '@/layout/vision/validate'
-import { useEditorStore } from '../store'
 import { applySelectedPolish, requestPolish, type PolishResult } from './polishActions'
 
 /** Page rail entry point: looks at the page, lists what it would fix with checkboxes, and applies the chosen fixes. */
@@ -23,11 +22,10 @@ export function PolishButton() {
     } catch (e) { setError((e as Error).message) } finally { setBusy(null) }
   }
   const apply = async () => {
-    const pageId = useEditorStore.getState().currentPageId
-    if (!result || !pageId) return
+    if (!result) return
     setBusy('applying'); setError(null)
     try {
-      setNote(await applySelectedPolish(pageId, result.issues.filter((_, i) => chosen.has(i))))
+      setNote(await applySelectedPolish(result.pageId, result.issues.filter((_, i) => chosen.has(i))))
       setOpen(false); setResult(null)
     } catch (e) { setError((e as Error).message) } finally { setBusy(null) }
   }

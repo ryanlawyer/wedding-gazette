@@ -46,15 +46,19 @@ async function waitUntilSaved(): Promise<void> {
   }
 }
 
-export interface PolishResult { issues: PolishIssue[]; dropped: number }
+/** The kept issues, and the page they were found on (the dialog may outlive the current page). */
+export interface PolishResult { pageId: string; issues: PolishIssue[]; dropped: number }
 
 /** Screenshot the current page, ask the vision model, and keep only the issues the validator accepts. */
 export async function requestPolish(): Promise<PolishResult> {
-  const { doc, currentPageId } = useEditorStore.getState()
-  const page = doc?.pages.find((p) => p.id === currentPageId)
+  const pageId = useEditorStore.getState().currentPageId
+  if (!pageId) throw new Error('Open a page first.')
+  await waitUntilSaved()
+  // Read the page only after saving, so the screenshot and the block list describe the same page.
+  const { doc } = useEditorStore.getState()
+  const page = doc?.pages.find((p) => p.id === pageId)
   if (!doc || !page) throw new Error('Open a page first.')
   if (page.blocks.length === 0) throw new Error('Put something on the page first.')
-  await waitUntilSaved()
   const raw = await callLayout<CritiqueResult>('polish', {
     publicationId: doc.id, pageNumber: page.index + 1, context: pageContext(doc, page, useContentStore.getState().content),
   })
@@ -62,7 +66,7 @@ export async function requestPolish(): Promise<PolishResult> {
   const latest = useEditorStore.getState().doc
   const latestPage = latest?.pages.find((p) => p.id === page.id)
   if (!latest || !latestPage) throw new Error('The page changed. Try again.')
-  return validateIssues(latest, latestPage, raw.issues)
+  return { pageId: page.id, ...validateIssues(latest, latestPage, raw.issues) }
 }
 
 /**
@@ -76,8 +80,15 @@ export async function applySelectedPolish(pageId: string, selected: PolishIssue[
   if (!doc || !page) return ''
   const { issues } = validateIssues(doc, page, selected)
   const layoutFixes = issues.filter((i) => i.fix.kind !== 'trim')
+  // A trim is about a story, not a box: note which article each one names now, since a swap may move it.
+  const trimmed = issues.filter((i) => i.fix.kind === 'trim').flatMap((i) => {
+    const held = page.blocks.find((b) => b.id === i.blockId)?.content
+    return held?.type === 'ref' ? [held.contentId] : []
+  })
   if (layoutFixes.length) apply((d) => applyPolish(d, pageId, layoutFixes))
-  const failed = await fitStories(issues.filter((i) => i.fix.kind === 'trim').map((i) => i.blockId))
+  const after = useEditorStore.getState().doc?.pages.find((p) => p.id === pageId)
+  const trimBlocks = (after?.blocks ?? []).filter((b) => b.content.type === 'ref' && trimmed.includes(b.content.contentId)).map((b) => b.id)
+  const failed = await fitStories(trimBlocks)
   const skipped = selected.length - issues.length
   return [
     `Applied ${issues.length} ${issues.length === 1 ? 'fix' : 'fixes'}.`,
