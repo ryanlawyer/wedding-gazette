@@ -31,6 +31,14 @@ describe('POST /api/settings/test', () => {
     expect(line).not.toContain('sk-secret-leaked')
   })
 
+  it('redacts a model field that holds the key', async () => {
+    vi.mocked(getConnectionRow).mockResolvedValue({ provider: 'openai', capabilities: ['text'], model: 'sk-secret-leaked', keyCiphertext: 'x' } as never)
+    vi.mocked(testConnection).mockResolvedValue({ ok: false, error: 'The AI key was rejected. Check the key in Settings.', status: 401 })
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await call()
+    expect(log.mock.calls[0].join(' ')).not.toContain('sk-secret-leaked')
+  })
+
   it('logs nothing when the test passes', async () => {
     vi.mocked(getConnectionRow).mockResolvedValue({ provider: 'openai', capabilities: ['text'], model: 'm', keyCiphertext: 'x' } as never)
     vi.mocked(testConnection).mockResolvedValue({ ok: true })

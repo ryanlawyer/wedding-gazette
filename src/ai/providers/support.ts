@@ -8,6 +8,7 @@ export const WRITING_UNREACHABLE = 'Could not reach the writing assistant. Check
 
 /** Any other provider error: name the HTTP status when there is one, never the provider's own text. */
 export function writingFailed(status?: number): WritingError {
+  if (status === 402) return new WritingError(WRITING_QUOTA, status)
   const message = status ? `The writing assistant returned an error (HTTP ${status}). Try again.` : 'The writing assistant returned an error. Try again.'
   return new WritingError(message, status)
 }

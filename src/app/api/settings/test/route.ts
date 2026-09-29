@@ -15,17 +15,26 @@ export async function POST(req: Request) {
   const row = await getConnectionRow(parsed.data.connectionId)
   if (!row) return fail('Connection not found.', 404)
 
+  const capability = (row.capabilities[0] as Capability | undefined) ?? 'text'
   let apiKey: string
   try {
     apiKey = decryptKey(row.keyCiphertext)
   } catch {
+    logFailure(row.provider, capability, row.model, 'none')
     return fail('The saved key could not be read. Re-enter it in Settings.', 400)
   }
 
-  const capability = (row.capabilities[0] as Capability | undefined) ?? 'text'
   const result = await testConnection({ provider: row.provider as Provider, capability, model: row.model, apiKey })
   if (result.ok) return ok({ ok: true })
-  // Provider, capability, model and status only: no key, no provider body, no raw error message.
-  console.error('[settings-test] failed', JSON.stringify({ provider: row.provider, capability, model: row.model, status: result.status }))
+  logFailure(row.provider, capability, row.model, result.status, apiKey)
   return fail(result.error, 502)
+}
+
+/**
+ * One line per failed Test: provider, capability, model and status only. No provider body and no raw
+ * error message. The model is free text, so it is dropped if it holds the key (e.g. pasted into the wrong field).
+ */
+function logFailure(provider: string, capability: string, model: string, status: number | 'network' | 'none', apiKey?: string) {
+  const safeModel = apiKey && model.includes(apiKey) ? '[redacted]' : model
+  console.error('[settings-test] failed', JSON.stringify({ provider, capability, model: safeModel, status }))
 }

@@ -38,6 +38,7 @@ export const NO_IMAGE = 'The image AI declined to draw this. Try rewording your 
 /** Status-based message only — the provider's raw body could echo the submitted key, so it is never included. */
 export function httpImageError(status: number): ImageError {
   if (status === 401 || status === 403) return new ImageError('The image AI key was rejected by the provider.', status)
+  if (status === 402) return new ImageError('The image AI account is out of credit or quota. Add credit with the provider.', status)
   if (status === 429) return new ImageError('The image AI is busy. Try again in a minute.', status)
   return new ImageError(`The image AI returned an error (HTTP ${status}).`, status)
 }
