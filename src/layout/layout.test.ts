@@ -59,6 +59,8 @@ describe('plan validator', () => {
   it('trims a page to the story boxes its template has, so the preview matches the result', () => {
     const r = validatePlan({ pages: Array(4).fill({ templateId: 'puzzles', sections: ['profile', 'editorial', 'weather'] }) })
     expect(r.ok && r.pages[0].sections).toEqual(['profile'])
+    const bare = validatePlan({ pages: Array(4).fill({ templateId: 'puzzles', sections: [] }) })
+    expect(bare.ok && bare.pages[0].sections).toEqual(['sports-recap']) // an omitted box shows the template's default
   })
 })
 

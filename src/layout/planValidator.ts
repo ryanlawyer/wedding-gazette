@@ -17,6 +17,16 @@ export type PlanCheck =
 const isSection = (s: string): s is SectionKind => (SECTION_KINDS as readonly string[]).includes(s)
 
 /**
+ * One section per story box of the template: the model's choices first (extras dropped), then the
+ * template's own default for any box it left out. The preview then lists exactly what gets created.
+ */
+function sectionsForBoxes(templateId: string, chosen: SectionKind[]): SectionKind[] {
+  const defaults = (getTemplate(templateId)?.blocks ?? []).flatMap((b): SectionKind[] =>
+    b.kind !== 'story' ? [] : [b.seed && 'sectionKind' in b.seed ? b.seed.sectionKind : 'editorial'])
+  return [...chosen.slice(0, defaults.length), ...defaults.slice(chosen.length)]
+}
+
+/**
  * Turn the model's raw plan into a trusted list of pages, or a friendly error. Geometry is never trusted:
  * the page count must be 4–24 and a multiple of 4, every template must be real, and every section must be
  * a known section kind. Anything else asks the editor to try again.
@@ -34,9 +44,7 @@ export function validatePlan(plan: PlanResult): PlanCheck {
     for (const s of p.sections) {
       if (!isSection(s)) return { ok: false, error: `The plan used an unknown section ("${s}"). Try again.` }
     }
-    // A page only has so many story boxes; keep the list to what will actually appear.
-    const storyBoxes = getTemplate(p.templateId)!.blocks.filter((b) => b.kind === 'story').length
-    pages.push({ templateId: p.templateId, sections: p.sections.filter(isSection).slice(0, storyBoxes) })
+    pages.push({ templateId: p.templateId, sections: sectionsForBoxes(p.templateId, p.sections.filter(isSection)) })
   }
   return { ok: true, pages }
 }
