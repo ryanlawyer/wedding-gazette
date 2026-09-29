@@ -15,6 +15,9 @@ interface Props {
   onCancel?: () => void
 }
 
+const LABEL = 'flex flex-col gap-1.5 field-label'
+const HINT = 'font-normal text-muted'
+
 export function ConnectionForm({ editing, hasEncryptionKey, onSaved, onCancel }: Props) {
   const listId = useId()
   const [provider, setProvider] = useState<Provider>(editing?.provider ?? 'anthropic')
@@ -59,52 +62,52 @@ export function ConnectionForm({ editing, hasEncryptionKey, onSaved, onCancel }:
   const canSave = label.trim() && model.trim() && (isEdit || apiKey.trim()) && !busy
 
   return (
-    <div className="flex flex-col gap-3 rounded border p-4">
-      <h3 className="font-semibold">{isEdit ? `Edit ${editing?.label}` : 'Add a connection'}</h3>
+    <section aria-label={isEdit ? `Edit ${editing?.label}` : 'Add a connection'} className="flex flex-col gap-4 rounded-lg border border-ink bg-panel p-6">
+      <h3 className="font-title text-xl font-semibold">{isEdit ? `Edit ${editing?.label}` : 'Add a connection'}</h3>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm">Provider
-          <select className="rounded border px-2 py-1" value={provider} disabled={isEdit}
-            onChange={(e) => pickProvider(e.target.value as Provider)}>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <label className={LABEL}>Service
+          <select className="input" value={provider} disabled={isEdit} onChange={(e) => pickProvider(e.target.value as Provider)}>
             {PROVIDERS.map((p) => <option key={p} value={p}>{PROVIDER_LABELS[p]}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm">Purpose
-          <select className="rounded border px-2 py-1" value={capability} disabled={isEdit}
-            onChange={(e) => { setCapability(e.target.value as Capability); setModels([]) }}>
+        <label className={LABEL}>Use it for
+          <select className="input" value={capability} disabled={isEdit} onChange={(e) => { setCapability(e.target.value as Capability); setModels([]) }}>
             {offered.map((c) => <option key={c} value={c}>{CAPABILITY_LABELS[c]}</option>)}
           </select>
         </label>
-      </div>
-
-      <label className="flex flex-col gap-1 text-sm">Label
-        <input className="rounded border px-2 py-1" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. My Claude key" />
-      </label>
-
-      <label className="flex flex-col gap-1 text-sm">API key {isEdit && <span className="text-neutral-500">(leave blank to keep the current key)</span>}
-        <input type="password" autoComplete="off" className="rounded border px-2 py-1" value={apiKey}
-          onChange={(e) => setApiKey(e.target.value)} disabled={!hasEncryptionKey}
-          placeholder={isEdit ? `•••• ${editing?.keyLast4}` : 'Paste the provider key'} />
-      </label>
-
-      <div className="flex items-end gap-2">
-        <label className="flex flex-1 flex-col gap-1 text-sm">Model
-          <input className="rounded border px-2 py-1" list={listId} value={model} onChange={(e) => setModel(e.target.value)} placeholder="Choose or type a model" />
-          <datalist id={listId}>{models.map((m) => <option key={m} value={m} />)}</datalist>
+        <label className={LABEL}>Name
+          <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. My Claude key" />
         </label>
-        <button type="button" className="rounded border px-2 py-1 text-sm disabled:opacity-50" disabled={!!busy} onClick={loadModels}>
-          {busy === 'list' ? 'Listing…' : 'List models'}
-        </button>
       </div>
 
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className={LABEL}>API key {isEdit && <span className={HINT}>(leave blank to keep the current key)</span>}
+          <input type="password" autoComplete="off" className="input font-plex" value={apiKey}
+            onChange={(e) => setApiKey(e.target.value)} disabled={!hasEncryptionKey}
+            placeholder={isEdit ? `•••• ${editing?.keyLast4}` : `Paste the key from ${PROVIDER_LABELS[provider]}`} />
+          <span className={HINT}>Stored encrypted. Only the last four characters are shown after saving.</span>
+        </label>
+        <div className="flex items-start gap-2">
+          <label className={`${LABEL} flex-1`}>Model
+            <input className="input font-plex" list={listId} value={model} onChange={(e) => setModel(e.target.value)} placeholder="Choose or type a model" />
+            <datalist id={listId}>{models.map((m) => <option key={m} value={m} />)}</datalist>
+            <span className={HINT}>{models.length > 0 ? `Loaded from ${PROVIDER_LABELS[provider]} for this key.` : 'Load the list from the service, or type the name.'}</span>
+          </label>
+          <button type="button" className="btn mt-[1.375rem]" disabled={!!busy} onClick={loadModels}>
+            {busy === 'list' ? 'Listing…' : 'List models'}
+          </button>
+        </div>
+      </div>
 
-      <div className="flex gap-2">
-        <button type="button" className="rounded bg-black px-3 py-1 text-sm text-white disabled:opacity-50" disabled={!canSave} onClick={save}>
+      {error && <p role="alert" className="text-sm text-bad">{error}</p>}
+
+      <div className="flex justify-end gap-3">
+        {onCancel && <button type="button" className="btn btn-quiet no-underline!" onClick={onCancel}>Cancel</button>}
+        <button type="button" className="btn btn-primary min-h-10! px-5! text-sm!" disabled={!canSave} onClick={save}>
           {busy === 'save' ? 'Saving…' : isEdit ? 'Save changes' : 'Add connection'}
         </button>
-        {onCancel && <button type="button" className="rounded border px-3 py-1 text-sm" onClick={onCancel}>Cancel</button>}
       </div>
-    </div>
+    </section>
   )
 }

@@ -24,9 +24,9 @@ export function PaperPanel() {
   return (
     <Section title="Paper">
       <SelectField label="Look" value={doc.theme.preset} options={options} onChange={(p: EraPreset) => apply((d) => applyPreset(d, p))} />
-      <p className="text-xs text-neutral-500">{PRESET_LABELS[doc.theme.preset].pitch}</p>
+      <p className="text-xs text-muted">{PRESET_LABELS[doc.theme.preset].pitch}</p>
       <TextField label="Paper name" value={doc.mastheadText} onChange={(v) => apply((d) => ({ ...d, mastheadText: v }))} />
-      <p className="text-xs text-neutral-500">The writing assistant uses these facts in every story.</p>
+      <p className="text-xs text-muted">The writing assistant uses these facts in every story.</p>
       {BRIEF_FIELDS.map((f) => (
         <TextField key={f.key} label={f.label} rows={f.rows} value={doc.brief[f.key] ?? ''} onChange={(v) => apply((d) => ({ ...d, brief: { ...d.brief, [f.key]: v } }))} />
       ))}

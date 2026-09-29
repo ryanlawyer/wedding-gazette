@@ -35,40 +35,40 @@ export function ExportShare() {
   }
 
   return (
-    <div className="relative flex gap-2">
-      <button type="button" className="rounded border px-2" onClick={() => setOpen(open === 'share' ? null : 'share')}>Share</button>
-      <button type="button" className="rounded bg-black px-2 text-white disabled:opacity-50" disabled={busy} onClick={exportPdf}>{busy ? 'Making PDF…' : 'Export PDF'}</button>
+    <div className="relative flex items-center gap-2.5">
+      <button type="button" className="btn btn-ink" onClick={() => setOpen(open === 'share' ? null : 'share')}>Share</button>
+      <button type="button" className="btn btn-primary min-h-9! px-4! tracking-wide" disabled={busy} onClick={exportPdf}>{busy ? 'Making PDF…' : 'Export PDF'}</button>
       {open && (
-        <div role="dialog" aria-label={open === 'share' ? 'Share' : 'Export'} className="absolute right-0 top-8 z-50 w-96 rounded border bg-white p-3 text-sm shadow-lg">
+        <div role="dialog" aria-label={open === 'share' ? 'Share' : 'Export'} className="absolute right-0 top-11 z-50 w-96 rounded-lg border border-ink bg-panel p-4 text-sm text-body shadow-card">
           {open === 'share' && (
             <div className="flex flex-col gap-2">
               <p>Anyone with this link can read the paper online (no login):</p>
-              <input readOnly value={shareUrl} className="rounded border px-2 py-1 font-mono text-xs" onFocus={(e) => e.currentTarget.select()} aria-label="Share link" />
+              <input readOnly value={shareUrl} className="input font-plex text-xs!" onFocus={(e) => e.currentTarget.select()} aria-label="Share link" />
               <div className="flex gap-2">
-                <button type="button" className="rounded border px-2 py-1" onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
-                <a className="rounded border px-2 py-1" href={shareUrl} target="_blank" rel="noreferrer">Open</a>
+                <button type="button" className="btn" onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
+                <a className="btn" href={shareUrl} target="_blank" rel="noreferrer">Open</a>
               </div>
             </div>
           )}
           {open === 'export' && (
             <div className="flex flex-col gap-2">
               {busy && <p aria-live="polite">Laying out every page for print. This takes up to a minute.</p>}
-              {error && <p role="alert" className="text-red-700">{error}</p>}
+              {error && <p role="alert" className="text-bad">{error}</p>}
               {result && (
                 <>
                   <p>{result.pageCount} pages ready at print size with bleed.</p>
-                  {result.findings.length === 0 && <p className="text-green-800">No problems found.</p>}
+                  {result.findings.length === 0 && <p className="text-ok">No problems found.</p>}
                   <ul className="flex flex-col gap-1">
                     {result.findings.map((f, i) => (
-                      <li key={i} className={f.severity === 'error' ? 'text-red-700' : 'text-amber-800'}>{f.severity === 'error' ? 'Fix before printing: ' : 'Check: '}{f.message}</li>
+                      <li key={i} className={f.severity === 'error' ? 'text-bad' : 'text-warn'}>{f.severity === 'error' ? 'Fix before printing: ' : 'Check: '}{f.message}</li>
                     ))}
                   </ul>
-                  <a className="self-start rounded bg-black px-2 py-1 text-white" href={result.pdfUrl}>Download PDF</a>
+                  <a className="btn btn-primary self-start" href={result.pdfUrl}>Download PDF</a>
                 </>
               )}
             </div>
           )}
-          <button type="button" className="mt-2 text-xs underline" onClick={() => setOpen(null)}>Close</button>
+          <button type="button" className="mt-3 text-xs text-body underline" onClick={() => setOpen(null)}>Close</button>
         </div>
       )}
     </div>

@@ -30,19 +30,28 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="mx-auto mt-32 flex w-80 flex-col gap-3">
-      <h1 className="text-xl font-semibold">Wedding Gazette</h1>
-      <label className="text-sm" htmlFor="passphrase">Editor passphrase</label>
-      <input id="passphrase" type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)}
-        className="rounded border px-3 py-2" autoFocus />
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <button type="submit" disabled={busy || !passphrase} className="rounded bg-black px-3 py-2 text-white disabled:opacity-50">
-        {busy ? 'Checking…' : 'Enter'}
+    <form onSubmit={submit} className="flex w-[420px] max-w-full flex-col gap-5 border border-ink bg-panel px-10 pb-10 pt-9 shadow-card">
+      <div className="double-rule flex flex-col items-center gap-1.5 pb-3.5">
+        <h1 className="font-title text-[40px] font-bold leading-none tracking-tight">The Gazette</h1>
+        <span className="eyebrow tracking-[0.14em]">Editor&rsquo;s desk &middot; Staff only</span>
+      </div>
+      <label htmlFor="passphrase" className="flex flex-col gap-1.5 field-label">Editor passphrase
+        <input id="passphrase" type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)}
+          className="input min-h-11! px-3! text-base! font-normal" autoComplete="current-password" autoFocus />
+      </label>
+      {error && <p role="alert" className="text-sm text-bad">{error}</p>}
+      <button type="submit" disabled={busy || !passphrase} className="btn btn-primary min-h-[46px]! text-[15px]!">
+        {busy ? 'Checking…' : 'Enter the newsroom'}
       </button>
+      <p className="text-center text-xs leading-normal text-muted">Guests don&rsquo;t need this. They read the paper at its share link.</p>
     </form>
   )
 }
 
 export default function LoginPage() {
-  return <Suspense><LoginForm /></Suspense>
+  return (
+    <main className="desk flex min-h-screen items-center justify-center p-4">
+      <Suspense><LoginForm /></Suspense>
+    </main>
+  )
 }

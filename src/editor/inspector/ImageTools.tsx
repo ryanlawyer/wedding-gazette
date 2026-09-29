@@ -9,7 +9,7 @@ import { Section, SelectField, TextField } from './fields'
 import { useBlockEditing } from './useBlockEditing'
 import { generateImage, stylizePhoto } from './imageClient'
 
-const button = 'self-start rounded bg-black px-2 py-1 text-sm text-white disabled:opacity-50'
+const button = 'btn btn-primary self-start'
 
 /** Image generation and stylization for a photo block: draw a fresh illustration/cartoon, or redraw an uploaded photo. */
 export function PhotoImageTools({ block }: { block: Block }) {
@@ -51,12 +51,12 @@ export function PhotoImageTools({ block }: { block: Block }) {
             {busy === 'cartoon' ? 'Drawing…' : 'Editorial cartoon'}
           </button>
         </div>
-        {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-xs text-bad">{error}</p>}
       </Section>
       {photo?.source === 'upload' && (
         <Section title="Stylize this photo">
           <SelectField label="Style" value={style} options={STYLIZE_STYLES} onChange={setStyle} />
-          <p className="text-xs text-neutral-500">This photo will be sent to Google/OpenAI to redraw it.</p>
+          <p className="text-xs text-muted">This photo will be sent to Google/OpenAI to redraw it.</p>
           <button type="button" className={button} disabled={busy !== null}
             onClick={() => void run('stylize', () => stylizePhoto(publicationId!, photo.id, style))}>
             {busy === 'stylize' ? 'Redrawing…' : 'Stylize this photo'}
@@ -96,8 +96,8 @@ export function AdImageTools({ ad }: { ad: Ad }) {
       <button type="button" className={button} disabled={busy || !prompt.trim()} onClick={() => void run()}>
         {busy ? 'Drawing…' : 'Add illustration'}
       </button>
-      {ad.imagePhotoId && <p className="text-xs text-neutral-500">Illustration added.</p>}
-      {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+      {ad.imagePhotoId && <p className="text-xs text-muted">Illustration added.</p>}
+      {error && <p role="alert" className="text-xs text-bad">{error}</p>}
     </Section>
   )
 }

@@ -20,3 +20,8 @@ export async function newPaper(page: Page, couple = 'Ryan and Nicole'): Promise<
   await page.getByRole('button', { name: 'Create my paper' }).click()
   await expect(page).toHaveURL(/\/editor\/(?!new)[^/]+$/, { timeout: 30_000 })
 }
+
+/** Presses one of the "Add to page" buttons, e.g. `addToPage(page, 'Headline')`. */
+export async function addToPage(page: Page, label: string): Promise<void> {
+  await page.getByRole('group', { name: 'Add to page' }).getByRole('button', { name: label, exact: true }).click()
+}

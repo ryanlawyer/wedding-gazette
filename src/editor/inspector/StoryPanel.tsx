@@ -29,10 +29,10 @@ export function StoryPanel({ block, pullquote = false }: { block: Block; pullquo
         {!pullquote && (
           <div className="flex items-end gap-2">
             <div className="flex-1"><SelectField label="Section" value={kind} options={SECTION_KINDS} onChange={setKind} /></div>
-            <button type="button" className="rounded border px-2 py-1 text-sm" onClick={newStory}>New story</button>
+            <button type="button" className="btn" onClick={newStory}>New story</button>
           </div>
         )}
-        {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-xs text-bad">{error}</p>}
       </Section>
       {article && !pullquote && (
         <Section title="Text">

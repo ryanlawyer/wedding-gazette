@@ -31,7 +31,15 @@ describe('NewPaperWizard', () => {
   it('shows a Settings banner and disables Suggest names when AI is not configured', () => {
     render(<NewPaperWizard aiConfigured={false} />)
     expect(screen.getByRole('button', { name: 'Suggest names' })).toBeDisabled()
-    const link = screen.getByRole('link', { name: /Settings/ })
+    const link = screen.getByRole('link', { name: 'Open AI settings' })
     expect(link).toHaveAttribute('href', '/editor/settings')
+  })
+
+  it('keeps the wedding party and inside jokes behind one disclosure', () => {
+    render(<NewPaperWizard />)
+    expect(screen.queryByLabelText('Inside jokes and details')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Add the wedding party and inside jokes' }))
+    expect(screen.getByLabelText('Wedding party and key people')).toBeInTheDocument()
+    expect(screen.getByLabelText('Inside jokes and details')).toBeInTheDocument()
   })
 })

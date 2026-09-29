@@ -29,11 +29,11 @@ function Shell({ label, notes, setNotes, busy, error, onClick }: {
   return (
     <Section title="Writing assistant">
       <textarea aria-label="Notes for the assistant" rows={2} placeholder="What should it be about?" value={notes}
-        onChange={(e) => setNotes(e.target.value)} className="rounded border px-2 py-1 text-sm" />
-      <button type="button" className="self-start rounded bg-black px-2 py-1 text-sm text-white disabled:opacity-50" disabled={busy} onClick={onClick}>
+        onChange={(e) => setNotes(e.target.value)} className="input" />
+      <button type="button" className="btn btn-primary self-start" disabled={busy} onClick={onClick}>
         {busy ? 'Writing…' : label}
       </button>
-      {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-xs text-bad">{error}</p>}
     </Section>
   )
 }

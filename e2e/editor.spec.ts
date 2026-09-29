@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login, newPaper } from './helpers'
+import { addToPage, login, newPaper } from './helpers'
 
 test('rejects a wrong passphrase, then logs in, creates a paper, drags a block, and it persists', async ({ page }) => {
   await page.goto('/editor')
@@ -11,7 +11,7 @@ test('rejects a wrong passphrase, then logs in, creates a paper, drags a block, 
   await login(page)
   await newPaper(page)
 
-  await page.getByLabel('Add block').selectOption('headline')
+  await addToPage(page, 'Headline')
   const added = page.locator('[data-kind="headline"][data-selected="true"]')
   await expect(added).toBeVisible()
   const id = await added.getAttribute('data-block-id')
