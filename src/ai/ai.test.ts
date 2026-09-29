@@ -43,6 +43,18 @@ describe('ClaudeProvider', () => {
   })
 })
 
+describe('layout methods', () => {
+  it('ClaudeProvider asks with the layout schema for planPaper and fillPage', async () => {
+    const parse = vi.fn(async (_req: Record<string, unknown>) => ({ stop_reason: 'end_turn', parsed_output: { pages: [{ templateId: 'front-page', sections: [] }], assignments: [] } }))
+    const provider = new ClaudeProvider({ beta: { messages: { parse } } } as never)
+    await provider.planPaper({ brief, content: [] })
+    await provider.fillPage({ brief, content: [], boxes: [] })
+    const format = (i: number) => JSON.stringify(parse.mock.calls[i][0].output_config)
+    expect(format(0)).toContain('templateId')
+    expect(format(1)).toContain('assignments')
+  })
+})
+
 describe('fakeProvider', () => {
   it('returns deterministic content for every action', async () => {
     expect((await fakeProvider.interview({ sectionKind: 'profile', brief, notes: '' })).questions.length).toBeGreaterThan(0)

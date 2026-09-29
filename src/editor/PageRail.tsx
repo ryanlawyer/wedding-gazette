@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { addPage, movePage, removePage } from '@/domain/doc'
 import { getTemplate, TEMPLATES } from '@/domain/templates'
+import { AutoFillButton } from './layout/AutoFillButton'
 import { applyTemplateToCurrentPage } from './templateActions'
 import { useEditorStore } from './store'
 
@@ -70,6 +71,7 @@ export function PageRail() {
         </button>
         <p className="text-[11px] text-neutral-500">Replaces this page&rsquo;s blocks. Undo brings them back.</p>
         {templateError && <p role="alert" className="text-xs text-red-700">{templateError}</p>}
+        <AutoFillButton />
       </div>
       {notMultipleOf4 && (
         <p className="rounded bg-amber-100 p-2 text-xs text-amber-900">Print needs a multiple of 4 pages ({doc.pages.length} now).</p>
