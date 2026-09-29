@@ -80,14 +80,10 @@ export async function applySelectedPolish(pageId: string, selected: PolishIssue[
   if (!doc || !page) return ''
   const { issues } = validateIssues(doc, page, selected)
   const layoutFixes = issues.filter((i) => i.fix.kind !== 'trim')
-  // A trim is about a story, not a box: note which article each one names now, since a swap may move it.
-  const trimmed = issues.filter((i) => i.fix.kind === 'trim').flatMap((i) => {
-    const held = page.blocks.find((b) => b.id === i.blockId)?.content
-    return held?.type === 'ref' ? [held.contentId] : []
-  })
   if (layoutFixes.length) apply((d) => applyPolish(d, pageId, layoutFixes))
-  const after = useEditorStore.getState().doc?.pages.find((p) => p.id === pageId)
-  const trimBlocks = (after?.blocks ?? []).filter((b) => b.content.type === 'ref' && trimmed.includes(b.content.contentId)).map((b) => b.id)
+  // A trim is about a story, not a box: follow each one through the swaps, in the order they were applied.
+  const swaps = issues.flatMap((i) => (i.fix.kind === 'swap' ? [[i.blockId, i.fix.targetBlockId] as const] : []))
+  const trimBlocks = [...new Set(issues.filter((i) => i.fix.kind === 'trim').map((i) => swaps.reduce((at, [x, y]) => (at === x ? y : at === y ? x : at), i.blockId)))]
   const failed = await fitStories(trimBlocks)
   const skipped = selected.length - issues.length
   return [
