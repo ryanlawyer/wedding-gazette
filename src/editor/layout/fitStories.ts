@@ -31,6 +31,8 @@ export async function fitStories(blockIds: string[]): Promise<number> {
       })
       const current = useContentStore.getState().content.articles[article.id]
       if (!current || current.body !== article.body) continue // the editor changed it meanwhile; keep their text
+      const still = useEditorStore.getState().doc?.pages.flatMap((p) => p.blocks).find((b) => b.id === blockId)
+      if (still?.content.type !== 'ref' || still.content.contentId !== article.id) continue // the box holds another story now
       useContentStore.getState().patch('article', article.id, {
         ...d, aiTranscript: [...current.aiTranscript, entry('user', 'notes', 'fit the space exactly'), entry('assistant', 'rewrite', `${d.headline}\n\n${d.body}`)].slice(-200),
       })
