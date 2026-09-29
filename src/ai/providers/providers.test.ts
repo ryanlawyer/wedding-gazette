@@ -49,20 +49,24 @@ describe('GeminiProvider', () => {
 
 describe('layout methods on Gemini and OpenAI', () => {
   it('Gemini sends the plan and fill schemas', async () => {
-    const generateContent = vi.fn(async (_req: { config: { responseJsonSchema: unknown } }) => ({ text: JSON.stringify({ pages: [{ templateId: 'front-page', sections: [] }], assignments: [] }), candidates: [{ finishReason: 'STOP' }] }))
+    const generateContent = vi.fn(async (_req: { config: { responseJsonSchema: unknown } }) => ({ text: JSON.stringify({ pages: [{ templateId: 'front-page', sections: [] }], assignments: [], layouts: [{ blocks: [] }] }), candidates: [{ finishReason: 'STOP' }] }))
     const provider = new GeminiProvider({ models: { generateContent } } as never, 'm')
     await provider.planPaper({ brief, content: [] })
     await provider.fillPage({ brief, content: [], boxes: [] })
+    await provider.generateLayouts({ era: 'tabloid-1970' as const, pageWidthIn: 11, pageHeightIn: 17, safeIn: 0.375, kinds: ['story' as const] })
     expect(JSON.stringify(generateContent.mock.calls[0][0].config.responseJsonSchema)).toContain('templateId')
     expect(JSON.stringify(generateContent.mock.calls[1][0].config.responseJsonSchema)).toContain('assignments')
+    expect(JSON.stringify(generateContent.mock.calls[2][0].config.responseJsonSchema)).toContain('layouts')
   })
   it('OpenAI sends the plan and fill schemas', async () => {
-    const create = vi.fn(async (_req: { response_format: unknown }) => ({ choices: [{ message: { content: JSON.stringify({ pages: [{ templateId: 'front-page', sections: [] }], assignments: [] }), refusal: null } }] }))
+    const create = vi.fn(async (_req: { response_format: unknown }) => ({ choices: [{ message: { content: JSON.stringify({ pages: [{ templateId: 'front-page', sections: [] }], assignments: [], layouts: [{ blocks: [] }] }), refusal: null } }] }))
     const provider = new OpenAiProvider({ chat: { completions: { create } } } as never, 'm')
     await provider.planPaper({ brief, content: [] })
     await provider.fillPage({ brief, content: [], boxes: [] })
+    await provider.generateLayouts({ era: 'tabloid-1970' as const, pageWidthIn: 11, pageHeightIn: 17, safeIn: 0.375, kinds: ['story' as const] })
     expect(JSON.stringify(create.mock.calls[0][0].response_format)).toContain('templateId')
     expect(JSON.stringify(create.mock.calls[1][0].response_format)).toContain('assignments')
+    expect(JSON.stringify(create.mock.calls[2][0].response_format)).toContain('layouts')
   })
 })
 

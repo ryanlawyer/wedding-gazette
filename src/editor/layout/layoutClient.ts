@@ -3,7 +3,7 @@
 import type { ContentMap } from '@/domain/content'
 import type { ContentItem } from '@/layout/schemas'
 
-export async function callLayout<T>(action: 'plan' | 'fill', body: unknown): Promise<T> {
+export async function callLayout<T>(action: 'plan' | 'fill' | 'generate' | 'polish', body: unknown): Promise<T> {
   const res = await fetch(`/api/layout/${action}`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
   })

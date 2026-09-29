@@ -45,13 +45,19 @@ describe('ClaudeProvider', () => {
 
 describe('layout methods', () => {
   it('ClaudeProvider asks with the layout schema for planPaper and fillPage', async () => {
-    const parse = vi.fn(async (_req: Record<string, unknown>) => ({ stop_reason: 'end_turn', parsed_output: { pages: [{ templateId: 'front-page', sections: [] }], assignments: [] } }))
+    const parse = vi.fn(async (_req: Record<string, unknown>) => ({ stop_reason: 'end_turn', parsed_output: { pages: [{ templateId: 'front-page', sections: [] }], assignments: [], layouts: [{ blocks: [] }] } }))
     const provider = new ClaudeProvider({ beta: { messages: { parse } } } as never)
     await provider.planPaper({ brief, content: [] })
     await provider.fillPage({ brief, content: [], boxes: [] })
+    await provider.generateLayouts({ era: 'tabloid-1970' as const, pageWidthIn: 11, pageHeightIn: 17, safeIn: 0.375, kinds: ['story' as const] })
     const format = (i: number) => JSON.stringify(parse.mock.calls[i][0].output_config)
     expect(format(0)).toContain('templateId')
     expect(format(1)).toContain('assignments')
+    expect(format(2)).toContain('layouts')
+  })
+
+  it('fakeProvider answers generateLayouts with three arrangements', async () => {
+    expect((await fakeProvider.generateLayouts({ era: 'tabloid-1970' as const, pageWidthIn: 11, pageHeightIn: 17, safeIn: 0.375, kinds: ['story' as const] })).layouts).toHaveLength(3)
   })
 })
 
