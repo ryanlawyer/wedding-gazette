@@ -22,6 +22,11 @@ describe('PageRail', () => {
     render(<PageRail />)
     expect(screen.getByRole('button', { name: 'Auto-fill this page' })).toBeInTheDocument()
   })
+  it('offers Polish this page and New layouts next to Auto-fill', () => {
+    render(<PageRail />)
+    expect(screen.getByRole('button', { name: 'Polish this page' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New layouts' })).toBeInTheDocument()
+  })
   it('moves the current page and deletes it only after the inline confirm', () => {
     render(<PageRail />)
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))

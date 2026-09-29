@@ -1,7 +1,7 @@
 import OpenAI, { APIConnectionError, APIError, AuthenticationError, RateLimitError } from 'openai'
 import { z } from 'zod'
-import { fillPrompt, planPrompt } from '@/layout/prompts'
-import { fillResult, planResult } from '@/layout/schemas'
+import { fillPrompt, layoutsPrompt, planPrompt } from '@/layout/prompts'
+import { fillResult, generateResult, planResult } from '@/layout/schemas'
 import { PROVIDER_BASE_URL } from '@/settings/providers'
 import { adPrompt, cluesPrompt, draftPrompt, extraPrompt, interviewPrompt, mastheadsPrompt, rewritePrompt, SYSTEM_PROMPT } from '../prompts'
 import { WritingError, type WritingProvider } from '../provider'
@@ -54,6 +54,7 @@ export class OpenAiProvider implements WritingProvider {
   suggestMastheads = (r: Parameters<WritingProvider['suggestMastheads']>[0]) => this.ask('mastheads', mastheadsPrompt(r), mastheadsResult)
   planPaper = (r: Parameters<WritingProvider['planPaper']>[0]) => this.ask('plan_paper', planPrompt(r), planResult)
   fillPage = (r: Parameters<WritingProvider['fillPage']>[0]) => this.ask('fill_page', fillPrompt(r), fillResult)
+  generateLayouts = (r: Parameters<WritingProvider['generateLayouts']>[0]) => this.ask('generate_layouts', layoutsPrompt(r), generateResult)
 }
 
 /** Map an SDK error to a friendly message, never echoing the provider's body (which may hold the key). */

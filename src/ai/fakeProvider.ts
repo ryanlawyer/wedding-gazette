@@ -1,3 +1,4 @@
+import { fakeLayouts } from '@/layout/fakeLayouts'
 import { BLOCK_CONTENT_TYPE } from '@/layout/kinds'
 import { SECTION_GUIDES } from './sections'
 import type { WritingProvider } from './provider'
@@ -55,5 +56,8 @@ export const fakeProvider: WritingProvider = {
       return [{ blockId: box.blockId, contentType: type, contentId: item.id }]
     })
     return { assignments }
+  },
+  async generateLayouts(req) {
+    return fakeLayouts(req)
   },
 }

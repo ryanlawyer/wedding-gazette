@@ -3,8 +3,8 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import { z } from 'zod'
 import { WritingError, type WritingProvider } from './provider'
 import { adPrompt, cluesPrompt, draftPrompt, extraPrompt, interviewPrompt, mastheadsPrompt, rewritePrompt, SYSTEM_PROMPT } from './prompts'
-import { fillPrompt, planPrompt } from '@/layout/prompts'
-import { fillResult, planResult } from '@/layout/schemas'
+import { fillPrompt, layoutsPrompt, planPrompt } from '@/layout/prompts'
+import { fillResult, generateResult, planResult } from '@/layout/schemas'
 import { adResult, cluesResult, draftResult, extraResult, interviewResult, mastheadsResult } from './schemas'
 
 export const MODEL = 'claude-opus-5'
@@ -54,6 +54,7 @@ export class ClaudeProvider implements WritingProvider {
   suggestMastheads = (r: Parameters<WritingProvider['suggestMastheads']>[0]) => this.ask(mastheadsPrompt(r), mastheadsResult)
   planPaper = (r: Parameters<WritingProvider['planPaper']>[0]) => this.ask(planPrompt(r), planResult)
   fillPage = (r: Parameters<WritingProvider['fillPage']>[0]) => this.ask(fillPrompt(r), fillResult)
+  generateLayouts = (r: Parameters<WritingProvider['generateLayouts']>[0]) => this.ask(layoutsPrompt(r), generateResult)
 }
 
 /** Build a Claude provider from a stored connection's key and model. */

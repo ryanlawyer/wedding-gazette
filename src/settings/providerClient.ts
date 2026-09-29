@@ -3,6 +3,7 @@ import { OpenAiImageProvider } from '@/ai/images/openaiProvider'
 import { buildWritingProvider } from '@/ai/providers'
 import { WritingError } from '@/ai/provider'
 import { createRateLimiter } from '@/auth/rateLimit'
+import { verifyVision } from '@/layout/vision/build'
 import { listModels } from './models'
 import { ProviderError, type Capability, type Provider } from './providers'
 
@@ -26,8 +27,8 @@ function messageOf(err: unknown): string {
 /**
  * Test a connection. A text connection makes one tiny real structured call through its writing
  * provider, so a wrong key or a model that cannot return valid JSON fails here (ruling D-W1-1 §6,
- * hub ruling R-W1-1-a). A vision connection is tested by listing models with the key. Image
- * connections are handled earlier in the `try` by chunk W1-3.
+ * hub ruling R-W1-1-a). A vision connection makes one tiny real vision call with a generated image
+ * (W1-5). Image connections are handled earlier in the `try` by chunk W1-3.
  */
 export async function testConnection(target: TestTarget): Promise<TestResult> {
   try {
@@ -36,6 +37,10 @@ export async function testConnection(target: TestTarget): Promise<TestResult> {
         ? new GeminiImageProvider(target.apiKey, target.model)
         : new OpenAiImageProvider(target.apiKey, target.model)
       await provider.generate({ prompt: 'A small black dot on white.' })
+      return { ok: true }
+    }
+    if (target.capability === 'vision') {
+      await verifyVision(target.provider, target.apiKey, target.model)
       return { ok: true }
     }
     if (target.capability === 'text') {

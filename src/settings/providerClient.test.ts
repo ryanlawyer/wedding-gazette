@@ -2,12 +2,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WritingError } from '@/ai/provider'
 
-const { buildWritingProvider, listModels } = vi.hoisted(() => ({
+const { buildWritingProvider, listModels, verifyVision } = vi.hoisted(() => ({
   buildWritingProvider: vi.fn(),
   listModels: vi.fn(),
+  verifyVision: vi.fn(),
 }))
 vi.mock('@/ai/providers', () => ({ buildWritingProvider }))
 vi.mock('./models', () => ({ listModels }))
+vi.mock('@/layout/vision/build', () => ({ verifyVision }))
 
 import { testConnection } from './providerClient'
 
@@ -18,6 +20,7 @@ describe('testConnection', () => {
     verify.mockReset()
     buildWritingProvider.mockReset()
     listModels.mockReset()
+    verifyVision.mockReset()
   })
 
   it('runs one real structured call through verify() for an OpenRouter text connection', async () => {
@@ -38,11 +41,19 @@ describe('testConnection', () => {
     if (!res.ok) expect(res.error).toMatch(/key/i)
   })
 
-  it('lists models for a non-text (vision) connection', async () => {
-    listModels.mockResolvedValue(['gemini-2.5-flash'])
+  it('makes one real vision call for a vision connection instead of listing models', async () => {
+    verifyVision.mockResolvedValue(undefined)
     const res = await testConnection({ provider: 'gemini', capability: 'vision', model: 'gemini-2.5-flash', apiKey: 'k' })
     expect(res).toEqual({ ok: true })
-    expect(listModels).toHaveBeenCalled()
+    expect(verifyVision).toHaveBeenCalledWith('gemini', 'k', 'gemini-2.5-flash')
+    expect(listModels).not.toHaveBeenCalled()
     expect(buildWritingProvider).not.toHaveBeenCalled()
+  })
+
+  it('fails a vision connection whose key is rejected', async () => {
+    verifyVision.mockRejectedValue(new WritingError('The AI key was rejected. Check the key in Settings.'))
+    const res = await testConnection({ provider: 'openai', capability: 'vision', model: 'x', apiKey: 'bad' })
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error).toMatch(/key/i)
   })
 })
