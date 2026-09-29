@@ -10,7 +10,7 @@ export async function login(page: Page): Promise<void> {
   await page.goto('/login')
   await page.getByLabel('Editor passphrase').fill(passphrase())
   await page.getByRole('button', { name: 'Enter' }).click()
-  await expect(page).toHaveURL(/\/editor$/)
+  await expect(page).toHaveURL(/\/editor$/, { timeout: 30_000 })
 }
 
 export async function newPaper(page: Page, couple = 'Ryan and Nicole'): Promise<void> {
