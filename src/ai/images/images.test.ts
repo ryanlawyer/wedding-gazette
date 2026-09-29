@@ -54,6 +54,13 @@ describe('GeminiImageProvider', () => {
     expect(err.message).not.toContain('secret-key')
     expect(err.message).toMatch(/rejected/i)
   })
+  it('names out-of-credit for HTTP 402 and carries the status on the error', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: { message: 'secret-key' } }, 402)))
+    const err = await new GeminiImageProvider('secret-key', 'm').generate({ prompt: 'x' }).catch((e) => e)
+    expect(err.message).toMatch(/credit|quota/i)
+    expect(err.message).not.toContain('secret-key')
+    expect(err.status).toBe(402)
+  })
   it('treats a reply with no image as a refusal', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ candidates: [{ content: { parts: [{ text: 'no' }] } }] })))
     await expect(new GeminiImageProvider('k', 'm').generate({ prompt: 'x' })).rejects.toBeInstanceOf(ImageError)

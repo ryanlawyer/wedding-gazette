@@ -17,5 +17,15 @@ export interface WritingProvider {
   generateLayouts(req: GenerateRequest): Promise<GenerateResult>
 }
 
-/** A user-facing failure (refusal, bad output). Routes return its message with 502. */
-export class WritingError extends Error {}
+/** What a failed provider call reported: its HTTP status, or 'network' when no response came back. */
+export type FailureStatus = number | 'network'
+
+/**
+ * A user-facing failure (refusal, bad output). Routes return its message with 502. `status` is only
+ * ever the numeric HTTP status or 'network', never provider text, so it is safe to log.
+ */
+export class WritingError extends Error {
+  constructor(message: string, readonly status?: FailureStatus) {
+    super(message)
+  }
+}

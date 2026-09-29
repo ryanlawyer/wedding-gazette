@@ -24,7 +24,7 @@ export class OpenAiImageProvider implements ImageProvider {
         body: JSON.stringify({ model: this.model, prompt: req.prompt, n: 1, size: SIZE }),
       })
     } catch {
-      throw new ImageError('Could not reach the image AI. Check the connection.')
+      throw new ImageError('Could not reach the image AI. Check the connection.', 'network')
     }
     if (!res.ok) throw httpImageError(res.status)
     return firstImage(await res.json().catch(() => null))
@@ -44,7 +44,7 @@ export class OpenAiImageProvider implements ImageProvider {
         body: form,
       })
     } catch {
-      throw new ImageError('Could not reach the image AI. Check the connection.')
+      throw new ImageError('Could not reach the image AI. Check the connection.', 'network')
     }
     if (!res.ok) throw httpImageError(res.status)
     return firstImage(await res.json().catch(() => null))

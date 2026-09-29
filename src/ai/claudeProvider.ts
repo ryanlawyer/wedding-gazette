@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import { z } from 'zod'
 import { WritingError, type WritingProvider } from './provider'
+import { WRITING_BUSY, WRITING_KEY_REJECTED, WRITING_UNREACHABLE, writingFailed } from './providers/support'
 import { adPrompt, cluesPrompt, draftPrompt, extraPrompt, interviewPrompt, mastheadsPrompt, rewritePrompt, SYSTEM_PROMPT } from './prompts'
 import { fillPrompt, layoutsPrompt, planPrompt } from '@/layout/prompts'
 import { fillResult, generateResult, planResult } from '@/layout/schemas'
@@ -13,7 +14,7 @@ export const MODEL = 'claude-opus-5'
 export class ClaudeProvider implements WritingProvider {
   /** With no client and no model it behaves as before: the env key and `claude-opus-5`. */
   constructor(
-    private readonly client: Anthropic = new Anthropic(),
+    private readonly client: Anthropic = new Anthropic({ logLevel: 'off' }),
     private readonly model: string = MODEL,
   ) {}
 
@@ -30,9 +31,10 @@ export class ClaudeProvider implements WritingProvider {
         output_config: { format: betaZodOutputFormat(schema) },
       })
     } catch (err) {
-      if (err instanceof Anthropic.RateLimitError) throw new WritingError('The writing assistant is busy. Try again in a minute.')
-      if (err instanceof Anthropic.AuthenticationError) throw new WritingError('The AI key was rejected. Check the key in Settings.')
-      if (err instanceof Anthropic.APIConnectionError) throw new WritingError('Could not reach the writing assistant. Check the connection.')
+      if (err instanceof Anthropic.RateLimitError) throw new WritingError(WRITING_BUSY, err.status)
+      if (err instanceof Anthropic.AuthenticationError) throw new WritingError(WRITING_KEY_REJECTED, err.status)
+      if (err instanceof Anthropic.APIConnectionError) throw new WritingError(WRITING_UNREACHABLE, 'network')
+      if (err instanceof Anthropic.APIError) throw writingFailed(err.status)
       throw err
     }
     if (response.stop_reason === 'refusal') throw new WritingError('The assistant declined to write this. Try rewording your notes.')
@@ -59,5 +61,5 @@ export class ClaudeProvider implements WritingProvider {
 
 /** Build a Claude provider from a stored connection's key and model. */
 export function claudeFromConnection(apiKey: string, model: string): ClaudeProvider {
-  return new ClaudeProvider(new Anthropic({ apiKey }), model)
+  return new ClaudeProvider(new Anthropic({ apiKey, logLevel: 'off' }), model)
 }

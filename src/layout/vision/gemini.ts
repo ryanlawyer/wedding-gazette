@@ -3,7 +3,7 @@ import { PROVIDER_BASE_URL } from '@/settings/providers'
 import { critiquePrompt, VISION_SYSTEM_PROMPT } from './prompt'
 import { critiqueJsonSchema, parseCritique } from './reply'
 import type { CritiqueResult, PageContext } from './schemas'
-import { VISION_BUSY, VISION_FAILED, VISION_KEY_REJECTED, VISION_UNEXPECTED, VISION_UNREACHABLE, VisionError, type VisionProvider } from './types'
+import { VISION_BUSY, VISION_KEY_REJECTED, VISION_UNEXPECTED, VISION_UNREACHABLE, VisionError, visionFailed, type VisionProvider } from './types'
 
 type GenAiClient = Pick<GoogleGenAI, 'models'>
 
@@ -36,11 +36,11 @@ function geminiError(err: unknown): VisionError {
   if (err instanceof ApiError) {
     // Gemini reports an invalid key as HTTP 400 (API_KEY_INVALID), so match the generic phrase, not the body.
     const badKey = err.status === 401 || err.status === 403 || (err.status === 400 && /api[\s_-]?key/i.test(err.message))
-    if (badKey) return new VisionError(VISION_KEY_REJECTED)
-    if (err.status === 429) return new VisionError(VISION_BUSY)
-    return new VisionError(VISION_FAILED)
+    if (badKey) return new VisionError(VISION_KEY_REJECTED, err.status)
+    if (err.status === 429) return new VisionError(VISION_BUSY, err.status)
+    return visionFailed(err.status)
   }
-  return new VisionError(VISION_UNREACHABLE)
+  return new VisionError(VISION_UNREACHABLE, 'network')
 }
 
 export const geminiVision = (apiKey: string, model: string): GeminiVisionProvider =>

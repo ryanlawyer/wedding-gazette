@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ImageError } from '@/ai/images/provider'
 import { WritingError } from '@/ai/provider'
 
 const { buildWritingProvider, listModels, verifyVision } = vi.hoisted(() => ({
@@ -55,5 +56,22 @@ describe('testConnection', () => {
     const res = await testConnection({ provider: 'openai', capability: 'vision', model: 'x', apiKey: 'bad' })
     expect(res.ok).toBe(false)
     if (!res.ok) expect(res.error).toMatch(/key/i)
+  })
+
+  it('shows an image provider failure as its own message, with its HTTP status', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"sk-secret-leaked"}', { status: 404 })))
+    const res = await testConnection({ provider: 'gemini', capability: 'image', model: 'gemini-3-pro-image', apiKey: 'sk-secret-leaked' })
+    vi.unstubAllGlobals()
+    expect(res).toEqual({ ok: false, error: 'The image AI returned an error (HTTP 404).', status: 404 })
+  })
+
+  it('reports the status a failure carried, "network" for a lost connection, and "none" for an untyped error', async () => {
+    buildWritingProvider.mockReturnValue({ verify })
+    verify.mockRejectedValueOnce(new WritingError('The writing assistant returned an error (HTTP 500). Try again.', 500))
+    expect(await testConnection({ provider: 'gemini', capability: 'text', model: 'm', apiKey: 'k' })).toMatchObject({ ok: false, status: 500 })
+    verify.mockRejectedValueOnce(new ImageError('Could not reach the image AI. Check the connection.', 'network'))
+    expect(await testConnection({ provider: 'gemini', capability: 'text', model: 'm', apiKey: 'k' })).toMatchObject({ ok: false, status: 'network' })
+    verify.mockRejectedValueOnce(new Error('sk-secret-leaked'))
+    expect(await testConnection({ provider: 'gemini', capability: 'text', model: 'm', apiKey: 'k' })).toEqual({ ok: false, error: 'Could not reach the provider.', status: 'none' })
   })
 })

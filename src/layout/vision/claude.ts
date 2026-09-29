@@ -3,7 +3,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import { PROVIDER_BASE_URL } from '@/settings/providers'
 import { critiquePrompt, VISION_SYSTEM_PROMPT } from './prompt'
 import { critiqueResult, type CritiqueResult, type PageContext } from './schemas'
-import { VISION_BUSY, VISION_FAILED, VISION_KEY_REJECTED, VISION_UNEXPECTED, VISION_UNREACHABLE, VisionError, type VisionProvider } from './types'
+import { VISION_BUSY, VISION_KEY_REJECTED, VISION_UNEXPECTED, VISION_UNREACHABLE, VisionError, visionFailed, type VisionProvider } from './types'
 
 type ClaudeClient = Pick<Anthropic, 'beta'>
 
@@ -37,11 +37,11 @@ export class ClaudeVisionProvider implements VisionProvider {
 
 /** Map an SDK error to a friendly message, never echoing the provider's body (which may hold the key). */
 function claudeError(err: unknown): VisionError {
-  if (err instanceof Anthropic.AuthenticationError) return new VisionError(VISION_KEY_REJECTED)
-  if (err instanceof Anthropic.RateLimitError) return new VisionError(VISION_BUSY)
-  if (err instanceof Anthropic.APIConnectionError) return new VisionError(VISION_UNREACHABLE)
-  return new VisionError(VISION_FAILED)
+  if (err instanceof Anthropic.AuthenticationError) return new VisionError(VISION_KEY_REJECTED, err.status)
+  if (err instanceof Anthropic.RateLimitError) return new VisionError(VISION_BUSY, err.status)
+  if (err instanceof Anthropic.APIConnectionError) return new VisionError(VISION_UNREACHABLE, 'network')
+  return visionFailed(err instanceof Anthropic.APIError ? err.status : undefined)
 }
 
 export const claudeVision = (apiKey: string, model: string): ClaudeVisionProvider =>
-  new ClaudeVisionProvider(new Anthropic({ apiKey, baseURL: PROVIDER_BASE_URL.anthropic }), model)
+  new ClaudeVisionProvider(new Anthropic({ apiKey, baseURL: PROVIDER_BASE_URL.anthropic, logLevel: 'off' }), model)

@@ -31,7 +31,7 @@ export class GeminiImageProvider implements ImageProvider {
         body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ['IMAGE'] } }),
       })
     } catch {
-      throw new ImageError('Could not reach the image AI. Check the connection.')
+      throw new ImageError('Could not reach the image AI. Check the connection.', 'network')
     }
     if (!res.ok) throw httpImageError(res.status)
     return firstImage(await res.json().catch(() => null))
