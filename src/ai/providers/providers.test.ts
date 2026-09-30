@@ -109,6 +109,8 @@ describe('OpenAiProvider (shared by OpenAI and OpenRouter)', () => {
     const quotaMsg = await messageOf(() => failWith(quota).draft(draftReq))
     expect(quotaMsg).toMatch(/credit|quota/i)
     expect(quotaMsg).not.toContain('sk-secret-leaked')
+    const byType = new OpenAI.RateLimitError(429, { type: 'insufficient_quota', message: 'sk-secret-leaked' }, 'sk-secret-leaked', new Headers())
+    expect(await messageOf(() => failWith(byType).draft(draftReq))).toMatch(/credit|quota/i)
     expect(await messageOf(() => failWith(new OpenAI.RateLimitError(429, { code: 'rate_limit_exceeded' }, 'slow', new Headers())).draft(draftReq))).toMatch(/busy/i)
     expect(await messageOf(() => failWith(new OpenAI.NotFoundError(404, undefined, 'sk-secret-leaked', new Headers())).draft(draftReq))).toContain('HTTP 404')
   })

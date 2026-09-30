@@ -18,7 +18,7 @@ afterEach(() => vi.restoreAllMocks())
 describe('POST /api/settings/test', () => {
   it('logs one line with provider, capability, model and status for a failed test, and no key', async () => {
     vi.mocked(getConnectionRow).mockResolvedValue({ provider: 'gemini', capabilities: ['image'], model: 'gemini-3-pro-image', keyCiphertext: 'x' } as never)
-    vi.mocked(testConnection).mockResolvedValue({ ok: false, error: 'The image AI returned an error (HTTP 404).', status: 404 })
+    vi.mocked(testConnection).mockResolvedValue({ ok: false, error: 'The image AI returned an error (HTTP 404).', status: 404, code: 'RESOURCE_EXHAUSTED' })
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const res = await call()
     expect(res.status).toBe(502)
@@ -29,12 +29,13 @@ describe('POST /api/settings/test', () => {
     expect(line).toContain('"capability":"image"')
     expect(line).toContain('"model":"gemini-3-pro-image"')
     expect(line).toContain('"status":404')
+    expect(line).toContain('"code":"RESOURCE_EXHAUSTED"')
     expect(line).not.toContain('sk-secret-leaked')
   })
 
   it('redacts a model field that holds the key', async () => {
     vi.mocked(getConnectionRow).mockResolvedValue({ provider: 'openai', capabilities: ['text'], model: 'sk-secret-leaked', keyCiphertext: 'x' } as never)
-    vi.mocked(testConnection).mockResolvedValue({ ok: false, error: 'The AI key was rejected. Check the key in Settings.', status: 401 })
+    vi.mocked(testConnection).mockResolvedValue({ ok: false, error: 'The AI key was rejected. Check the key in Settings.', status: 401, code: null })
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     await call()
     expect(log.mock.calls[0].join(' ')).not.toContain('sk-secret-leaked')

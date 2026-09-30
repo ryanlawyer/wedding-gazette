@@ -1,11 +1,11 @@
 import { PURPOSE_CAPABILITY } from '@/settings/providers'
-import { picksBody } from '@/settings/schemas'
+import { describeInvalid, picksBody } from '@/settings/schemas'
 import { getConnectionRow, setPick } from '@/settings/settingsRepo'
 import { fail, ok } from '@/lib/apiResponse'
 
 export async function POST(req: Request) {
   const parsed = picksBody.safeParse(await req.json().catch(() => null))
-  if (!parsed.success) return fail(`Invalid request: ${parsed.error.issues[0]?.path.join('.') || 'input'}`, 400)
+  if (!parsed.success) return fail(describeInvalid(parsed.error), 400)
 
   const { purpose, connectionId } = parsed.data
   if (connectionId) {

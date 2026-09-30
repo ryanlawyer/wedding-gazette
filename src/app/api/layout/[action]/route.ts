@@ -4,6 +4,7 @@ import { WritingError, type WritingProvider } from '@/ai/provider'
 import { createRateLimiter } from '@/auth/rateLimit'
 import { fail, ok } from '@/lib/apiResponse'
 import { clientIp } from '@/lib/clientIp'
+import { logProviderFailure } from '@/lib/providerLog'
 import { fillRequest, generateRequest, planRequest } from '@/layout/schemas'
 
 type Action = { schema: z.ZodType; run: (p: WritingProvider, input: never) => Promise<unknown> }
@@ -32,7 +33,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
     if (!provider) return fail('AI writing is not configured. Add a connection on the Settings page or set ANTHROPIC_API_KEY.', 503)
     return ok(await handler.run(provider, parsed.data as never))
   } catch (err) {
-    if (err instanceof WritingError) return fail(err.message, 502)
+    if (err instanceof WritingError) {
+      logProviderFailure('[provider-failure]', err, { route: `layout/${action}` })
+      return fail(err.message, 502)
+    }
     console.error(`Layout ${action} failed`, err)
     return fail('The layout assistant hit an error. Try again.', 500)
   }

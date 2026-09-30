@@ -7,6 +7,7 @@ import { getContentItem } from '@/data/contentRepo'
 import { getDoc } from '@/data/publicationRepo'
 import { fail, ok } from '@/lib/apiResponse'
 import { clientIp } from '@/lib/clientIp'
+import { logProviderFailure } from '@/lib/providerLog'
 import { storage } from '@/photos/storage'
 import { imageLimiter } from '../limiter'
 
@@ -43,7 +44,10 @@ export async function POST(req: Request) {
     const image = await provider.stylize({ prompt, image: sourceBytes, imageMime: preview ? 'image/jpeg' : photo.mime })
     return ok(await saveImageAsPhoto(publicationId, image, { source: 'stylized', prompt, sourcePhotoId: photoId }), { status: 201 })
   } catch (err) {
-    if (err instanceof ImageError) return fail(err.message, 502)
+    if (err instanceof ImageError) {
+      logProviderFailure('[provider-failure]', err, { route: 'images/stylize' })
+      return fail(err.message, 502)
+    }
     console.error('image stylize failed', err)
     return fail('The image tool hit an error. Try again.', 500)
   }

@@ -6,6 +6,7 @@ import { buildGeneratePrompt, IMAGE_KINDS } from '@/ai/images/styles'
 import { getDoc } from '@/data/publicationRepo'
 import { fail, ok } from '@/lib/apiResponse'
 import { clientIp } from '@/lib/clientIp'
+import { logProviderFailure } from '@/lib/providerLog'
 import { imageLimiter } from '../limiter'
 
 export const runtime = 'nodejs'
@@ -33,7 +34,10 @@ export async function POST(req: Request) {
     const image = await provider.generate({ prompt: buildGeneratePrompt(kind, prompt, doc.theme.preset) })
     return ok(await saveImageAsPhoto(publicationId, image, { source: 'generated', prompt }), { status: 201 })
   } catch (err) {
-    if (err instanceof ImageError) return fail(err.message, 502)
+    if (err instanceof ImageError) {
+      logProviderFailure('[provider-failure]', err, { route: 'images/generate' })
+      return fail(err.message, 502)
+    }
     console.error('image generate failed', err)
     return fail('The image tool hit an error. Try again.', 500)
   }

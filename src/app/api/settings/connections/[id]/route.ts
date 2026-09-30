@@ -1,5 +1,5 @@
 import { encryptKey, hasEncryptionKey, last4 } from '@/settings/crypto'
-import { updateConnectionBody } from '@/settings/schemas'
+import { describeInvalid, updateConnectionBody } from '@/settings/schemas'
 import { deleteConnection, updateConnection, type UpdateConnectionInput } from '@/settings/settingsRepo'
 import { fail, ok } from '@/lib/apiResponse'
 
@@ -8,7 +8,7 @@ const KEY_MISSING = 'Key storage is not configured. Set SETTINGS_ENCRYPTION_KEY 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const parsed = updateConnectionBody.safeParse(await req.json().catch(() => null))
-  if (!parsed.success) return fail(`Invalid request: ${parsed.error.issues[0]?.path.join('.') || 'input'}`, 400)
+  if (!parsed.success) return fail(describeInvalid(parsed.error), 400)
 
   const patch: UpdateConnectionInput = {}
   if (parsed.data.label !== undefined) patch.label = parsed.data.label

@@ -2,6 +2,7 @@ import type {
   AdRequest, AdResult, CluesRequest, CluesResult, DraftRequest, DraftResult, ExtraRequest, ExtraResult,
   InterviewRequest, InterviewResult, MastheadsRequest, MastheadsResult, RewriteRequest,
 } from './schemas'
+import { safeCode } from '@/lib/providerLog'
 import type { FillRequest, FillResult, GenerateRequest, GenerateResult, PlanRequest, PlanResult } from '@/layout/schemas'
 
 export interface WritingProvider {
@@ -22,10 +23,14 @@ export type FailureStatus = number | 'network'
 
 /**
  * A user-facing failure (refusal, bad output). Routes return its message with 502. `status` is only
- * ever the numeric HTTP status or 'network', never provider text, so it is safe to log.
+ * ever the numeric HTTP status or 'network', and `code` a pattern-checked machine code (or null), never
+ * provider text, so both are safe to log.
  */
 export class WritingError extends Error {
-  constructor(message: string, readonly status?: FailureStatus) {
+  readonly code: string | null
+
+  constructor(message: string, readonly status?: FailureStatus, code?: unknown) {
     super(message)
+    this.code = safeCode(code)
   }
 }

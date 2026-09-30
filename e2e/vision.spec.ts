@@ -5,7 +5,7 @@ import { newPaper } from './helpers'
 
 // Runs against the fake providers (AI_PROVIDER="fake"): the fake vision model ignores the screenshot but the
 // route still renders it with headless Chromium, and the fake writing model answers "New layouts" offline.
-// Polish needs INTERNAL_URL in .env to point at this dev server (http://127.0.0.1:<E2E_PORT>).
+// Polish needs INTERNAL_URL to point at this dev server; playwright.config.ts sets it for the e2e server.
 
 // Sign in with a session cookie instead of the login form (see layout.spec.ts for why).
 async function signIn(page: Page): Promise<void> {

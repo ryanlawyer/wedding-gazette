@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isOutOfCredit } from '@/lib/providerLog'
 import { WritingError } from '../provider'
 
 export const WRITING_KEY_REJECTED = 'The AI key was rejected. Check the key in Settings.'
@@ -6,11 +7,11 @@ export const WRITING_BUSY = 'The writing assistant is busy. Try again in a minut
 export const WRITING_QUOTA = 'The AI account is out of credit or quota. Add credit with the provider.'
 export const WRITING_UNREACHABLE = 'Could not reach the writing assistant. Check the connection.'
 
-/** Any other provider error: name the HTTP status when there is one, never the provider's own text. */
-export function writingFailed(status?: number): WritingError {
-  if (status === 402) return new WritingError(WRITING_QUOTA, status)
+/** Any other provider error: name the HTTP status when there is one, never the provider's own text. `codes` are the reply's safe machine codes. */
+export function writingFailed(status?: number, codes: readonly string[] = []): WritingError {
+  if (isOutOfCredit(status, codes)) return new WritingError(WRITING_QUOTA, status, codes[0])
   const message = status ? `The writing assistant returned an error (HTTP ${status}). Try again.` : 'The writing assistant returned an error. Try again.'
-  return new WritingError(message, status)
+  return new WritingError(message, status, codes[0])
 }
 
 /**

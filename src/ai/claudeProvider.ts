@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import { z } from 'zod'
+import { safeCodes } from '@/lib/providerLog'
 import { WritingError, type WritingProvider } from './provider'
 import { WRITING_BUSY, WRITING_KEY_REJECTED, WRITING_UNREACHABLE, writingFailed } from './providers/support'
 import { adPrompt, cluesPrompt, draftPrompt, extraPrompt, interviewPrompt, mastheadsPrompt, rewritePrompt, SYSTEM_PROMPT } from './prompts'
@@ -31,10 +32,10 @@ export class ClaudeProvider implements WritingProvider {
         output_config: { format: betaZodOutputFormat(schema) },
       })
     } catch (err) {
-      if (err instanceof Anthropic.RateLimitError) throw new WritingError(WRITING_BUSY, err.status)
-      if (err instanceof Anthropic.AuthenticationError) throw new WritingError(WRITING_KEY_REJECTED, err.status)
+      if (err instanceof Anthropic.RateLimitError) throw new WritingError(WRITING_BUSY, err.status, err.type)
+      if (err instanceof Anthropic.AuthenticationError) throw new WritingError(WRITING_KEY_REJECTED, err.status, err.type)
       if (err instanceof Anthropic.APIConnectionError) throw new WritingError(WRITING_UNREACHABLE, 'network')
-      if (err instanceof Anthropic.APIError) throw writingFailed(err.status)
+      if (err instanceof Anthropic.APIError) throw writingFailed(err.status, safeCodes(err.type))
       throw err
     }
     if (response.stop_reason === 'refusal') throw new WritingError('The assistant declined to write this. Try rewording your notes.')

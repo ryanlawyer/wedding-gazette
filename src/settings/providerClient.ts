@@ -17,8 +17,11 @@ export interface TestTarget {
   apiKey: string
 }
 
-/** `status` is the provider's numeric HTTP status, 'network' when no response came back, or 'none' when the failure had no HTTP cause. */
-export type TestResult = { ok: true } | { ok: false; error: string; status: number | 'network' | 'none' }
+/**
+ * `status` is the provider's numeric HTTP status, 'network' when no response came back, or 'none' when the
+ * failure had no HTTP cause. `code` is the provider's machine error code (pattern-checked), or null.
+ */
+export type TestResult = { ok: true } | { ok: false; error: string; status: number | 'network' | 'none'; code: string | null }
 
 function messageOf(err: unknown): string {
   if (err instanceof WritingError || err instanceof ImageError || err instanceof ProviderError) return err.message
@@ -27,6 +30,10 @@ function messageOf(err: unknown): string {
 
 function statusOf(err: unknown): number | 'network' | 'none' {
   return err instanceof WritingError || err instanceof ImageError ? err.status ?? 'none' : 'none'
+}
+
+function codeOf(err: unknown): string | null {
+  return err instanceof WritingError || err instanceof ImageError ? err.code : null
 }
 
 /**
@@ -51,6 +58,6 @@ export async function testConnection(target: TestTarget): Promise<TestResult> {
     await buildWritingProvider(target.provider, target.apiKey, target.model).verify()
     return { ok: true }
   } catch (err) {
-    return { ok: false, error: messageOf(err), status: statusOf(err) }
+    return { ok: false, error: messageOf(err), status: statusOf(err), code: codeOf(err) }
   }
 }
