@@ -1,5 +1,6 @@
 import { ApiError, GoogleGenAI } from '@google/genai'
 import { z } from 'zod'
+import { geminiCodes } from '@/lib/providerLog'
 import { fillPrompt, layoutsPrompt, planPrompt } from '@/layout/prompts'
 import { fillResult, generateResult, planResult } from '@/layout/schemas'
 import { adPrompt, cluesPrompt, draftPrompt, extraPrompt, interviewPrompt, mastheadsPrompt, rewritePrompt, SYSTEM_PROMPT } from '../prompts'
@@ -63,9 +64,10 @@ function geminiError(err: unknown): WritingError {
     // The Gemini API returns an invalid key as HTTP 400 (API_KEY_INVALID), not 401/403. Match on the
     // generic "API key" phrasing — never the raw body — so Settings still says "check the key".
     const badKey = err.status === 401 || err.status === 403 || (err.status === 400 && /api[\s_-]?key/i.test(err.message))
-    if (badKey) return new WritingError(WRITING_KEY_REJECTED, err.status)
-    if (err.status === 429) return new WritingError(WRITING_BUSY, err.status)
-    return writingFailed(err.status)
+    const codes = geminiCodes(err.message)
+    if (badKey) return new WritingError(WRITING_KEY_REJECTED, err.status, codes[0])
+    if (err.status === 429) return new WritingError(WRITING_BUSY, err.status, codes[0])
+    return writingFailed(err.status, codes)
   }
   return new WritingError(WRITING_UNREACHABLE, 'network')
 }

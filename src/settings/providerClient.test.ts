@@ -62,7 +62,7 @@ describe('testConnection', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"sk-secret-leaked"}', { status: 404 })))
     const res = await testConnection({ provider: 'gemini', capability: 'image', model: 'gemini-3-pro-image', apiKey: 'sk-secret-leaked' })
     vi.unstubAllGlobals()
-    expect(res).toEqual({ ok: false, error: 'The image AI returned an error (HTTP 404).', status: 404 })
+    expect(res).toEqual({ ok: false, error: 'The image AI returned an error (HTTP 404).', status: 404, code: null })
   })
 
   it('reports the status a failure carried, "network" for a lost connection, and "none" for an untyped error', async () => {
@@ -72,6 +72,6 @@ describe('testConnection', () => {
     verify.mockRejectedValueOnce(new ImageError('Could not reach the image AI. Check the connection.', 'network'))
     expect(await testConnection({ provider: 'gemini', capability: 'text', model: 'm', apiKey: 'k' })).toMatchObject({ ok: false, status: 'network' })
     verify.mockRejectedValueOnce(new Error('sk-secret-leaked'))
-    expect(await testConnection({ provider: 'gemini', capability: 'text', model: 'm', apiKey: 'k' })).toEqual({ ok: false, error: 'Could not reach the provider.', status: 'none' })
+    expect(await testConnection({ provider: 'gemini', capability: 'text', model: 'm', apiKey: 'k' })).toEqual({ ok: false, error: 'Could not reach the provider.', status: 'none', code: null })
   })
 })

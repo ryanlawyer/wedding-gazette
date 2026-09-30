@@ -2,6 +2,7 @@ import OpenAI, { APIConnectionError, APIError, AuthenticationError, RateLimitErr
 import { z } from 'zod'
 import { fillPrompt, layoutsPrompt, planPrompt } from '@/layout/prompts'
 import { fillResult, generateResult, planResult } from '@/layout/schemas'
+import { isOutOfCredit, safeCodes } from '@/lib/providerLog'
 import { PROVIDER_BASE_URL } from '@/settings/providers'
 import { adPrompt, cluesPrompt, draftPrompt, extraPrompt, interviewPrompt, mastheadsPrompt, rewritePrompt, SYSTEM_PROMPT } from '../prompts'
 import { WritingError, type WritingProvider } from '../provider'
@@ -61,11 +62,12 @@ export class OpenAiProvider implements WritingProvider {
 function openAiError(err: unknown): WritingError {
   if (err instanceof APIConnectionError) return new WritingError(WRITING_UNREACHABLE, 'network')
   if (err instanceof APIError) {
-    // OpenAI answers 429 for both "slow down" and "no credit left"; only its typed `code` tells them apart.
-    if (err.status === 402 || err.code === 'insufficient_quota') return new WritingError(WRITING_QUOTA, err.status)
-    if (err instanceof AuthenticationError) return new WritingError(WRITING_KEY_REJECTED, err.status)
-    if (err instanceof RateLimitError) return new WritingError(WRITING_BUSY, err.status)
-    return writingFailed(err.status)
+    // OpenAI answers 429 for both "slow down" and "no credit left"; only its `code` or `type` tells them apart.
+    const codes = safeCodes(err.code, err.type)
+    if (isOutOfCredit(err.status, codes)) return new WritingError(WRITING_QUOTA, err.status, codes[0])
+    if (err instanceof AuthenticationError) return new WritingError(WRITING_KEY_REJECTED, err.status, codes[0])
+    if (err instanceof RateLimitError) return new WritingError(WRITING_BUSY, err.status, codes[0])
+    return writingFailed(err.status, codes)
   }
   return new WritingError(WRITING_UNREACHABLE, 'network')
 }

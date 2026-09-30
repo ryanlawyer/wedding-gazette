@@ -1,3 +1,4 @@
+import { codesFromBody } from '@/lib/providerLog'
 import { PROVIDER_BASE_URL } from '@/settings/providers'
 import { httpImageError, ImageError, NO_IMAGE, type GenerateRequest, type ImageProvider, type ImageResult, type StylizeRequest } from './provider'
 
@@ -33,7 +34,7 @@ export class GeminiImageProvider implements ImageProvider {
     } catch {
       throw new ImageError('Could not reach the image AI. Check the connection.', 'network')
     }
-    if (!res.ok) throw httpImageError(res.status)
+    if (!res.ok) throw httpImageError(res.status, codesFromBody(await res.json().catch(() => null), ['status']))
     return firstImage(await res.json().catch(() => null))
   }
 

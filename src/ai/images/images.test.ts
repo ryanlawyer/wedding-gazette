@@ -61,6 +61,13 @@ describe('GeminiImageProvider', () => {
     expect(err.message).not.toContain('secret-key')
     expect(err.status).toBe(402)
   })
+  it('records the Gemini status as the code, and drops a body that is not a code', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: { code: 429, message: 'secret-key', status: 'RESOURCE_EXHAUSTED' } }, 429)))
+    const err = await new GeminiImageProvider('secret-key', 'm').generate({ prompt: 'x' }).catch((e) => e)
+    expect(err.code).toBe('RESOURCE_EXHAUSTED')
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('secret-key is not json', { status: 500 })))
+    expect((await new GeminiImageProvider('secret-key', 'm').generate({ prompt: 'x' }).catch((e) => e)).code).toBeNull()
+  })
   it('treats a reply with no image as a refusal', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ candidates: [{ content: { parts: [{ text: 'no' }] } }] })))
     await expect(new GeminiImageProvider('k', 'm').generate({ prompt: 'x' })).rejects.toBeInstanceOf(ImageError)
@@ -83,5 +90,29 @@ describe('OpenAiImageProvider', () => {
   it('turns a provider error into a plain message', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: 'boom' }, 500)))
     await expect(new OpenAiImageProvider('sk-test', 'm').generate({ prompt: 'x' })).rejects.toBeInstanceOf(ImageError)
+  })
+  it('names out-of-credit for a 429 whose code or type says so, and records the code, without retrying', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ error: { message: 'sk-test', type: 'insufficient_quota', code: null } }, 429))
+    vi.stubGlobal('fetch', fetchMock)
+    const err = await new OpenAiImageProvider('sk-test', 'm').generate({ prompt: 'x' }).catch((e) => e)
+    expect(err.message).toMatch(/credit|quota/i)
+    expect(err.message).not.toContain('sk-test')
+    expect(err.code).toBe('insufficient_quota')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+  it('retries a plain 429 once, then says busy with the code recorded', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: { message: 'sk-test', code: 'rate_limit_exceeded' } }), { status: 429, headers: { 'retry-after-ms': '1' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    const err = await new OpenAiImageProvider('sk-test', 'm').generate({ prompt: 'x' }).catch((e) => e)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(err.message).toMatch(/busy/i)
+    expect(err.code).toBe('rate_limit_exceeded')
+  })
+  it('succeeds when the retry does', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response('{"error":{"code":"rate_limit_exceeded"}}', { status: 429, headers: { 'retry-after-ms': '1' } }))
+      .mockResolvedValueOnce(jsonResponse({ data: [{ b64_json: b64('AFTERRETRY') }] }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect((await new OpenAiImageProvider('sk-test', 'm').generate({ prompt: 'x' })).data.toString()).toBe('AFTERRETRY')
   })
 })

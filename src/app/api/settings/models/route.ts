@@ -2,7 +2,7 @@ import { decryptKey } from '@/settings/crypto'
 import { listModels } from '@/settings/models'
 import { ProviderError, providerOffers, type Capability, type Provider } from '@/settings/providers'
 import { providerLimiter } from '@/settings/providerClient'
-import { modelsBody } from '@/settings/schemas'
+import { describeInvalid, modelsBody } from '@/settings/schemas'
 import { getConnectionRow } from '@/settings/settingsRepo'
 import { fail, ok } from '@/lib/apiResponse'
 import { clientIp } from '@/lib/clientIp'
@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   if (!providerLimiter.hit(clientIp(req)).allowed) return fail('Too many requests. Wait a minute and try again.', 429)
 
   const parsed = modelsBody.safeParse(await req.json().catch(() => null))
-  if (!parsed.success) return fail(`Invalid request: ${parsed.error.issues[0]?.path.join('.') || 'input'}`, 400)
+  if (!parsed.success) return fail(describeInvalid(parsed.error), 400)
 
   const { connectionId, key } = parsed.data
   // A saved connection's key never travels to a different provider: derive the provider and capability

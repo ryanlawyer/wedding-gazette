@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
+import { safeCodes } from '@/lib/providerLog'
 import { PROVIDER_BASE_URL } from '@/settings/providers'
 import { critiquePrompt, VISION_SYSTEM_PROMPT } from './prompt'
 import { critiqueResult, type CritiqueResult, type PageContext } from './schemas'
@@ -37,10 +38,10 @@ export class ClaudeVisionProvider implements VisionProvider {
 
 /** Map an SDK error to a friendly message, never echoing the provider's body (which may hold the key). */
 function claudeError(err: unknown): VisionError {
-  if (err instanceof Anthropic.AuthenticationError) return new VisionError(VISION_KEY_REJECTED, err.status)
-  if (err instanceof Anthropic.RateLimitError) return new VisionError(VISION_BUSY, err.status)
+  if (err instanceof Anthropic.AuthenticationError) return new VisionError(VISION_KEY_REJECTED, err.status, err.type)
+  if (err instanceof Anthropic.RateLimitError) return new VisionError(VISION_BUSY, err.status, err.type)
   if (err instanceof Anthropic.APIConnectionError) return new VisionError(VISION_UNREACHABLE, 'network')
-  return visionFailed(err instanceof Anthropic.APIError ? err.status : undefined)
+  return err instanceof Anthropic.APIError ? visionFailed(err.status, safeCodes(err.type)) : visionFailed()
 }
 
 export const claudeVision = (apiKey: string, model: string): ClaudeVisionProvider =>

@@ -1,4 +1,5 @@
 import { ApiError, GoogleGenAI } from '@google/genai'
+import { geminiCodes } from '@/lib/providerLog'
 import { PROVIDER_BASE_URL } from '@/settings/providers'
 import { critiquePrompt, VISION_SYSTEM_PROMPT } from './prompt'
 import { critiqueJsonSchema, parseCritique } from './reply'
@@ -36,9 +37,10 @@ function geminiError(err: unknown): VisionError {
   if (err instanceof ApiError) {
     // Gemini reports an invalid key as HTTP 400 (API_KEY_INVALID), so match the generic phrase, not the body.
     const badKey = err.status === 401 || err.status === 403 || (err.status === 400 && /api[\s_-]?key/i.test(err.message))
-    if (badKey) return new VisionError(VISION_KEY_REJECTED, err.status)
-    if (err.status === 429) return new VisionError(VISION_BUSY, err.status)
-    return visionFailed(err.status)
+    const codes = geminiCodes(err.message)
+    if (badKey) return new VisionError(VISION_KEY_REJECTED, err.status, codes[0])
+    if (err.status === 429) return new VisionError(VISION_BUSY, err.status, codes[0])
+    return visionFailed(err.status, codes)
   }
   return new VisionError(VISION_UNREACHABLE, 'network')
 }

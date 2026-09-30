@@ -1,4 +1,5 @@
 import OpenAI, { APIConnectionError, APIError, AuthenticationError, RateLimitError } from 'openai'
+import { isOutOfCredit, safeCodes } from '@/lib/providerLog'
 import { PROVIDER_BASE_URL } from '@/settings/providers'
 import { critiquePrompt, VISION_SYSTEM_PROMPT } from './prompt'
 import { critiqueJsonSchema, parseCritique } from './reply'
@@ -41,11 +42,12 @@ export class OpenAiVisionProvider implements VisionProvider {
 function openAiError(err: unknown): VisionError {
   if (err instanceof APIConnectionError) return new VisionError(VISION_UNREACHABLE, 'network')
   if (err instanceof APIError) {
-    // OpenAI answers 429 for both "slow down" and "no credit left"; only its typed `code` tells them apart.
-    if (err.status === 402 || err.code === 'insufficient_quota') return new VisionError(VISION_QUOTA, err.status)
-    if (err instanceof AuthenticationError) return new VisionError(VISION_KEY_REJECTED, err.status)
-    if (err instanceof RateLimitError) return new VisionError(VISION_BUSY, err.status)
-    return visionFailed(err.status)
+    // OpenAI answers 429 for both "slow down" and "no credit left"; only its `code` or `type` tells them apart.
+    const codes = safeCodes(err.code, err.type)
+    if (isOutOfCredit(err.status, codes)) return new VisionError(VISION_QUOTA, err.status, codes[0])
+    if (err instanceof AuthenticationError) return new VisionError(VISION_KEY_REJECTED, err.status, codes[0])
+    if (err instanceof RateLimitError) return new VisionError(VISION_BUSY, err.status, codes[0])
+    return visionFailed(err.status, codes)
   }
   return new VisionError(VISION_UNREACHABLE, 'network')
 }

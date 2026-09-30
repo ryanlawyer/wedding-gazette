@@ -6,6 +6,7 @@ import { getDoc } from '@/data/publicationRepo'
 import { renderPageImage } from '@/export/pdf'
 import { fail, ok } from '@/lib/apiResponse'
 import { clientIp } from '@/lib/clientIp'
+import { logProviderFailure } from '@/lib/providerLog'
 import { polishRequest } from '@/layout/vision/schemas'
 import { getVisionProvider } from '@/layout/vision/resolve'
 
@@ -34,7 +35,10 @@ export async function POST(req: Request) {
     const image = await renderPageImage(publicationId, pageNumber, await createSessionToken(env().SESSION_SECRET))
     return ok(await vision.critiquePage(image, context))
   } catch (err) {
-    if (err instanceof WritingError) return fail(err.message, 502)
+    if (err instanceof WritingError) {
+      logProviderFailure('[provider-failure]', err, { route: 'layout/polish' })
+      return fail(err.message, 502)
+    }
     console.error('Layout polish failed', err)
     return fail('Could not look at the page. Try again.', 500)
   }
