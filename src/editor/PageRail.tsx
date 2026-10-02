@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { addPage, movePage, removePage } from '@/domain/doc'
+import { addPage, movePage, removePage, renamePage } from '@/domain/doc'
+import { PAGE_NAME_MAX } from '@/domain/types'
 import { getTemplate, TEMPLATES } from '@/domain/templates'
 import { AutoFillButton } from './layout/AutoFillButton'
 import { LayoutsButton } from './layout/LayoutsButton'
@@ -42,7 +43,7 @@ export function PageRail() {
               className="flex cursor-pointer flex-col gap-1.5 text-left text-ink">
               <PageThumb blocks={p.blocks} widthIn={doc.pageWidthIn} heightIn={doc.pageHeightIn}
                 className={`w-full ${active ? 'border-2! border-editor-red outline-2 -outline-offset-4 outline-panel' : ''}`} />
-              <span className={`text-xs ${active ? 'font-bold' : ''}`}>Page {p.index + 1}</span>
+              <span className={`truncate text-xs ${active ? 'font-bold' : ''}`}>{p.name ? `${p.index + 1} · ${p.name}` : `Page ${p.index + 1}`}</span>
             </button>
           )
         })}
@@ -57,6 +58,12 @@ export function PageRail() {
           <button type="button" aria-label="Delete page" className="btn flex-1 text-bad!"
             disabled={doc.pages.length <= 1} onClick={() => setConfirming(true)}>✕</button>
         </div>
+      )}
+      {current && (
+        <input key={`${current.id}:${current.name ?? ''}`} type="text" aria-label="Page name" className="input"
+          placeholder="Name this page" maxLength={PAGE_NAME_MAX} defaultValue={current.name ?? ''}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+          onBlur={(e) => apply((d) => renamePage(d, current.id, e.currentTarget.value))} />
       )}
       {current && confirming && (
         <div role="group" aria-label="Confirm delete" className="flex flex-col gap-2 rounded-md border border-bad bg-bad-bg p-2.5 text-xs text-ink">

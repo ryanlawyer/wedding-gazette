@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addBlock, newBlock, removePage, updateBlock } from '@/domain/doc'
+import { addBlock, newBlock, removePage, renamePage, updateBlock } from '@/domain/doc'
 import { prisma } from './prisma'
 import { createPublication, getDoc, listPublications, saveDoc } from './publicationRepo'
 
@@ -24,6 +24,16 @@ describe('publicationRepo (needs DATABASE_URL + running db)', () => {
     expect(list.some((p) => p.id === doc.id)).toBe(true)
 
     await prisma.publication.delete({ where: { id: doc.id } })
+  })
+  it('saves and loads a page name, and clears it again', async () => {
+    const created = await createPublication({ title: 'Named Pages Paper' })
+    expect(created.pages[0].name).toBeUndefined()
+    const named = renamePage(created, created.pages[0].id, 'Front')
+    await saveDoc(named)
+    expect((await getDoc(created.id))?.pages.map((p) => p.name)).toEqual(['Front', undefined, undefined, undefined])
+    await saveDoc(renamePage(named, created.pages[0].id, ''))
+    expect((await getDoc(created.id))?.pages[0].name).toBeUndefined()
+    await prisma.publication.delete({ where: { id: created.id } })
   })
   it('returns null for an unknown id', async () => {
     expect(await getDoc('does-not-exist')).toBeNull()

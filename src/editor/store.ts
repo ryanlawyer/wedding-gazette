@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { PublicationDoc } from '@/domain/types'
+import type { Page, PublicationDoc } from '@/domain/types'
 import { ZOOM_MAX, ZOOM_MIN } from '@/domain/units'
 
 export const HISTORY_LIMIT = 100
@@ -42,20 +42,41 @@ const resolvePage = (prev: PublicationDoc | null, next: PublicationDoc, currentI
   return next.pages[idx]?.id ?? null
 }
 
-/** First page whose blocks differ between two docs (edits are immutable, so identity is enough). */
-const changedPageId = (prev: PublicationDoc, next: PublicationDoc): string | null => {
-  const before = new Map(prev.pages.map((p) => [p.id, p.blocks]))
-  return next.pages.find((p) => before.has(p.id) && before.get(p.id) !== p.blocks)?.id ?? null
+const idsOf = (doc: PublicationDoc): string[] => doc.pages.map((p) => p.id)
+
+/** The page a reorder moved: removing it from both orders leaves them equal. The current page wins a tie (an adjacent swap). */
+const reorderedPageId = (prev: PublicationDoc, next: PublicationDoc, currentId: string | null): string | null => {
+  const before = idsOf(prev)
+  const after = idsOf(next)
+  if (before.length !== after.length || before.every((id, i) => id === after[i])) return null
+  const without = (ids: string[], id: string) => JSON.stringify(ids.filter((x) => x !== id))
+  const moved = after.filter((id) => without(before, id) === without(after, id))
+  return currentId && moved.includes(currentId) ? currentId : (moved[0] ?? null)
+}
+
+/**
+ * The page an undo/redo should show: an added or restored page, else a reordered page, else a page whose
+ * blocks or name changed (edits are immutable, so identity is enough). The current page stays if it changed itself.
+ */
+const pageToShow = (prev: PublicationDoc, next: PublicationDoc, currentId: string | null): string | null => {
+  const before = new Map(prev.pages.map((p) => [p.id, p]))
+  const added = next.pages.find((p) => !before.has(p.id))
+  if (added) return added.id
+  const moved = reorderedPageId(prev, next, currentId)
+  if (moved) return moved
+  const changed = (p: Page) => {
+    const old = before.get(p.id)
+    return old !== undefined && (old.blocks !== p.blocks || old.name !== p.name)
+  }
+  const current = next.pages.find((p) => p.id === currentId)
+  return current && changed(current) ? current.id : (next.pages.find(changed)?.id ?? null)
 }
 
 /** Selection and current page follow a doc swap (apply/undo/redo). Undo/redo also jump to the page they changed. */
 const follow = (prev: PublicationDoc, next: PublicationDoc, s: EditorState, showChange = false) => {
   const resolved = resolvePage(prev, next, s.currentPageId)
-  const changed = showChange ? changedPageId(prev, next) : null
-  const current = next.pages.find((p) => p.id === resolved)
-  const stays = !changed || !current || prev.pages.find((p) => p.id === resolved)?.blocks !== current.blocks
   return {
-    currentPageId: stays ? resolved : changed,
+    currentPageId: (showChange ? pageToShow(prev, next, resolved) : null) ?? resolved,
     selectedBlockId: blockExists(next, s.selectedBlockId) ? s.selectedBlockId : null,
   }
 }

@@ -16,6 +16,7 @@ export function toDoc(row: PublicationRow): PublicationDoc {
     .map((p) => ({
       id: p.id,
       index: p.index,
+      name: p.name ?? undefined,
       background: p.background,
       blocks: [...p.blocks].sort((a, b) => a.z - b.z).map(toBlock),
     }))

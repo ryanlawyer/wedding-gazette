@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { sequentialIds } from './ids'
 import {
   addBlock, addPage, createDoc, duplicateBlock, findBlock, movePage, newBlock,
-  removeBlock, removePage, reorderBlockZ, updateBlock,
+  removeBlock, removePage, renamePage, reorderBlockZ, updateBlock,
 } from './doc'
+import { PAGE_NAME_MAX } from './types'
 import { MIN_BLOCK_IN } from './units'
 
 const make = () => createDoc({ slug: 'test-paper', title: 'Test Paper' }, sequentialIds())
@@ -45,6 +46,17 @@ describe('pages', () => {
     const next = movePage(doc, first, 2)
     expect(next.pages.map((p) => p.id)[2]).toBe(first)
     expect(next.pages.map((p) => p.index)).toEqual([0, 1, 2, 3])
+  })
+  it('renamePage trims, caps the length, and clears on blank', () => {
+    const doc = make()
+    const id = doc.pages[1].id
+    const named = renamePage(doc, id, '  Our story  ')
+    expect(named.pages[1].name).toBe('Our story')
+    expect(named.pages[0]).toBe(doc.pages[0])
+    expect(renamePage(named, id, 'Our story')).toBe(named)
+    expect(renamePage(doc, id, 'x'.repeat(100)).pages[1].name).toHaveLength(PAGE_NAME_MAX)
+    const cleared = renamePage(named, id, '   ')
+    expect('name' in cleared.pages[1]).toBe(false)
   })
 })
 

@@ -16,6 +16,14 @@ const photo = (id: string, extra: Partial<Photo> = {}): Photo => ({
 const ad = (id: string, imagePhotoId: string | null): Ad => ({ id, publicationId: 'p', adKind: 'display', headline: id, body: '', imagePhotoId, style: {} })
 
 describe('publicView', () => {
+  it('strips page names from the public doc', () => {
+    const base = createDoc({ slug: 's', title: 'T' }, sequentialIds())
+    const doc: PublicationDoc = { ...base, pages: base.pages.map((p, i) => (i === 0 ? { ...p, name: 'Our private joke' } : p)) }
+    const view = publicView(doc, emptyContentMap())
+    expect(view.doc.pages).toHaveLength(4)
+    expect(view.doc.pages.some((p) => 'name' in p)).toBe(false)
+    expect(JSON.stringify(view)).not.toContain('Our private joke')
+  })
   it('keeps only placed content, strips transcripts and storage keys, and trims the brief', () => {
     let doc: PublicationDoc = { ...createDoc({ slug: 's', title: 'T' }, sequentialIds()), brief: { weddingDate: 'June 6', town: 'Asheville', insideJokes: 'private' } }
     doc = addBlock(doc, 'id-1', newBlock('story', { content: { type: 'ref', contentType: 'article', contentId: 'placed' } }))

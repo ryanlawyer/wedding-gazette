@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { DEFAULT_PRESET, THEME_PRESETS } from './themes'
-import { BLOCK_KINDS, CONTENT_TYPES, ERA_PRESETS } from './types'
+import { BLOCK_KINDS, CONTENT_TYPES, ERA_PRESETS, PAGE_NAME_MAX } from './types'
 import { MIN_BLOCK_IN } from './units'
 
 // zod v4 numbers reject Infinity/NaN by default, so no .finite() is needed.
@@ -29,6 +29,7 @@ export const blockSchema = z.object({
 export const pageSchema = z.object({
   id: z.string().min(1),
   index: z.number().int().min(0),
+  name: z.string().trim().min(1).max(PAGE_NAME_MAX).optional(),
   background: z.enum(['paper', 'none']),
   blocks: z.array(blockSchema),
 })

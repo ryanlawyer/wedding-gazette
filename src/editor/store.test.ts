@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { addBlock, createDoc, newBlock, removeBlock, removePage } from '@/domain/doc'
+import { addBlock, addPage, createDoc, movePage, newBlock, removeBlock, removePage, renamePage } from '@/domain/doc'
 import { sequentialIds } from '@/domain/ids'
 import { HISTORY_LIMIT, useEditorStore } from './store'
 
@@ -72,6 +72,40 @@ describe('editor store', () => {
     expect(useEditorStore.getState().currentPageId).toBe('id-3')
     s.undo()
     expect(useEditorStore.getState().currentPageId).toBe('id-3')
+  })
+  it('undo of a page delete shows the restored page, and redo of an add shows the added page', () => {
+    const s = useEditorStore.getState()
+    s.apply((d) => removePage(d, 'id-3'))
+    s.setCurrentPage('id-1')
+    s.undo()
+    expect(useEditorStore.getState().currentPageId).toBe('id-3')
+    s.setCurrentPage('id-1')
+    s.redo()
+    expect(useEditorStore.getState().doc!.pages).toHaveLength(3)
+    s.undo()
+    s.apply((d) => addPage(d, sequentialIds('new')))
+    s.undo()
+    s.setCurrentPage('id-2')
+    s.redo()
+    expect(useEditorStore.getState().currentPageId).toBe('new-1')
+  })
+  it('undo and redo of a reorder show the moved page', () => {
+    const s = useEditorStore.getState()
+    s.apply((d) => movePage(d, 'id-1', 2))
+    s.setCurrentPage('id-4')
+    s.undo()
+    expect(useEditorStore.getState().currentPageId).toBe('id-1')
+    s.setCurrentPage('id-4')
+    s.redo()
+    expect(useEditorStore.getState().currentPageId).toBe('id-1')
+  })
+  it('undo of a rename shows the renamed page', () => {
+    const s = useEditorStore.getState()
+    s.apply((d) => renamePage(d, 'id-2', 'Our story'))
+    s.setCurrentPage('id-4')
+    s.undo()
+    expect(useEditorStore.getState().currentPageId).toBe('id-2')
+    expect(useEditorStore.getState().doc!.pages[1].name).toBeUndefined()
   })
   it('clamps zoom to the allowed range', () => {
     const s = useEditorStore.getState()
