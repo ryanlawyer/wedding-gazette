@@ -2,11 +2,13 @@
 
 import Link from 'next/link'
 import { AddToPage } from './AddToPage'
+import { fitPageZoom } from './Canvas'
 import { useContentStore } from './contentStore'
 import { ExportShare } from './ExportShare'
 import { useEditorStore, type SaveState } from './store'
 
 const ZOOMS = [0.25, 0.5, 0.75, 1, 1.5, 2]
+const FIT = 'fit'
 
 const saveLabel = (saveState: SaveState, dirty: boolean): string => {
   if (saveState === 'saving') return 'Saving…'
@@ -22,6 +24,7 @@ export function Toolbar() {
   const title = useEditorStore((s) => s.doc?.title ?? '')
   const zoom = useEditorStore((s) => s.zoom)
   const setZoom = useEditorStore((s) => s.setZoom)
+  const doc = useEditorStore((s) => s.doc)
   const undo = useEditorStore((s) => s.undo)
   const redo = useEditorStore((s) => s.redo)
   const canUndo = useEditorStore((s) => s.past.length > 0)
@@ -30,6 +33,12 @@ export function Toolbar() {
   const dirty = useEditorStore((s) => s.dirty)
   const textStatus = useContentStore((s) => s.status)
   const saved = textStatus !== 'error' && saveLabel(saveState, dirty) === 'Saved'
+
+  // Fit page is a one-shot: it picks a zoom now, and the select then shows that zoom as an extra option.
+  const changeZoom = (value: string) => {
+    const next = value === FIT ? (doc ? fitPageZoom(doc) : null) : Number(value)
+    if (next !== null) setZoom(next)
+  }
 
   return (
     <>
@@ -53,7 +62,9 @@ export function Toolbar() {
           </button>
         </div>
         <label className="flex items-center gap-2 text-[13px] text-muted">Zoom
-          <select aria-label="Zoom" value={String(zoom)} className="input h-8 min-h-8! w-auto! px-2! text-[13px]!" onChange={(e) => { setZoom(Number(e.target.value)); e.currentTarget.blur() }}>
+          <select aria-label="Zoom" value={String(zoom)} className="input h-8 min-h-8! w-auto! px-2! text-[13px]!" onChange={(e) => { changeZoom(e.target.value); e.currentTarget.blur() }}>
+            <option value={FIT}>Fit page</option>
+            {!ZOOMS.includes(zoom) && <option value={String(zoom)}>{Math.round(zoom * 100)}%</option>}
             {ZOOMS.map((z) => <option key={z} value={String(z)}>{Math.round(z * 100)}%</option>)}
           </select>
         </label>

@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createDoc } from '@/domain/doc'
 import { sequentialIds } from '@/domain/ids'
+import { CANVAS_ID } from './Canvas'
 import { useEditorStore } from './store'
 import { Toolbar } from './Toolbar'
 
@@ -43,6 +44,34 @@ describe('Toolbar', () => {
     expect(screen.getByTestId('save-state')).toHaveTextContent('Saved')
     addToPage('Ad')
     expect(screen.getByTestId('save-state')).toHaveTextContent('Unsaved changes')
+  })
+})
+
+describe('Toolbar fit page', () => {
+  let canvas: HTMLDivElement
+  beforeEach(() => {
+    canvas = document.createElement('div')
+    canvas.id = CANVAS_ID
+    Object.defineProperty(canvas, 'clientWidth', { value: 1200, configurable: true })
+    Object.defineProperty(canvas, 'clientHeight', { value: 1000, configurable: true })
+    document.body.append(canvas)
+  })
+  afterEach(() => canvas.remove())
+
+  it('zooms so the whole page, bleed included, fits the visible canvas, and the select shows it', () => {
+    render(<Toolbar />)
+    fireEvent.change(screen.getByLabelText('Zoom'), { target: { value: 'fit' } })
+    // 1000px tall minus 64px padding each side and the 28px page strip leaves 844px for 17in + 2 x 0.125in bleed at 96 dpi.
+    const zoom = useEditorStore.getState().zoom
+    expect(zoom).toBeCloseTo(844 / (17.25 * 96), 4)
+    expect(screen.getByLabelText('Zoom')).toHaveValue(String(zoom))
+    expect(screen.getByRole('option', { name: `${Math.round(zoom * 100)}%` })).toBeInTheDocument()
+  })
+  it('never fits beyond the zoom limits', () => {
+    Object.defineProperty(canvas, 'clientHeight', { value: 100, configurable: true })
+    render(<Toolbar />)
+    fireEvent.change(screen.getByLabelText('Zoom'), { target: { value: 'fit' } })
+    expect(useEditorStore.getState().zoom).toBe(0.25)
   })
 })
 

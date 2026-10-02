@@ -11,7 +11,8 @@ import { createConnection, listProviderModels, updateConnection } from './settin
 interface Props {
   editing?: ConnectionView
   hasEncryptionKey: boolean
-  onSaved: () => void
+  /** `andTest` is true when the editor pressed Save and test: the saved connection should be tested next. */
+  onSaved: (saved: ConnectionView, andTest: boolean) => void
   onCancel?: () => void
 }
 
@@ -49,13 +50,13 @@ export function ConnectionForm({ editing, hasEncryptionKey, onSaved, onCancel }:
     setBusy(null)
   }
 
-  const save = async () => {
+  const save = async (andTest: boolean) => {
     setBusy('save'); setError(null)
     const res = editing
       ? await updateConnection(editing.id, { label, model, ...(apiKey ? { key: apiKey } : {}) })
       : await createConnection({ provider, capability, label, model, key: apiKey })
     setBusy(null)
-    if (res.success) { onSaved(); return }
+    if (res.success && res.data) { onSaved(res.data, andTest); return }
     setError(res.error ?? 'Could not save the connection.')
   }
 
@@ -104,7 +105,10 @@ export function ConnectionForm({ editing, hasEncryptionKey, onSaved, onCancel }:
 
       <div className="flex justify-end gap-3">
         {onCancel && <button type="button" className="btn btn-quiet no-underline!" onClick={onCancel}>Cancel</button>}
-        <button type="button" className="btn btn-primary min-h-10! px-5! text-sm!" disabled={!canSave} onClick={save}>
+        <button type="button" className="btn min-h-10! px-5! text-sm!" disabled={!canSave} onClick={() => save(true)}>
+          Save and test
+        </button>
+        <button type="button" className="btn btn-primary min-h-10! px-5! text-sm!" disabled={!canSave} onClick={() => save(false)}>
           {busy === 'save' ? 'Saving…' : isEdit ? 'Save changes' : 'Add connection'}
         </button>
       </div>

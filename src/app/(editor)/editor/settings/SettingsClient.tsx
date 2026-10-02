@@ -4,7 +4,7 @@ import { useState } from 'react'
 import {
   CAPABILITY_LABELS, PROVIDER_LABELS, PURPOSE_CAPABILITY, type Purpose,
 } from '@/settings/providers'
-import type { SettingsView } from '@/settings/settingsRepo'
+import type { ConnectionView, SettingsView } from '@/settings/settingsRepo'
 import { BackHeader } from '@/editor/ui/DeskHeader'
 import { ConnectionForm } from './ConnectionForm'
 import { deleteConnection, getSettingsData, setPick, testConnection, type SettingsData } from './settingsApi'
@@ -54,8 +54,6 @@ export function SettingsClient({ initial }: { initial: SettingsData }) {
     else setError(res.error ?? 'Could not load settings.')
   }
 
-  const onSaved = async () => { setAdding(false); setEditingId(null); await refresh() }
-
   const remove = async (id: string) => {
     setError(null)
     const res = await deleteConnection(id)
@@ -74,6 +72,11 @@ export function SettingsClient({ initial }: { initial: SettingsData }) {
     setTests((t) => ({ ...t, [id]: { state: 'testing', text: 'Testing…' } }))
     const res = await testConnection(id)
     setTests((t) => ({ ...t, [id]: res.success ? { state: 'ok', text: 'Works' } : { state: 'failed', text: res.error ?? 'Failed' } }))
+  }
+
+  const onSaved = async (saved: ConnectionView, andTest: boolean) => {
+    setAdding(false); setEditingId(null)
+    await Promise.all([refresh(), andTest ? runTest(saved.id) : undefined])
   }
 
   const th = 'border-b border-rule px-3 py-2 text-left'
