@@ -63,7 +63,7 @@ export function PageRail() {
         <input key={`${current.id}:${current.name ?? ''}`} type="text" aria-label="Page name" className="input"
           placeholder="Name this page" maxLength={PAGE_NAME_MAX} defaultValue={current.name ?? ''}
           onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
-          onBlur={(e) => apply((d) => renamePage(d, current.id, e.currentTarget.value))} />
+          onBlur={(e) => { e.currentTarget.value = e.currentTarget.value.trim(); apply((d) => renamePage(d, current.id, e.currentTarget.value)) }} />
       )}
       {current && confirming && (
         <div role="group" aria-label="Confirm delete" className="flex flex-col gap-2 rounded-md border border-bad bg-bad-bg p-2.5 text-xs text-ink">

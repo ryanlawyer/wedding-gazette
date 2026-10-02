@@ -99,6 +99,17 @@ describe('editor store', () => {
     s.redo()
     expect(useEditorStore.getState().currentPageId).toBe('id-1')
   })
+  it('an adjacent swap shows the page the user moved, not the one it displaced', () => {
+    const s = useEditorStore.getState()
+    s.setCurrentPage('id-2')
+    s.apply((d) => movePage(d, 'id-2', 2))
+    s.setCurrentPage('id-4')
+    s.undo()
+    expect(useEditorStore.getState().currentPageId).toBe('id-2')
+    s.setCurrentPage('id-4')
+    s.redo()
+    expect(useEditorStore.getState().currentPageId).toBe('id-2')
+  })
   it('undo of a rename shows the renamed page', () => {
     const s = useEditorStore.getState()
     s.apply((d) => renamePage(d, 'id-2', 'Our story'))

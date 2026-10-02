@@ -42,13 +42,18 @@ const resolvePage = (prev: PublicationDoc | null, next: PublicationDoc, currentI
   return next.pages[idx]?.id ?? null
 }
 
-const idsOf = (doc: PublicationDoc): string[] => doc.pages.map((p) => p.id)
+/** Page each reorder moved, keyed by the doc it produced. An adjacent swap can't say which page moved, so apply() records it. */
+const movedBy = new WeakMap<PublicationDoc, string>()
+
+const idsOf =(doc: PublicationDoc): string[] => doc.pages.map((p) => p.id)
 
 /** The page a reorder moved: removing it from both orders leaves them equal. The current page wins a tie (an adjacent swap). */
 const reorderedPageId = (prev: PublicationDoc, next: PublicationDoc, currentId: string | null): string | null => {
   const before = idsOf(prev)
   const after = idsOf(next)
   if (before.length !== after.length || before.every((id, i) => id === after[i])) return null
+  const recorded = movedBy.get(prev) ?? movedBy.get(next)
+  if (recorded && after.includes(recorded)) return recorded
   const without = (ids: string[], id: string) => JSON.stringify(ids.filter((x) => x !== id))
   const moved = after.filter((id) => without(before, id) === without(after, id))
   return currentId && moved.includes(currentId) ? currentId : (moved[0] ?? null)
@@ -99,6 +104,8 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     if (!s.doc) return
     const next = fn(s.doc)
     if (next === s.doc) return
+    const moved = reorderedPageId(s.doc, next, s.currentPageId)
+    if (moved) movedBy.set(next, moved)
     set({ doc: next, past: [...s.past.slice(-(HISTORY_LIMIT - 1)), s.doc], future: [], dirty: true, ...follow(s.doc, next, s) })
   },
 
