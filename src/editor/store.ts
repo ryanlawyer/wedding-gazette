@@ -42,11 +42,23 @@ const resolvePage = (prev: PublicationDoc | null, next: PublicationDoc, currentI
   return next.pages[idx]?.id ?? null
 }
 
-/** Selection and current page follow a doc swap (apply/undo/redo). */
-const follow = (prev: PublicationDoc, next: PublicationDoc, s: EditorState) => ({
-  currentPageId: resolvePage(prev, next, s.currentPageId),
-  selectedBlockId: blockExists(next, s.selectedBlockId) ? s.selectedBlockId : null,
-})
+/** First page whose blocks differ between two docs (edits are immutable, so identity is enough). */
+const changedPageId = (prev: PublicationDoc, next: PublicationDoc): string | null => {
+  const before = new Map(prev.pages.map((p) => [p.id, p.blocks]))
+  return next.pages.find((p) => before.has(p.id) && before.get(p.id) !== p.blocks)?.id ?? null
+}
+
+/** Selection and current page follow a doc swap (apply/undo/redo). Undo/redo also jump to the page they changed. */
+const follow = (prev: PublicationDoc, next: PublicationDoc, s: EditorState, showChange = false) => {
+  const resolved = resolvePage(prev, next, s.currentPageId)
+  const changed = showChange ? changedPageId(prev, next) : null
+  const current = next.pages.find((p) => p.id === resolved)
+  const stays = !changed || !current || prev.pages.find((p) => p.id === resolved)?.blocks !== current.blocks
+  return {
+    currentPageId: stays ? resolved : changed,
+    selectedBlockId: blockExists(next, s.selectedBlockId) ? s.selectedBlockId : null,
+  }
+}
 
 export const useEditorStore = create<EditorState>()((set, get) => ({
   doc: null,
@@ -73,14 +85,14 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     const s = get()
     if (!s.doc || s.past.length === 0) return
     const prev = s.past[s.past.length - 1]
-    set({ doc: prev, past: s.past.slice(0, -1), future: [s.doc, ...s.future], dirty: true, ...follow(s.doc, prev, s) })
+    set({ doc: prev, past: s.past.slice(0, -1), future: [s.doc, ...s.future], dirty: true, ...follow(s.doc, prev, s, true) })
   },
 
   redo: () => {
     const s = get()
     if (!s.doc || s.future.length === 0) return
     const [next, ...rest] = s.future
-    set({ doc: next, past: [...s.past, s.doc], future: rest, dirty: true, ...follow(s.doc, next, s) })
+    set({ doc: next, past: [...s.past, s.doc], future: rest, dirty: true, ...follow(s.doc, next, s, true) })
   },
 
   canUndo: () => get().past.length > 0,

@@ -13,7 +13,7 @@ import { PageView } from '@/renderer/PageView'
 import { editorPhotoSrc } from '@/renderer/photoSrc'
 import { RenderProvider } from '@/renderer/RenderContext'
 import { useContentStore } from './contentStore'
-import { commitDrag, commitResize, commitRotate } from './geometry'
+import { commitDrag, commitResize, commitRotate, keepReachable } from './geometry'
 import { useEditorStore } from './store'
 
 const px = (v: string): number => parseFloat(v || '0')
@@ -56,6 +56,16 @@ export function Canvas() {
   const geometry = sel ? [sel.xIn, sel.yIn, sel.wIn, sel.hIn, sel.rotationDeg].join() : ''
   // Keyboard nudges, undo/redo and zoom move the block without a gesture; keep the handles on it.
   useLayoutEffect(() => { moveableRef.current?.updateRect() }, [geometry, zoom, target])
+  // The press that selected a block carries on as that block's drag. Moveable only accepts it a frame after its handles mount, and only while the button is still down.
+  const pendingDrag = useRef<MouseEvent | null>(null)
+  const heldPress = useRef<MouseEvent | null>(null)
+  useLayoutEffect(() => {
+    const event = pendingDrag.current
+    const moveable = moveableRef.current
+    if (!event || !moveable || !target) return
+    pendingDrag.current = null
+    requestAnimationFrame(() => { if (heldPress.current === event) moveable.dragStart(event) })
+  }, [target])
 
   if (!doc || !page) return null
   const scale = SCREEN_DPI * zoom
@@ -71,9 +81,17 @@ export function Canvas() {
   }
   const onDrag = (e: OnDrag) => { e.target.style.left = `${e.left}px`; e.target.style.top = `${e.top}px` }
   const onDragEnd = (e: OnDragEnd) => {
-    if (!e.isDrag) return
+    if (!e.isDrag || !selected) return
     const el = e.target as HTMLElement
-    commit(commitDrag(px(el.style.left), px(el.style.top), scale))
+    commit(keepReachable(commitDrag(px(el.style.left), px(el.style.top), scale), selected, doc))
+  }
+  // Capture runs before the block's own mousedown stops propagation: remember the press on an unselected, unlocked block.
+  const rememberPress = (e: React.MouseEvent) => {
+    const id = (e.target as HTMLElement).closest('[data-block-id]')?.getAttribute('data-block-id')
+    const block = id && id !== selectedBlockId ? findBlock(doc, id)?.block : undefined
+    pendingDrag.current = e.button === 0 && block && !block.locked ? e.nativeEvent : null
+    heldPress.current = e.nativeEvent
+    window.addEventListener('mouseup', () => { heldPress.current = null }, { once: true })
   }
   const onResize = (e: OnResize) => {
     e.target.style.width = `${e.width}px`
@@ -101,7 +119,8 @@ export function Canvas() {
             <span>Page {page.index + 1} of {doc.pages.length}</span>
             <span>{doc.pageWidthIn} × {doc.pageHeightIn} in &middot; {PRESET_LABELS[doc.theme.preset].name}</span>
           </div>
-          <div ref={surfaceRef} className="relative inline-block shadow-sheet" onMouseDown={(e) => { if (e.target === e.currentTarget.firstChild) select(null) }}>
+          <div ref={surfaceRef} className="relative inline-block shadow-sheet" onMouseDownCapture={rememberPress}
+            onMouseDown={(e) => { if (e.target === e.currentTarget.firstChild) select(null) }}>
             <PageSurface widthIn={doc.pageWidthIn} heightIn={doc.pageHeightIn} bleedIn={doc.bleedIn} safeIn={doc.safeIn}
               scale={scale} theme={doc.theme} background={page.background} showGuides>
               <RenderProvider value={{ doc, content, mode: 'edit', photoSrc: editorPhotoSrc(doc.id) }}>
