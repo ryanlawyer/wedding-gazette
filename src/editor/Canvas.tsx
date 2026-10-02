@@ -58,13 +58,13 @@ export function Canvas() {
   useLayoutEffect(() => { moveableRef.current?.updateRect() }, [geometry, zoom, target])
   // The press that selected a block carries on as that block's drag. Moveable only accepts it a frame after its handles mount, and only while the button is still down.
   const pendingDrag = useRef<MouseEvent | null>(null)
-  const pressHeld = useRef(false)
+  const heldPress = useRef<MouseEvent | null>(null)
   useLayoutEffect(() => {
     const event = pendingDrag.current
     const moveable = moveableRef.current
     if (!event || !moveable || !target) return
     pendingDrag.current = null
-    requestAnimationFrame(() => { if (pressHeld.current) moveable.dragStart(event) })
+    requestAnimationFrame(() => { if (heldPress.current === event) moveable.dragStart(event) })
   }, [target])
 
   if (!doc || !page) return null
@@ -90,8 +90,8 @@ export function Canvas() {
     const id = (e.target as HTMLElement).closest('[data-block-id]')?.getAttribute('data-block-id')
     const block = id && id !== selectedBlockId ? findBlock(doc, id)?.block : undefined
     pendingDrag.current = e.button === 0 && block && !block.locked ? e.nativeEvent : null
-    pressHeld.current = true
-    window.addEventListener('mouseup', () => { pressHeld.current = false }, { once: true })
+    heldPress.current = e.nativeEvent
+    window.addEventListener('mouseup', () => { heldPress.current = null }, { once: true })
   }
   const onResize = (e: OnResize) => {
     e.target.style.width = `${e.width}px`
