@@ -4,6 +4,8 @@ import { dirname, join, resolve, sep } from 'node:path'
 export interface Storage {
   put(key: string, data: Buffer): Promise<void>
   get(key: string): Promise<Buffer>
+  /** Delete one file; a file that is already gone is not an error. */
+  remove(key: string): Promise<void>
   removePrefix(prefix: string): Promise<void>
 }
 
@@ -27,6 +29,7 @@ export function createLocalStorage(root: string): Storage {
       await writeFile(path, data)
     },
     get: (key) => readFile(pathOf(key)),
+    remove: (key) => rm(pathOf(key), { force: true }),
     removePrefix: (prefix) => rm(pathOf(prefix), { recursive: true, force: true }),
   }
 }

@@ -1,6 +1,6 @@
 import { WritingError } from '@/ai/provider'
 import { createRateLimiter } from '@/auth/rateLimit'
-import { createSessionToken } from '@/auth/session'
+import { createPrintToken } from '@/auth/session'
 import { env } from '@/config/env'
 import { getDoc } from '@/data/publicationRepo'
 import { renderPageImage } from '@/export/pdf'
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     if (!vision) return fail('Page polish is not set up. Add a vision connection on the Settings page.', 503)
     const doc = await getDoc(publicationId)
     if (!doc || pageNumber > doc.pages.length) return fail('Not found.', 404)
-    const image = await renderPageImage(publicationId, pageNumber, await createSessionToken(env().SESSION_SECRET))
+    const image = await renderPageImage(publicationId, pageNumber, await createPrintToken(env().SESSION_SECRET))
     return ok(await vision.critiquePage(image, context))
   } catch (err) {
     if (err instanceof WritingError) {
