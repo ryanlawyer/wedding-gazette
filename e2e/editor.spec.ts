@@ -33,6 +33,30 @@ test('rejects a wrong passphrase, then logs in, creates a paper, drags a block, 
   expect(Math.abs(reloaded.y - after.y)).toBeLessThan(2)
 })
 
+test('one press on an unselected block selects it and drags it', async ({ page }) => {
+  await login(page)
+  await newPaper(page)
+
+  await addToPage(page, 'Headline')
+  const id = await page.locator('[data-kind="headline"][data-selected="true"]').getAttribute('data-block-id')
+  const block = page.locator(`[data-block-id="${id}"]`)
+  await page.getByTestId('canvas').click({ position: { x: 4, y: 4 } })
+  await expect(block).toHaveAttribute('data-selected', 'false')
+
+  const before = (await block.boundingBox())!
+  const cx = before.x + before.width / 2
+  const cy = before.y + before.height / 2
+  await page.mouse.move(cx, cy)
+  await page.mouse.down()
+  await page.mouse.move(cx + 120, cy + 60, { steps: 8 })
+  await page.mouse.up()
+
+  await expect(block).toHaveAttribute('data-selected', 'true')
+  const after = (await block.boundingBox())!
+  expect(after.x).toBeGreaterThan(before.x + 50)
+  expect(after.y).toBeGreaterThan(before.y + 25)
+})
+
 test('API rejects unauthenticated requests', async ({ request }) => {
   const res = await request.get('/api/publications')
   expect(res.status()).toBe(401)

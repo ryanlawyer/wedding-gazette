@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { getDoc, listPublications } from '@/data/publicationRepo'
 import { PRESET_LABELS } from '@/domain/themes'
 import { HomeHeader } from '@/editor/ui/DeskHeader'
+import { LocalTime } from '@/editor/ui/LocalTime'
 import { PageThumb } from '@/editor/ui/PageThumb'
 
 export const dynamic = 'force-dynamic'
@@ -31,7 +32,7 @@ export default async function EditorHome() {
                 <span className="flex flex-col gap-0.5">
                   <span className="font-title text-[19px] font-semibold">{p.title}</span>
                   <span className="text-xs text-muted">
-                    {p.doc ? `${PRESET_LABELS[p.doc.theme.preset].name} · ${p.doc.pages.length} pages · ` : ''}Edited {p.updatedAt.toLocaleString('en-US')}
+                    {p.doc ? `${PRESET_LABELS[p.doc.theme.preset].name} · ${p.doc.pages.length} pages · ` : ''}Edited <LocalTime iso={p.updatedAt.toISOString()} />
                   </span>
                 </span>
               </Link>
