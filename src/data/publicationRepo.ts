@@ -103,8 +103,8 @@ export async function saveDoc(doc: PublicationDoc, baseRevision?: number): Promi
     for (const page of doc.pages) {
       await tx.page.upsert({
         where: { id: page.id },
-        create: { id: page.id, publicationId: doc.id, index: page.index, background: page.background },
-        update: { index: page.index, background: page.background },
+        create: { id: page.id, publicationId: doc.id, index: page.index, name: page.name ?? null, background: page.background },
+        update: { index: page.index, name: page.name ?? null, background: page.background },
       })
     }
     await tx.block.deleteMany({ where: { page: { publicationId: doc.id } } })

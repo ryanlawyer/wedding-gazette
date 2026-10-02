@@ -58,5 +58,7 @@ export function publicView(doc: PublicationDoc, content: ContentMap): { doc: Pub
     if (ref.contentType === 'ad' && (item as Ad).imagePhotoId) addPhoto((item as Ad).imagePhotoId as string)
   }
   const brief = Object.fromEntries(Object.entries(doc.brief).filter(([k]) => PUBLIC_BRIEF_KEYS.includes(k)))
-  return { doc: { ...doc, brief }, content: visible }
+  // A page name is editor metadata, like the brief: the web edition never carries it.
+  const pages = doc.pages.map(({ name: _name, ...page }) => page)
+  return { doc: { ...doc, brief, pages }, content: visible }
 }

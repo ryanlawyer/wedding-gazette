@@ -1,6 +1,6 @@
 import { defaultId, type IdFn } from './ids'
 import { DEFAULT_PRESET, THEME_PRESETS } from './themes'
-import type { Block, BlockKind, Page, PublicationDoc, Theme } from './types'
+import { PAGE_NAME_MAX, type Block, type BlockKind, type Page, type PublicationDoc, type Theme } from './types'
 import { MIN_BLOCK_IN, roundIn } from './units'
 
 export const DEFAULT_THEME: Theme = THEME_PRESETS[DEFAULT_PRESET]
@@ -56,6 +56,16 @@ export function movePage(doc: PublicationDoc, pageId: string, toIndex: number): 
   const [page] = pages.splice(from, 1)
   pages.splice(clamped, 0, page)
   return { ...doc, pages: renumber(pages) }
+}
+
+/** Sets a page's name (trimmed, capped); a blank name clears it. */
+export function renamePage(doc: PublicationDoc, pageId: string, name: string): PublicationDoc {
+  const clean = name.trim().slice(0, PAGE_NAME_MAX).trim()
+  return mapPage(doc, pageId, (p) => {
+    if ((p.name ?? '') === clean) return p
+    const { name: _old, ...rest } = p
+    return clean ? { ...rest, name: clean } : rest
+  })
 }
 
 export function newBlock(kind: BlockKind, partial: Partial<Omit<Block, 'id' | 'kind'>> = {}, id: IdFn = defaultId): Block {

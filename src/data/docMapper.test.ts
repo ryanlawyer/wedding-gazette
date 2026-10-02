@@ -8,8 +8,8 @@ const row: PublicationRow = {
   brief: { names: 'R & N' },
   createdAt: new Date(), updatedAt: new Date(),
   pages: [
-    { id: 'p2', publicationId: 'pub1', index: 1, background: 'paper', blocks: [] },
-    { id: 'p1', publicationId: 'pub1', index: 0, background: 'none', blocks: [
+    { id: 'p2', publicationId: 'pub1', index: 1, name: null, background: 'paper', blocks: [] },
+    { id: 'p1', publicationId: 'pub1', index: 0, name: 'Front', background: 'none', blocks: [
       { id: 'b2', pageId: 'p1', kind: 'story', xIn: 0, yIn: 0, wIn: 3, hIn: 3, rotationDeg: 0, z: 2, locked: false, style: {}, content: { type: 'placeholder' } },
       { id: 'b1', pageId: 'p1', kind: 'headline', xIn: 1, yIn: 2, wIn: 3, hIn: 1, rotationDeg: 0, z: 1, locked: false, style: {}, content: { type: 'text', text: 'Hi' } },
     ] },
@@ -23,6 +23,7 @@ describe('toDoc', () => {
     expect(doc.pages[0].blocks.map((b) => b.id)).toEqual(['b1', 'b2'])
     expect(doc.pages[0].blocks[0]).toMatchObject({ kind: 'headline', content: { type: 'text', text: 'Hi' } })
     expect(doc.brief).toEqual({ names: 'R & N' })
+    expect(doc.pages.map((p) => p.name)).toEqual(['Front', undefined])
   })
   it('throws on a corrupt block kind', () => {
     const bad = { ...row, pages: [{ ...row.pages[1], blocks: [{ ...row.pages[1].blocks[0], kind: 'nope' }] }] }

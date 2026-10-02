@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { PublicationDoc } from '@/domain/types'
+import type { Page, PublicationDoc } from '@/domain/types'
 import { ZOOM_MAX, ZOOM_MIN } from '@/domain/units'
 
 export const HISTORY_LIMIT = 100
@@ -42,20 +42,48 @@ const resolvePage = (prev: PublicationDoc | null, next: PublicationDoc, currentI
   return next.pages[idx]?.id ?? null
 }
 
-/** First page whose blocks differ between two docs (edits are immutable, so identity is enough). */
-const changedPageId = (prev: PublicationDoc, next: PublicationDoc): string | null => {
-  const before = new Map(prev.pages.map((p) => [p.id, p.blocks]))
-  return next.pages.find((p) => before.has(p.id) && before.get(p.id) !== p.blocks)?.id ?? null
+/** Page each reorder moved, keyed by the doc it produced. An adjacent swap can't say which page moved, so apply() records it. */
+const movedBy = new WeakMap<PublicationDoc, string>()
+
+const idsOf = (doc: PublicationDoc): string[] => doc.pages.map((p) => p.id)
+
+/**
+ * The page a reorder moved: the recorded `hint` (undo/redo only), else the page whose removal leaves both orders
+ * equal. The current page wins a tie (an adjacent swap).
+ */
+const reorderedPageId = (prev: PublicationDoc, next: PublicationDoc, currentId: string | null, hint?: string): string | null => {
+  const before = idsOf(prev)
+  const after = idsOf(next)
+  if (before.length !== after.length || before.every((id, i) => id === after[i])) return null
+  if (hint && after.includes(hint)) return hint
+  const without = (ids: string[], id: string) => JSON.stringify(ids.filter((x) => x !== id))
+  const moved = after.filter((id) => without(before, id) === without(after, id))
+  return currentId && moved.includes(currentId) ? currentId : (moved[0] ?? null)
+}
+
+/**
+ * The page an undo/redo should show: an added or restored page, else a reordered page, else a page whose
+ * blocks or name changed (edits are immutable, so identity is enough). The current page stays if it changed itself.
+ */
+const pageToShow = (prev: PublicationDoc, next: PublicationDoc, currentId: string | null, movedHint?: string): string | null => {
+  const before = new Map(prev.pages.map((p) => [p.id, p]))
+  const added = next.pages.find((p) => !before.has(p.id))
+  if (added) return added.id
+  const moved = reorderedPageId(prev, next, currentId, movedHint)
+  if (moved) return moved
+  const changed = (p: Page) => {
+    const old = before.get(p.id)
+    return old !== undefined && (old.blocks !== p.blocks || old.name !== p.name)
+  }
+  const current = next.pages.find((p) => p.id === currentId)
+  return current && changed(current) ? current.id : (next.pages.find(changed)?.id ?? null)
 }
 
 /** Selection and current page follow a doc swap (apply/undo/redo). Undo/redo also jump to the page they changed. */
-const follow = (prev: PublicationDoc, next: PublicationDoc, s: EditorState, showChange = false) => {
+const follow = (prev: PublicationDoc, next: PublicationDoc, s: EditorState, show?: { moved?: string }) => {
   const resolved = resolvePage(prev, next, s.currentPageId)
-  const changed = showChange ? changedPageId(prev, next) : null
-  const current = next.pages.find((p) => p.id === resolved)
-  const stays = !changed || !current || prev.pages.find((p) => p.id === resolved)?.blocks !== current.blocks
   return {
-    currentPageId: stays ? resolved : changed,
+    currentPageId: (show ? pageToShow(prev, next, resolved, show.moved) : null) ?? resolved,
     selectedBlockId: blockExists(next, s.selectedBlockId) ? s.selectedBlockId : null,
   }
 }
@@ -78,6 +106,8 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     if (!s.doc) return
     const next = fn(s.doc)
     if (next === s.doc) return
+    const moved = reorderedPageId(s.doc, next, s.currentPageId)
+    if (moved) movedBy.set(next, moved)
     set({ doc: next, past: [...s.past.slice(-(HISTORY_LIMIT - 1)), s.doc], future: [], dirty: true, ...follow(s.doc, next, s) })
   },
 
@@ -85,14 +115,14 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     const s = get()
     if (!s.doc || s.past.length === 0) return
     const prev = s.past[s.past.length - 1]
-    set({ doc: prev, past: s.past.slice(0, -1), future: [s.doc, ...s.future], dirty: true, ...follow(s.doc, prev, s, true) })
+    set({ doc: prev, past: s.past.slice(0, -1), future: [s.doc, ...s.future], dirty: true, ...follow(s.doc, prev, s, { moved: movedBy.get(s.doc) }) })
   },
 
   redo: () => {
     const s = get()
     if (!s.doc || s.future.length === 0) return
     const [next, ...rest] = s.future
-    set({ doc: next, past: [...s.past, s.doc], future: rest, dirty: true, ...follow(s.doc, next, s, true) })
+    set({ doc: next, past: [...s.past, s.doc], future: rest, dirty: true, ...follow(s.doc, next, s, { moved: movedBy.get(next) }) })
   },
 
   canUndo: () => get().past.length > 0,

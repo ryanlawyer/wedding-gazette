@@ -29,9 +29,14 @@ export interface Block {
 
 export type PageBackground = 'paper' | 'none'
 
+/** Longest page name the rail will keep ("Our story", "Classifieds"). */
+export const PAGE_NAME_MAX = 40
+
 export interface Page {
   id: string
   index: number
+  /** Editor-only label shown in the page rail; never reaches the public web edition. */
+  name?: string
   background: PageBackground
   blocks: Block[]
 }

@@ -37,6 +37,7 @@ model Page {
   publicationId String
   publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
   index         Int
+  name          String?
   background    String      @default("paper")
   blocks        Block[]
 

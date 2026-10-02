@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { addBlock, createDoc, newBlock } from '@/domain/doc'
 import { sequentialIds } from '@/domain/ids'
@@ -34,6 +34,19 @@ describe('PageRail', () => {
     render(<PageRail />)
     expect(screen.getByRole('button', { name: 'Polish this page' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'New layouts' })).toBeInTheDocument()
+  })
+  it('shows names as "n · Name", keeps "Page n" accessible names, and renames the current page', () => {
+    render(<PageRail />)
+    fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
+    const field = screen.getByRole('textbox', { name: 'Page name' })
+    fireEvent.change(field, { target: { value: '  Our story ' } })
+    fireEvent.blur(field)
+    expect(useEditorStore.getState().doc!.pages[1].name).toBe('Our story')
+    expect(screen.getByRole('button', { name: 'Page 2' })).toHaveTextContent('2 · Our story')
+    expect(screen.getByRole('button', { name: 'Page 1' })).toHaveTextContent('Page 1')
+    act(() => useEditorStore.getState().undo())
+    expect(screen.getByRole('button', { name: 'Page 2' })).toHaveTextContent('Page 2')
+    expect(screen.getByRole('textbox', { name: 'Page name' })).toHaveValue('')
   })
   it('moves the current page and deletes it only after the inline confirm', () => {
     render(<PageRail />)
