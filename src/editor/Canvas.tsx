@@ -6,7 +6,8 @@ import Moveable, {
 } from 'react-moveable'
 import { findBlock, updateBlock } from '@/domain/doc'
 import { PRESET_LABELS } from '@/domain/themes'
-import { GRID_IN, SCREEN_DPI } from '@/domain/units'
+import type { PublicationDoc } from '@/domain/types'
+import { GRID_IN, SCREEN_DPI, ZOOM_MAX, ZOOM_MIN } from '@/domain/units'
 import { blockStyle } from '@/renderer/BlockView'
 import { PageSurface } from '@/renderer/PageSurface'
 import { PageView } from '@/renderer/PageView'
@@ -15,6 +16,24 @@ import { RenderProvider } from '@/renderer/RenderContext'
 import { useContentStore } from './contentStore'
 import { commitDrag, commitResize, commitRotate, keepReachable } from './geometry'
 import { useEditorStore } from './store'
+
+export const CANVAS_ID = 'editor-canvas'
+const CANVAS_PAD_PX = 64
+/** The "Page N of M" strip and its gap above the page. */
+const PAGE_STRIP_PX = 28
+
+/** The zoom at which the whole page, bleed included, fits the visible canvas; null if the canvas is not on screen. */
+export function fitPageZoom(doc: Pick<PublicationDoc, 'pageWidthIn' | 'pageHeightIn' | 'bleedIn'>): number | null {
+  const canvas = document.getElementById(CANVAS_ID)
+  if (!canvas) return null
+  const availW = canvas.clientWidth - 2 * CANVAS_PAD_PX
+  const availH = canvas.clientHeight - 2 * CANVAS_PAD_PX - PAGE_STRIP_PX
+  const fit = Math.min(
+    availW / ((doc.pageWidthIn + 2 * doc.bleedIn) * SCREEN_DPI),
+    availH / ((doc.pageHeightIn + 2 * doc.bleedIn) * SCREEN_DPI),
+  )
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, fit))
+}
 
 const px = (v: string): number => parseFloat(v || '0')
 
@@ -112,7 +131,7 @@ export function Canvas() {
 
   return (
     <div className="relative flex min-w-0 flex-1 flex-col">
-      <div data-testid="canvas" className="light-table relative flex-1 overflow-auto p-16"
+      <div id={CANVAS_ID} data-testid="canvas" className="light-table relative flex-1 overflow-auto" style={{ padding: CANVAS_PAD_PX }}
         onMouseDown={(e) => { if (e.target === e.currentTarget) select(null) }}>
         <div className="mx-auto flex w-fit flex-col gap-2.5">
           <div className="flex justify-between font-plex text-[11px] uppercase text-table-ink" style={{ width: doc.pageWidthIn * scale }}>

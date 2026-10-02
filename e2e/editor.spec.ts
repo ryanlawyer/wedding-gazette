@@ -57,6 +57,21 @@ test('one press on an unselected block selects it and drags it', async ({ page }
   expect(after.y).toBeGreaterThan(before.y + 25)
 })
 
+test('Fit page zooms so the whole page, bleed included, is visible in the canvas', async ({ page }) => {
+  await login(page)
+  await newPaper(page)
+
+  await page.getByLabel('Zoom').selectOption({ label: 'Fit page' })
+  const canvas = (await page.getByTestId('canvas').boundingBox())!
+  const sheet = (await page.getByTestId('page-surface').boundingBox())!
+  const bleed = 0.125 * 96 * (sheet.width / (11 * 96))
+  expect(sheet.x - bleed).toBeGreaterThanOrEqual(canvas.x)
+  expect(sheet.y - bleed).toBeGreaterThanOrEqual(canvas.y)
+  expect(sheet.x + sheet.width + bleed).toBeLessThanOrEqual(canvas.x + canvas.width)
+  expect(sheet.y + sheet.height + bleed).toBeLessThanOrEqual(canvas.y + canvas.height)
+  await expect(page.getByLabel('Zoom')).toHaveValue(/^\d/)
+})
+
 test('API rejects unauthenticated requests', async ({ request }) => {
   const res = await request.get('/api/publications')
   expect(res.status()).toBe(401)
