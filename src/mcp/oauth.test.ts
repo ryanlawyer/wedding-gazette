@@ -184,7 +184,13 @@ describe('/api/mcp bearer auth', () => {
     const res = await handleMcp(mcpPost(await getAccessToken(), rpc('tools/list')))
     expect(res.status).toBe(200)
     const body = await res.json()
-    expect(body.result.tools.map((t: { name: string }) => t.name)).toEqual(['list_papers', 'get_paper', 'get_content'])
+    const tools = body.result.tools as { name: string; annotations: { readOnlyHint: boolean } }[]
+    const names = tools.map((t) => t.name)
+    expect(names).toEqual(expect.arrayContaining(['list_papers', 'get_paper', 'get_content', 'view_photo', 'add_box', 'plan_paper', 'export_pdf']))
+    // Only tools that never change a paper are read-only, so Claude's clients ask before the rest.
+    expect(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(['get_content', 'get_paper', 'list_papers', 'polish_page', 'view_photo'])
+    // Kept manual: publishing, deleting a paper, AI Settings and keys, photo upload.
+    expect(names.filter((n) => /publish|share|delete_paper|setting|key|upload/.test(n))).toEqual([])
   })
   it('refuses an editor session cookie value, a garbage token and an authorization code', async () => {
     const editor = await createSessionToken(baseEnv.SESSION_SECRET)

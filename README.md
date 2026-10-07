@@ -60,7 +60,15 @@ Claude (web, Desktop, mobile, Cowork) can read your papers through a custom conn
 2. In Claude, open Customize, Connectors, Add custom connector. Enter the URL `<PUBLIC_URL>/api/mcp`, open Advanced settings, choose **Use your own OAuth client**, and enter the client ID `gazette-desk`.
 3. Sign in with the editor passphrase when Claude opens the sign-in page. The sign-in lasts 30 days.
 
-Claude can then call `list_papers`, `get_paper` and `get_content`. To cut off all connector access, change `MCP_TOKEN_SECRET`; editor logins are not affected.
+Claude can then read and build papers:
+
+- **Read:** `list_papers`, `get_paper`, `get_content`, `view_photo` (a 320 px thumbnail, or the 1600 px preview, with caption and size).
+- **Pages:** `add_page`, `delete_page`, `move_page`, `rename_page`, `apply_layout`.
+- **Boxes:** `add_box`, `update_box`, `remove_box`, `place_content`.
+- **Content (Claude's own words):** `write_article`, `update_article`, `write_ad`, `write_extra`, `set_crossword_clues`, `update_photo_caption`.
+- **In-app AI and print:** `plan_paper`, `auto_fill_page`, `generate_image`, `polish_page` (findings only), `apply_polish`, `export_pdf`.
+
+Page and box changes are saved with the same revision check as the editor: if the paper changed meanwhile, the tool says so and Claude reads it again. Publishing the web edition, deleting a paper, AI Settings and photo upload stay manual in the desk. To cut off all connector access, change `MCP_TOKEN_SECRET`; editor logins are not affected.
 
 ## Printing
 

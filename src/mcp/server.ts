@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { TOOLS } from './tools'
-import { ToolError } from './tools/define'
+import { ToolContent, ToolError } from './tools/define'
 
 const text = (value: unknown, isError = false) => ({ content: [{ type: 'text' as const, text: typeof value === 'string' ? value : JSON.stringify(value) }], isError })
 
@@ -13,7 +13,8 @@ export function createMcpServer(): McpServer {
       { title: tool.title, description: tool.description, inputSchema: tool.inputSchema, annotations: { readOnlyHint: tool.readOnly } },
       async (args) => {
         try {
-          return text(await tool.run(args as never))
+          const result = await tool.run(args as never)
+          return result instanceof ToolContent ? { content: result.content } : text(result)
         } catch (err) {
           if (err instanceof ToolError) return text(err.message, true)
           console.error(`MCP tool ${tool.name} failed`, err)
