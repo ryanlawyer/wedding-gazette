@@ -26,5 +26,6 @@ describe('parseEnv', () => {
   it('rejects a short MCP_TOKEN_SECRET or a bad PUBLIC_URL by name', () => {
     expect(() => parseEnv({ ...good, MCP_TOKEN_SECRET: 'short' })).toThrow(/MCP_TOKEN_SECRET/)
     expect(() => parseEnv({ ...good, PUBLIC_URL: 'not a url' })).toThrow(/PUBLIC_URL/)
+    expect(() => parseEnv({ ...good, PUBLIC_URL: 'ftp://example.com' })).toThrow(/PUBLIC_URL/)
   })
 })

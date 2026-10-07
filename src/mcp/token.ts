@@ -1,7 +1,7 @@
 import { CLIENT_ID, connectorConfig, connectorUnavailable, NO_STORE } from './config'
+import { readForm } from './form'
 import { ACCESS_TOKEN_TTL_SECONDS, consumeCode, issueAccessToken, pkceMatches, readAuthCode } from './tokens'
 
-const MAX_BODY = 8 * 1024
 const VERIFIER = /^[A-Za-z0-9\-._~]{43,128}$/
 
 /** RFC 6749 section 5.2 error. */
@@ -12,12 +12,11 @@ const oauthError = (error: string, description: string): Response =>
 export async function tokenEndpoint(req: Request): Promise<Response> {
   const c = connectorConfig(req)
   if (!c) return connectorUnavailable()
-  if (!(req.headers.get('content-type') ?? '').includes('application/x-www-form-urlencoded')) {
-    return oauthError('invalid_request', 'Send application/x-www-form-urlencoded.')
+  const body = await readForm(req)
+  if (!body.ok) {
+    return oauthError('invalid_request', body.reason === 'size' ? 'Request too large.' : 'Send application/x-www-form-urlencoded.')
   }
-  const raw = await req.text()
-  if (raw.length > MAX_BODY) return oauthError('invalid_request', 'Request too large.')
-  const entries = [...new URLSearchParams(raw)]
+  const entries = [...body.form]
   if (new Set(entries.map(([k]) => k)).size !== entries.length) return oauthError('invalid_request', 'A parameter was repeated.')
   const form = new Map(entries)
 

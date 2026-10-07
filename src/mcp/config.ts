@@ -16,7 +16,7 @@ export interface ConnectorConfig {
 /**
  * The connector's settings, or null when it is not configured (callers answer 503).
  * The origin comes from configuration, never from the request's Host header: PUBLIC_URL, or in
- * development only, INTERNAL_URL / the request origin. Production without PUBLIC_URL is "not configured".
+ * development only, INTERNAL_URL / the request origin. Production without an https PUBLIC_URL is "not configured".
  */
 export function connectorConfig(req: Request): ConnectorConfig | null {
   const e = env()
@@ -24,7 +24,10 @@ export function connectorConfig(req: Request): ConnectorConfig | null {
   const dev = e.NODE_ENV !== 'production'
   const base = e.PUBLIC_URL ?? (dev ? process.env.INTERNAL_URL || new URL(req.url).origin : undefined)
   if (!base) return null
-  const origin = new URL(base).origin
+  const url = new URL(base)
+  // OAuth endpoints and the passphrase form must not be advertised over plain http outside development.
+  if (!dev && url.protocol !== 'https:') return null
+  const origin = url.origin
   return { secret: e.MCP_TOKEN_SECRET, origin, mcpUrl: `${origin}/api/mcp` }
 }
 

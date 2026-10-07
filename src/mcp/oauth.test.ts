@@ -69,6 +69,12 @@ describe('connector not configured', () => {
     fake.env = { ...baseEnv, NODE_ENV: 'production', PUBLIC_URL: undefined }
     expect(protectedResourceMetadata(get('/x')).status).toBe(503)
   })
+  it('production with a plain-http PUBLIC_URL is not configured', async () => {
+    fake.env = { ...baseEnv, NODE_ENV: 'production', PUBLIC_URL: 'http://gazette.example' }
+    expect(protectedResourceMetadata(get('/x')).status).toBe(503)
+    fake.env = { ...baseEnv, NODE_ENV: 'production', PUBLIC_URL: 'https://gazette.example' }
+    expect(protectedResourceMetadata(get('/x')).status).toBe(200)
+  })
   it('development falls back to the request origin', async () => {
     fake.env = { ...baseEnv, NODE_ENV: 'development', PUBLIC_URL: undefined }
     const body = await protectedResourceMetadata(get('/x')).json()
@@ -151,6 +157,15 @@ describe('/oauth/token', () => {
     const old = await issueAuthCode(cfg, { clientId: 'gazette-desk', redirectUri: 'https://claude.ai/api/mcp/auth_callback', codeChallenge: challenge }, Date.now() - 120_000)
     const res = await tokenEndpoint(tokenPost(tokenFields(old, verifier)))
     expect((await res.json()).error).toBe('invalid_grant')
+  })
+  it('refuses an oversized body on the token and sign-in endpoints', async () => {
+    const big = { padding: 'x'.repeat(20_000) }
+    const token = await tokenEndpoint(tokenPost(big))
+    expect(token.status).toBe(400)
+    expect((await token.json()).error).toBe('invalid_request')
+    const signInRes = await authorizeSubmit(authorizePost(authParams(pkce().challenge, big), PASSPHRASE))
+    expect(signInRes.status).toBe(413)
+    expect(signInRes.headers.get('location')).toBeNull()
   })
   it('refuses a different redirect_uri, a bad grant type and a non-form body', async () => {
     const { verifier, challenge } = pkce()

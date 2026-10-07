@@ -5,6 +5,7 @@ import { authorizeLimiter } from './authLimiter'
 import { errorPage, signInPage } from './authorizePage'
 import { parseAuthorizeParams } from './authorizeParams'
 import { connectorConfig, connectorUnavailable } from './config'
+import { readForm } from './form'
 import { issueAuthCode } from './tokens'
 
 const PAGE_HEADERS = {
@@ -31,10 +32,9 @@ export function authorizeForm(req: Request): Response {
 export async function authorizeSubmit(req: Request): Promise<Response> {
   const c = connectorConfig(req)
   if (!c) return connectorUnavailable()
-  if (!(req.headers.get('content-type') ?? '').includes('application/x-www-form-urlencoded')) {
-    return page(errorPage('This sign-in link is not valid.'), 400)
-  }
-  const form = new URLSearchParams(await req.text())
+  const body = await readForm(req)
+  if (!body.ok) return page(errorPage('This sign-in link is not valid.'), body.reason === 'size' ? 413 : 400)
+  const form = body.form
   const parsed = parseAuthorizeParams((n) => form.get(n))
   if (!parsed.ok) return page(errorPage(parsed.message), 400)
 
