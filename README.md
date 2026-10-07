@@ -52,6 +52,16 @@ The integration and end-to-end tests need the Docker database. The end-to-end te
 
 `render.yaml` creates a Postgres database and a Docker web service with a 5 GB disk for photos and PDFs. In the Render dashboard, create a Blueprint from this repo, then set `EDITOR_PASSPHRASE` and `ANTHROPIC_API_KEY`. Migrations run on every start. The disk requires a paid instance. Starter (512 MB) should handle JPEG uploads and PDF export; if HEIC uploads or exports of photo-heavy papers restart the service, move to Standard (2 GB).
 
+## Connect Claude to the Gazette desk
+
+Claude (web, Desktop, mobile, Cowork) can read your papers through a custom connector at `<your app URL>/api/mcp`. It signs in with the editor passphrase over OAuth.
+
+1. Set `MCP_TOKEN_SECRET` (32+ random characters; it signs the connector's codes and tokens) and `PUBLIC_URL` (the app's public address, for example `https://wedding-gazette.onrender.com`) in Render. Without `MCP_TOKEN_SECRET` the connector answers 503 and the rest of the app is unaffected.
+2. In Claude, open Customize, Connectors, Add custom connector. Enter the URL `<PUBLIC_URL>/api/mcp`, open Advanced settings, choose **Use your own OAuth client**, and enter the client ID `gazette-desk`.
+3. Sign in with the editor passphrase when Claude opens the sign-in page. The sign-in lasts 30 days.
+
+Claude can then call `list_papers`, `get_paper` and `get_content`. To cut off all connector access, change `MCP_TOKEN_SECRET`; editor logins are not affected.
+
 ## Printing
 
 Upload the exported PDF to a newspaper printer such as Newspaper Club (tabloid format). Page count must be a multiple of 4.

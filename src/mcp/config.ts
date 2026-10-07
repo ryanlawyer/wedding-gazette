@@ -1,0 +1,38 @@
+import { env } from '@/config/env'
+
+/** The one public OAuth client: Claude's "Use your own OAuth client" setting is told this ID. */
+export const CLIENT_ID = 'gazette-desk'
+/** The only redirect Claude's hosted apps (web, Desktop, mobile, Cowork) use. */
+export const REDIRECT_URI = 'https://claude.ai/api/mcp/auth_callback'
+
+export interface ConnectorConfig {
+  secret: string
+  /** The issuer: scheme + host, no trailing slash. */
+  origin: string
+  /** The MCP endpoint; also the access token's audience and the protected resource's identifier. */
+  mcpUrl: string
+}
+
+/**
+ * The connector's settings, or null when it is not configured (callers answer 503).
+ * The origin comes from configuration, never from the request's Host header: PUBLIC_URL, or in
+ * development only, INTERNAL_URL / the request origin. Production without PUBLIC_URL is "not configured".
+ */
+export function connectorConfig(req: Request): ConnectorConfig | null {
+  const e = env()
+  if (!e.MCP_TOKEN_SECRET) return null
+  const dev = e.NODE_ENV !== 'production'
+  const base = e.PUBLIC_URL ?? (dev ? process.env.INTERNAL_URL || new URL(req.url).origin : undefined)
+  if (!base) return null
+  const origin = new URL(base).origin
+  return { secret: e.MCP_TOKEN_SECRET, origin, mcpUrl: `${origin}/api/mcp` }
+}
+
+export const metadataUrl = (c: ConnectorConfig): string => `${c.origin}/.well-known/oauth-protected-resource`
+
+const NO_STORE = { 'Cache-Control': 'no-store', Pragma: 'no-cache' }
+
+export const connectorUnavailable = (): Response =>
+  Response.json({ error: 'connector not configured' }, { status: 503, headers: NO_STORE })
+
+export { NO_STORE }
