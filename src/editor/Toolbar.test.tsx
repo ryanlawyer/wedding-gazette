@@ -84,3 +84,13 @@ describe('Toolbar focus', () => {
     expect(document.activeElement).not.toBe(select)
   })
 })
+
+describe('Toolbar photobook', () => {
+  it('opens and closes the Photobook', () => {
+    render(<Toolbar />)
+    fireEvent.click(screen.getByRole('button', { name: 'Photobook' }))
+    expect(screen.getByRole('dialog', { name: 'Photobook' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog', { name: 'Photobook' })).toBeNull()
+  })
+})
