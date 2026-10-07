@@ -5,7 +5,7 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { fakeProvider } from '@/ai/fakeProvider'
 import type { WritingProvider } from '@/ai/provider'
-import { createContent, createPhotoRecord } from '@/data/contentRepo'
+import { createContent, createPhotoRecord, listContent } from '@/data/contentRepo'
 import { prisma } from '@/data/prisma'
 import { createPublication, getDoc, getRevision, saveDoc } from '@/data/publicationRepo'
 import { processUpload } from '@/photos/process'
@@ -173,6 +173,7 @@ describe('in-app AI and the revision check', () => {
       expect(out.text).toContain('get_paper')
       expect(await getRevision(id)).toBe((before ?? 0) + 1)
       expect((await getDoc(id))!.pages.every((p) => p.blocks.length === 0)).toBe(true)
+      expect(Object.keys((await listContent(id)).articles)).toHaveLength(0) // the stories it made were removed again
     } finally {
       fake.provider = null
       await prisma.publication.delete({ where: { id } })

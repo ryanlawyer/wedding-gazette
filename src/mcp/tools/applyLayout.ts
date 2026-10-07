@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { createContent } from '@/data/contentRepo'
 import { getTemplate, placeTemplate, seedInput, TEMPLATES } from '@/domain/templates'
 import { defineTool, ToolError } from './define'
-import { editPaper, pageAt, pageIndexArg, paperIdArg } from './paperOps'
+import { editPaper, pageAt, pageIndexArg, paperIdArg, type Created } from './paperOps'
 
 const list = TEMPLATES.map((t) => `${t.id} (${t.description})`).join('; ')
 
@@ -21,13 +21,17 @@ export const applyLayoutTool = defineTool({
     const template = getTemplate(templateId)
     if (!template) throw new ToolError(`Unknown layout "${templateId}".`)
     const ids: (string | null)[] = []
+    const created: Created[] = []
     for (const b of template.blocks) {
-      ids.push(!b.seed || 'text' in b.seed ? null : (await createContent(paperId, b.seed.type, seedInput(b.seed))).id)
+      if (!b.seed || 'text' in b.seed) { ids.push(null); continue }
+      const id = (await createContent(paperId, b.seed.type, seedInput(b.seed))).id
+      ids.push(id)
+      created.push({ type: b.seed.type, id })
     }
     const next = placeTemplate(doc, page.id, template, ids)
     const boxes = next.pages[pageIndex].blocks.map((b) => ({
       id: b.id, kind: b.kind, content: b.content.type === 'ref' ? { contentType: b.content.contentType, contentId: b.content.contentId } : b.content.type,
     }))
-    return { doc: next, result: { pageIndex, template: templateId, boxes } }
+    return { doc: next, result: { pageIndex, template: templateId, boxes }, created }
   }),
 })

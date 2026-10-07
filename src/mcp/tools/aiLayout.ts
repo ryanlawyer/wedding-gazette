@@ -7,7 +7,7 @@ import { articlesToCreate, buildPlanDoc } from '@/layout/planBuild'
 import { validatePlan } from '@/layout/planValidator'
 import { fillRequest, planRequest } from '@/layout/schemas'
 import { defineTool, ToolError } from './define'
-import { editPaper, pageAt, pageIndexArg, pageList, paperIdArg } from './paperOps'
+import { editPaper, pageAt, pageIndexArg, pageList, paperIdArg, type Created } from './paperOps'
 import { contentItems, guardProvider, placedIds, writingProvider } from './providers'
 
 const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many)
@@ -26,9 +26,14 @@ export const planPaperTool = defineTool({
     const checked = validatePlan(raw)
     if (!checked.ok) throw new ToolError(checked.error)
     const made: string[] = []
-    for (const sectionKind of articlesToCreate(checked.pages, content)) made.push((await createContent(paperId, 'article', { sectionKind })).id)
+    const created: Created[] = []
+    for (const sectionKind of articlesToCreate(checked.pages, content)) {
+      const id = (await createContent(paperId, 'article', { sectionKind })).id
+      made.push(id)
+      created.push({ type: 'article', id })
+    }
     const next = buildPlanDoc(doc, checked.pages, await listContent(paperId))
-    return { doc: next, result: { pages: pageList(next), createdArticleIds: made } }
+    return { doc: next, result: { pages: pageList(next), createdArticleIds: made }, created }
   }),
 })
 

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { emptyContentMap, withContent, type AnyContent } from '@/domain/content'
 import type { Page, PublicationDoc, ContentType } from '@/domain/types'
+import { deleteContent } from '@/data/contentRepo'
 import { ConflictError, getDoc, getRevision, saveDoc } from '@/data/publicationRepo'
 import { contentView } from '../projection'
 import { ToolError } from './define'
@@ -24,6 +25,9 @@ export function pageAt(doc: PublicationDoc, pageIndex: number): Page {
   return page
 }
 
+/** Content a tool created before its save; removed again if the save does not happen. */
+export interface Created { type: ContentType; id: string }
+
 export const pageList = (doc: PublicationDoc) =>
   doc.pages.map((p) => ({ index: p.index, name: p.name ?? null, boxCount: p.blocks.length }))
 
@@ -34,7 +38,7 @@ export const pageList = (doc: PublicationDoc) =>
  */
 export async function editPaper<R extends object>(
   paperId: string,
-  change: (doc: PublicationDoc) => Promise<{ doc: PublicationDoc; result: R }>,
+  change: (doc: PublicationDoc) => Promise<{ doc: PublicationDoc; result: R; created?: Created[] }>,
 ): Promise<R & { revision: number }> {
   const revision = await getRevision(paperId)
   const doc = await getDoc(paperId)
@@ -43,6 +47,8 @@ export async function editPaper<R extends object>(
   try {
     return { ...next.result, revision: await saveDoc(next.doc, revision) }
   } catch (err) {
+    // Nothing was saved, so drop the empty items this call made (best effort) instead of leaving them orphaned.
+    await Promise.all((next.created ?? []).map((c) => deleteContent(paperId, c.type, c.id).catch(() => false)))
     if (err instanceof ConflictError) throw new ToolError(CHANGED)
     throw err
   }
