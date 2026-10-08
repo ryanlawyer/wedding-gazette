@@ -94,3 +94,28 @@ describe('Toolbar photobook', () => {
     expect(screen.queryByRole('dialog', { name: 'Photobook' })).toBeNull()
   })
 })
+
+describe('Toolbar remote change notice', () => {
+  it('shows nothing unless the paper changed elsewhere', () => {
+    render(<Toolbar />)
+    expect(screen.queryByTestId('remote-change')).toBeNull()
+  })
+  it('shows the notice with its own Reload button', () => {
+    render(<Toolbar remoteChanged />)
+    const notice = screen.getByTestId('remote-change')
+    expect(notice).toHaveTextContent('This paper was changed elsewhere')
+    expect(notice).not.toHaveTextContent('unsaved')
+    expect(within(notice).getByRole('button', { name: 'Reload to see changes' })).toBeInTheDocument()
+  })
+  it('warns that reloading discards unsaved edits', () => {
+    useEditorStore.setState({ dirty: true })
+    render(<Toolbar remoteChanged />)
+    expect(screen.getByTestId('remote-change')).toHaveTextContent('Reloading discards your unsaved edits')
+  })
+  it('leaves the conflict message and button alone when a save already hit the conflict', () => {
+    useEditorStore.setState({ saveState: 'conflict' })
+    render(<Toolbar remoteChanged />)
+    expect(screen.queryByTestId('remote-change')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
+  })
+})

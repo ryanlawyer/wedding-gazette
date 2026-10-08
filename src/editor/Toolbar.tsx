@@ -22,7 +22,7 @@ const saveLabel = (saveState: SaveState, dirty: boolean): string => {
 
 const ICON_BTN = 'flex h-[30px] w-[34px] items-center justify-center rounded text-ink hover:bg-panel disabled:text-stone disabled:hover:bg-transparent'
 
-export function Toolbar() {
+export function Toolbar({ remoteChanged = false }: { remoteChanged?: boolean }) {
   const title = useEditorStore((s) => s.doc?.title ?? '')
   const zoom = useEditorStore((s) => s.zoom)
   const setZoom = useEditorStore((s) => s.setZoom)
@@ -56,6 +56,15 @@ export function Toolbar() {
           <strong className="truncate font-title text-[17px] font-semibold">{title}</strong>
         </div>
         <div className="flex-1" />
+        {remoteChanged && saveState !== 'conflict' && (
+          <div role="status" data-testid="remote-change" className="flex max-w-[34rem] items-center gap-3 rounded border border-rule bg-field px-3 py-1 text-xs text-body">
+            <span>
+              This paper was changed elsewhere (for example by Claude). Reload to see the changes.
+              {dirty && ' Reloading discards your unsaved edits.'}
+            </span>
+            <button type="button" className="btn shrink-0" onClick={() => window.location.reload()}>Reload to see changes</button>
+          </div>
+        )}
         <div className="flex items-center gap-1 rounded-md border border-rule bg-field p-[3px]">
           <button type="button" aria-label="Undo" onClick={undo} disabled={!canUndo} className={ICON_BTN}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="M5 3L2 6l3 3" /><path d="M2 6h7a4 4 0 010 8H7" /></svg>

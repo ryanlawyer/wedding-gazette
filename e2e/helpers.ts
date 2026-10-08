@@ -25,3 +25,19 @@ export async function newPaper(page: Page, couple = 'Ryan and Nicole'): Promise<
 export async function addToPage(page: Page, label: string): Promise<void> {
   await page.getByRole('group', { name: 'Add to page' }).getByRole('button', { name: label, exact: true }).click()
 }
+
+/**
+ * Saves the open paper from outside the editor, the way the connector does:
+ * a PUT of the whole doc with the current saved revision, using the page's session cookies.
+ */
+export async function changeOutOfBand(page: Page, title: string): Promise<void> {
+  const id = page.url().split('/').pop()
+  const read = async (path: string) => ((await (await page.request.get(`/api/publications/${id}/${path}`)).json()) as { data: never }).data
+  const { revision } = (await read('revision')) as { revision: number }
+  const doc = (await read('doc')) as { title: string }
+  const res = await page.request.put(`/api/publications/${id}/doc`, {
+    headers: { 'x-base-revision': String(revision) },
+    data: { ...doc, title },
+  })
+  expect(res.ok()).toBe(true)
+}

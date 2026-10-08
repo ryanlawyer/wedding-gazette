@@ -11,6 +11,7 @@ import { useEditorStore } from './store'
 import { Toolbar } from './Toolbar'
 import { useAutosave } from './useAutosave'
 import { useKeyboard } from './useKeyboard'
+import { useRemoteChanges } from './useRemoteChanges'
 
 export function Editor({ doc, revision, content }: { doc: PublicationDoc; revision: number; content: ContentMap }) {
   const load = useEditorStore((s) => s.load)
@@ -28,10 +29,11 @@ export function Editor({ doc, revision, content }: { doc: PublicationDoc; revisi
   }, [doc, revision, content, load, setContent])
   useKeyboard()
   useAutosave()
+  const remoteChanged = useRemoteChanges()
   if (!ready) return null
   return (
     <div className="desk flex h-screen flex-col overflow-hidden">
-      <Toolbar />
+      <Toolbar remoteChanged={remoteChanged} />
       <div className="flex min-h-0 flex-1">
         <PageRail />
         <Canvas />
