@@ -35,7 +35,8 @@ describe('discovery', () => {
       authorization_endpoint: `${ORIGIN}/oauth/authorize`,
       token_endpoint: `${ORIGIN}/oauth/token`,
       response_types_supported: ['code'],
-      grant_types_supported: ['authorization_code'],
+      grant_types_supported: ['authorization_code', 'refresh_token'],
+      scopes_supported: ['offline_access'],
       code_challenge_methods_supported: ['S256'],
       token_endpoint_auth_methods_supported: ['none'],
     })
@@ -130,12 +131,12 @@ describe('/oauth/authorize', () => {
 })
 
 describe('/oauth/token', () => {
-  it('trades a code and verifier for a 30-day bearer token with no refresh token', async () => {
+  it('trades a code and verifier for a 24-hour bearer token and a refresh token', async () => {
     const { verifier, challenge } = pkce()
     const res = await tokenEndpoint(tokenPost(tokenFields(await signIn(challenge), verifier)))
     expect(res.status).toBe(200)
     const body = await res.json()
-    expect(body).toEqual({ access_token: expect.any(String), token_type: 'Bearer', expires_in: 60 * 60 * 24 * 30 })
+    expect(body).toEqual({ access_token: expect.any(String), token_type: 'Bearer', expires_in: 60 * 60 * 24, refresh_token: expect.any(String) })
   })
   it('refuses a PKCE mismatch with invalid_grant', async () => {
     const { challenge } = pkce()
@@ -172,10 +173,68 @@ describe('/oauth/token', () => {
     const code = await signIn(challenge)
     const wrongRedirect = await tokenEndpoint(tokenPost(tokenFields(code, verifier, { redirect_uri: 'https://claude.ai/other' })))
     expect((await wrongRedirect.json()).error).toBe('invalid_grant')
-    const badGrant = await tokenEndpoint(tokenPost(tokenFields(code, verifier, { grant_type: 'refresh_token' })))
+    const badGrant = await tokenEndpoint(tokenPost(tokenFields(code, verifier, { grant_type: 'password' })))
     expect((await badGrant.json()).error).toBe('unsupported_grant_type')
     const json = await tokenEndpoint(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }))
     expect((await json.json()).error).toBe('invalid_request')
+  })
+})
+
+describe('Claude Code loopback redirect', () => {
+  const LOCAL = 'http://localhost:53682/callback'
+  it('signs in with a localhost callback, names Claude Code on the page, and reaches a working token', async () => {
+    const { verifier, challenge } = pkce()
+    const html = await authorizeForm(get(form(authParams(challenge, { redirect_uri: LOCAL, scope: 'offline_access' })))).text()
+    expect(html).toContain('Claude Code on this computer (localhost)')
+    const res = await authorizeSubmit(authorizePost(authParams(challenge, { redirect_uri: LOCAL }), PASSPHRASE))
+    const target = new URL(res.headers.get('location') ?? '')
+    expect(`${target.origin}${target.pathname}`).toBe(LOCAL)
+    const token = await tokenEndpoint(tokenPost(tokenFields(target.searchParams.get('code') ?? '', verifier, { redirect_uri: LOCAL })))
+    const { access_token: accessToken } = await token.json()
+    expect((await handleMcp(mcpPost(accessToken, rpc('tools/list')))).status).toBe(200)
+  })
+  it('accepts a 127.0.0.1 callback', () => {
+    const res = authorizeForm(get(form(authParams(pkce().challenge, { redirect_uri: 'http://127.0.0.1:8080/callback' }))))
+    expect(res.status).toBe(200)
+  })
+  it('shows the error page for a non-loopback http host, and never redirects', async () => {
+    const params = authParams(pkce().challenge, { redirect_uri: 'http://evil.example/callback' })
+    expect(authorizeForm(get(form(params))).status).toBe(400)
+    const post = await authorizeSubmit(authorizePost(params, PASSPHRASE))
+    expect(post.status).toBe(400)
+    expect(post.headers.get('location')).toBeNull()
+  })
+})
+
+describe('refresh grant', () => {
+  async function firstTokens() {
+    const { verifier, challenge } = pkce()
+    const res = await tokenEndpoint(tokenPost(tokenFields(await signIn(challenge), verifier)))
+    return (await res.json()) as { access_token: string; refresh_token: string }
+  }
+  const refresh = (token: string) => tokenPost({ grant_type: 'refresh_token', refresh_token: token, client_id: 'gazette-desk' })
+
+  it('returns a working access token and a new refresh token', async () => {
+    const first = await firstTokens()
+    const res = await tokenEndpoint(refresh(first.refresh_token))
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(body.refresh_token).toEqual(expect.any(String))
+    expect(body.refresh_token).not.toBe(first.refresh_token)
+    expect((await handleMcp(mcpPost(body.access_token, rpc('tools/list')))).status).toBe(200)
+  })
+  it('refuses an access token or an auth code sent as a refresh token with invalid_grant', async () => {
+    const first = await firstTokens()
+    const code = await signIn(pkce().challenge)
+    for (const token of [first.access_token, code]) {
+      const res = await tokenEndpoint(refresh(token))
+      expect(res.status).toBe(400)
+      expect((await res.json()).error).toBe('invalid_grant')
+    }
+  })
+  it('does not let a refresh token act as an access token', async () => {
+    const first = await firstTokens()
+    expect((await handleMcp(mcpPost(first.refresh_token, rpc('tools/list')))).status).toBe(401)
   })
 })
 

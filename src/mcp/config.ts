@@ -5,6 +5,19 @@ export const CLIENT_ID = 'gazette-desk'
 /** The only redirect Claude's hosted apps (web, Desktop, mobile, Cowork) use. */
 export const REDIRECT_URI = 'https://claude.ai/api/mcp/auth_callback'
 
+/** Claude Code's local callback: plain http on localhost or 127.0.0.1, an explicit port, path /callback, nothing else. */
+const LOOPBACK = /^http:\/\/(?:localhost|127\.0\.0\.1):([1-9][0-9]{3,4})\/callback$/
+
+/** True for a Claude Code loopback redirect with a port from 1024 to 65535. */
+export function isLoopbackRedirect(uri: string): boolean {
+  const match = LOOPBACK.exec(uri)
+  const port = match ? Number(match[1]) : NaN
+  return port >= 1024 && port <= 65535
+}
+
+/** True for the exact claude.ai callback or a Claude Code loopback callback. Compared as strings, never parsed loosely. */
+export const isAllowedRedirect = (uri: string): boolean => uri === REDIRECT_URI || isLoopbackRedirect(uri)
+
 export interface ConnectorConfig {
   secret: string
   /** The issuer: scheme + host, no trailing slash. */

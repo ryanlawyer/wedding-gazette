@@ -1,4 +1,4 @@
-import { REDIRECT_URI } from './config'
+import { isLoopbackRedirect } from './config'
 import type { AuthorizeParams } from './authorizeParams'
 
 const escapeHtml = (s: string): string =>
@@ -33,9 +33,13 @@ export const errorPage = (message: string): string => shell('Connector sign-in',
 
 const hidden = (name: string, value: string) => `<input type="hidden" name="${name}" value="${escapeHtml(value)}">`
 
-/** The passphrase form. It names the host that will receive the sign-in (claude.ai), as the MCP spec asks. */
+/** Who receives the code: Claude Code on this computer for a loopback redirect, else the redirect's host (claude.ai). */
+const recipient = (redirectUri: string): string =>
+  isLoopbackRedirect(redirectUri) ? 'Claude Code on this computer (localhost)' : new URL(redirectUri).host
+
+/** The passphrase form. It names the host that will receive the sign-in, as the MCP spec asks. */
 export function signInPage(p: AuthorizeParams, error?: string): string {
-  const host = escapeHtml(new URL(REDIRECT_URI).host)
+  const host = escapeHtml(recipient(p.redirectUri))
   return shell('Connect Claude to the Gazette desk', `
 <p><strong>Connect Claude to the Gazette desk.</strong> Signing in lets <strong>${host}</strong> read and work on your papers.</p>
 <form method="post" action="/oauth/authorize">
