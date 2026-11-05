@@ -41,7 +41,16 @@ test('Claude connector: discovery, passphrase sign-in, token, then list_papers',
     },
   })
   expect(tokenRes.status()).toBe(200)
-  const { access_token: token } = await tokenRes.json()
+  const first = await tokenRes.json()
+  expect(first.refresh_token).toBeTruthy()
+
+  // Trade the refresh token for a new pair, the way Claude does when the 24-hour access token runs out.
+  const refreshRes = await request.post(meta.authorization_servers[0] + '/oauth/token', {
+    form: { grant_type: 'refresh_token', refresh_token: first.refresh_token, client_id: 'gazette-desk' },
+  })
+  expect(refreshRes.status()).toBe(200)
+  const { access_token: token, refresh_token: next } = await refreshRes.json()
+  expect(next).toBeTruthy()
 
   const list = await request.post(meta.resource, {
     headers: { authorization: `Bearer ${token}`, accept: 'application/json, text/event-stream' },

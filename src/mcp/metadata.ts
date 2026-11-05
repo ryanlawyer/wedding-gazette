@@ -18,7 +18,9 @@ export function authorizationServerMetadata(req: Request): Response {
     authorization_endpoint: `${c.origin}/oauth/authorize`,
     token_endpoint: `${c.origin}/oauth/token`,
     response_types_supported: ['code'],
-    grant_types_supported: ['authorization_code'],
+    grant_types_supported: ['authorization_code', 'refresh_token'],
+    // Listed so Claude Code asks for it and keeps the refresh token; the authorize endpoint ignores scope.
+    scopes_supported: ['offline_access'],
     code_challenge_methods_supported: ['S256'],
     token_endpoint_auth_methods_supported: ['none'],
   })

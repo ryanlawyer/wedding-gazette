@@ -38,8 +38,8 @@ export const tokenPost = (fields: Record<string, string>): Request =>
   new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'content-type': FORM }, body: new URLSearchParams(fields) })
 
 /** Sign in with the right passphrase and return the code Claude would receive. */
-export async function signIn(challenge: string, ip = '203.0.113.7'): Promise<string> {
-  const res = await authorizeSubmit(authorizePost(authParams(challenge), PASSPHRASE, ip))
+export async function signIn(challenge: string, ip = '203.0.113.7', over: Record<string, string> = {}): Promise<string> {
+  const res = await authorizeSubmit(authorizePost(authParams(challenge, over), PASSPHRASE, ip))
   const code = new URL(res.headers.get('location') ?? 'https://none.invalid').searchParams.get('code')
   if (!code) throw new Error(`sign-in did not redirect (status ${res.status})`)
   return code
