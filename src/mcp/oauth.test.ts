@@ -6,7 +6,8 @@ import { authorizeLimiter } from './authLimiter'
 import { authorizationServerMetadata, protectedResourceMetadata } from './metadata'
 import { handleMcp } from './endpoint'
 import { tokenEndpoint } from './token'
-import { issueAuthCode } from './tokens'
+import { decodeJwt } from 'jose'
+import { issueAuthCode, issueRefreshToken } from './tokens'
 import {
   authorizePost, authParams, baseEnv, getAccessToken, mcpPost, ORIGIN, PASSPHRASE, pkce, rpc, signIn, tokenFields, tokenPost,
 } from './testSupport'
@@ -231,6 +232,24 @@ describe('refresh grant', () => {
       expect(res.status).toBe(400)
       expect((await res.json()).error).toBe('invalid_grant')
     }
+  })
+  it('caps a refresh chain at 90 days after the passphrase sign-in', async () => {
+    const cfg = { secret: baseEnv.MCP_TOKEN_SECRET, origin: ORIGIN, mcpUrl: `${ORIGIN}/api/mcp` }
+    const DAY = 24 * 60 * 60
+    const now = Math.floor(Date.now() / 1000)
+    const yesterdayMs = (now - DAY) * 1000
+    // Signed in 89 days ago, last refreshed yesterday: still works, and the new token ends at the 90-day cap.
+    const recent = await issueRefreshToken(cfg, 'gazette-desk', now - 89 * DAY, yesterdayMs)
+    const ok = await tokenEndpoint(refresh(recent))
+    expect(ok.status).toBe(200)
+    const next = decodeJwt((await ok.json()).refresh_token)
+    expect(next.sat).toBe(now - 89 * DAY)
+    expect(next.exp).toBe(now + DAY)
+    // Signed in 91 days ago: refused even though this token itself has not expired.
+    const old = await issueRefreshToken(cfg, 'gazette-desk', now - 91 * DAY, yesterdayMs)
+    const refused = await tokenEndpoint(refresh(old))
+    expect(refused.status).toBe(400)
+    expect((await refused.json()).error).toBe('invalid_grant')
   })
   it('does not let a refresh token act as an access token', async () => {
     const first = await firstTokens()

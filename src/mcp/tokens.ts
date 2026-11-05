@@ -7,6 +7,8 @@ export const CODE_TTL_SECONDS = 60
 export const ACCESS_TOKEN_TTL_SECONDS = 60 * 60 * 24
 /** Thirty days, renewed on every refresh, so a connector in use never asks for the passphrase again. */
 export const REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30
+/** No refresh chain outlives this, counted from the passphrase sign-in that started it. */
+export const SIGN_IN_MAX_AGE_SECONDS = 60 * 60 * 24 * 90
 
 const key = (secret: string) => new TextEncoder().encode(secret)
 const tokenEndpoint = (c: ConnectorConfig) => `${c.origin}/oauth/token`
@@ -79,28 +81,44 @@ export async function issueAccessToken(c: ConnectorConfig, nowMs = Date.now()): 
 /**
  * A stateless refresh token: audience = the token endpoint (never the MCP URL, so it is not an access token),
  * use = 'mcp-refresh' (so an auth code, which shares the audience, is not one either).
+ * `sat` is the passphrase sign-in time; it is copied on every refresh and caps the chain at 90 days.
  */
-export async function issueRefreshToken(c: ConnectorConfig, clientId: string, nowMs = Date.now()): Promise<string> {
+export async function issueRefreshToken(
+  c: ConnectorConfig, clientId: string, signedInAt: number, nowMs = Date.now(),
+): Promise<string> {
   const iat = Math.floor(nowMs / 1000)
-  return new SignJWT({ use: 'mcp-refresh', cid: clientId })
+  const exp = Math.min(iat + REFRESH_TOKEN_TTL_SECONDS, signedInAt + SIGN_IN_MAX_AGE_SECONDS)
+  return new SignJWT({ use: 'mcp-refresh', cid: clientId, sat: signedInAt })
     .setProtectedHeader({ alg: 'HS256' })
     .setJti(randomUUID())
     .setIssuer(c.origin).setAudience(tokenEndpoint(c))
-    .setIssuedAt(iat).setExpirationTime(iat + REFRESH_TOKEN_TTL_SECONDS)
+    .setIssuedAt(iat).setExpirationTime(exp)
     .sign(key(c.secret))
 }
 
-/** The client a refresh token was issued to, or null if it is not a valid, unexpired refresh token. */
-export async function readRefreshToken(c: ConnectorConfig, token: string, nowMs = Date.now()): Promise<string | null> {
+export interface RefreshGrant {
+  clientId: string
+  /** Sign-in time in seconds. */
+  signedInAt: number
+}
+
+/** The client and sign-in time of a refresh token, or null if it is not a valid, unexpired refresh token. */
+export async function readRefreshToken(c: ConnectorConfig, token: string, nowMs = Date.now()): Promise<RefreshGrant | null> {
   try {
     const { payload } = await jwtVerify(token, key(c.secret), {
       algorithms: ['HS256'], issuer: c.origin, audience: tokenEndpoint(c), currentDate: new Date(nowMs),
     })
-    return payload.use === 'mcp-refresh' && typeof payload.cid === 'string' ? payload.cid : null
+    const { use, cid, sat } = payload
+    if (use !== 'mcp-refresh' || typeof cid !== 'string' || typeof sat !== 'number' || !Number.isInteger(sat)) return null
+    return { clientId: cid, signedInAt: sat }
   } catch {
     return null
   }
 }
+
+/** True once the sign-in that started a refresh chain is 90 days old or more. */
+export const signInTooOld = (signedInAt: number, nowMs = Date.now()): boolean =>
+  Math.floor(nowMs / 1000) - signedInAt >= SIGN_IN_MAX_AGE_SECONDS
 
 export async function verifyAccessToken(c: ConnectorConfig, token: string, nowMs = Date.now()): Promise<boolean> {
   try {
