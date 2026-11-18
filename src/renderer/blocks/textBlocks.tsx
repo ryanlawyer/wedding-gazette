@@ -39,7 +39,8 @@ function useOverflow<T extends HTMLElement>(deps: unknown[]) {
   const [over, setOver] = useState(false)
   useLayoutEffect(() => {
     const el = ref.current
-    if (el) setOver(el.scrollHeight > el.clientHeight + 1)
+    // Text that does not fit either runs past the bottom or spills into extra columns to the right.
+    if (el) setOver(el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
   return { ref, over }
@@ -48,7 +49,7 @@ function useOverflow<T extends HTMLElement>(deps: unknown[]) {
 function StoryBody({ article, block }: { article: Article; block: Block }) {
   const columns = num(block.style.columns, 2)
   const dropCap = block.style.dropCap !== false
-  const { ref, over } = useOverflow<HTMLDivElement>([article, block.wIn, block.hIn, columns])
+  const { ref, over } = useOverflow<HTMLDivElement>([article, block.wIn, block.hIn, columns, block.style.headSizePt, block.style.dropCap, block.style.kicker, block.style.jump])
   return (
     <div ref={ref} className="gz-story" data-overflow={over ? 'true' : 'false'} style={{ columnCount: columns }}>
       {block.style.kicker && <div className="gz-kicker">{str(block.style.kicker)}</div>}
