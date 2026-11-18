@@ -44,7 +44,7 @@
 
 /* ---------- stories ---------- */
 .gz-story {
-  height: 100%; overflow: hidden; column-gap: 0.16in; column-rule: var(--gz-column-rule); column-fill: auto;
+  height: 100%; overflow: hidden; column-gap: 0.16in; column-rule: var(--gz-column-rule); column-fill: balance;
   font-size: 9.5em; text-align: justify; hyphens: auto; line-height: 1.28;
 }
 .gz-story-head {
@@ -77,16 +77,20 @@
 .gz-rule-v { width: 0; height: 100%; border-top: 0; border-left: var(--gz-rule) solid var(--gz-ink); }
 
 /* ---------- ads ---------- */
+/* The ad is a size container: copy and headline grow with the box (9 pt copy at the smallest), and sit in the middle. */
 .gz-ad {
   height: 100%; overflow: hidden; padding: 0.6em; border: calc(var(--gz-rule) * 3) solid var(--gz-ink);
   text-align: center; font-family: var(--gz-font-sans); font-size: 9em;
+  container-type: size; display: flex; flex-direction: column; justify-content: center;
 }
-.gz-ad-head { font-family: var(--gz-font-display); font-size: 3em; line-height: 0.95; text-transform: var(--gz-headline-case); margin-bottom: 0.2em; }
+.gz-ad > p { font-size: clamp(1em, min(6cqw, 5cqh), 2em); }
+.gz-ad-head { font-family: var(--gz-font-display); font-size: clamp(3em, min(17cqw, 13cqh), 5.5em); line-height: 0.95; text-transform: var(--gz-headline-case); margin-bottom: 0.2em; }
 .gz-ad p + p { margin-top: 0.3em; }
-.gz-ad-classified { border-width: var(--gz-rule); text-align: left; font-family: var(--gz-font-body); }
+.gz-ad-classified { border-width: var(--gz-rule); text-align: left; font-family: var(--gz-font-body); justify-content: flex-start; }
+.gz-ad-classified > p { font-size: 1em; }
 .gz-ad-classified .gz-ad-head { font-size: 1.2em; font-family: var(--gz-font-sans); font-weight: 800; }
 .gz-ad-sponsor { border-style: double; border-width: calc(var(--gz-rule) * 6); }
-.gz-ad-illustration { position: relative; overflow: hidden; margin: 0.3em auto; max-height: 60%; }
+.gz-ad-illustration { position: relative; overflow: hidden; margin: 0.3em auto; max-height: 60%; flex: 0 1 auto; min-height: 0; }
 .gz-ad-illustration img { display: block; width: 100%; height: 100%; object-fit: contain; }
 
 /* ---------- extras ---------- */

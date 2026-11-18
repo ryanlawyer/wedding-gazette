@@ -39,7 +39,8 @@ function useOverflow<T extends HTMLElement>(deps: unknown[]) {
   const [over, setOver] = useState(false)
   useLayoutEffect(() => {
     const el = ref.current
-    if (el) setOver(el.scrollHeight > el.clientHeight + 1)
+    // Text that does not fit either runs past the bottom or spills into extra columns to the right.
+    if (el) setOver(el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
   return { ref, over }

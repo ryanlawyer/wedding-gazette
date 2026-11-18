@@ -82,6 +82,18 @@ describe('box tools', () => {
     expect((await tool('remove_box', { paperId, boxId: id })).isError).toBe(false)
   })
 
+  it('sets columns and headline size on a story box, and refuses them on an ad box', async () => {
+    const story = (await tool('add_box', { paperId, pageIndex: 0, kind: 'story', xIn: 1, yIn: 1, wIn: 4, hIn: 4 })).json().box.id
+    const set = (await tool('update_box', { paperId, boxId: story, columns: 3, headlineSizePt: 60 })).json()
+    expect(set.box).toMatchObject({ id: story, columns: 3, headlineSizePt: 60 })
+    expect((await paper()).pages[0].boxes.find((b: { id: string }) => b.id === story)).toMatchObject({ columns: 3, headlineSizePt: 60 })
+    const ad = (await tool('add_box', { paperId, pageIndex: 0, kind: 'ad', xIn: 1, yIn: 6, wIn: 3, hIn: 3 })).json().box.id
+    expect((await tool('update_box', { paperId, boxId: ad, columns: 2 })).isError).toBe(true)
+    expect((await tool('update_box', { paperId, boxId: ad, headlineSizePt: 40 })).isError).toBe(true)
+    await tool('update_box', { paperId, boxId: story, locked: true })
+    expect((await tool('update_box', { paperId, boxId: story, columns: 2 })).isError).toBe(true)
+  })
+
   it('headline boxes take text', async () => {
     const box = (await tool('add_box', { paperId, pageIndex: 0, kind: 'headline', xIn: 1, yIn: 1, wIn: 5, hIn: 1, text: 'VOWS EXCHANGED' })).json().box
     expect((await paper()).pages[0].boxes.find((b: { id: string }) => b.id === box.id).content).toEqual({ type: 'text', text: 'VOWS EXCHANGED' })

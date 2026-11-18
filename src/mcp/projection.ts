@@ -15,9 +15,20 @@ const boxContent = (c: BlockContent) => {
   }
 }
 
+/** Column count and headline size of a story box, only when set. */
+export const storyStyleView = (b: Block) => {
+  if (b.kind !== 'story') return {}
+  const { columns, headSizePt } = b.style
+  return {
+    ...(typeof columns === 'number' && { columns }),
+    ...(typeof headSizePt === 'number' && { headlineSizePt: headSizePt }),
+  }
+}
+
 const box = (b: Block) => ({
   id: b.id, kind: b.kind, xIn: b.xIn, yIn: b.yIn, wIn: b.wIn, hIn: b.hIn,
   rotationDeg: b.rotationDeg, z: b.z, locked: b.locked, content: boxContent(b.content),
+  ...storyStyleView(b),
 })
 
 export function paperView(doc: PublicationDoc, revision: number | null) {
