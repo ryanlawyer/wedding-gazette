@@ -49,7 +49,7 @@ function useOverflow<T extends HTMLElement>(deps: unknown[]) {
 function StoryBody({ article, block }: { article: Article; block: Block }) {
   const columns = num(block.style.columns, 2)
   const dropCap = block.style.dropCap !== false
-  const { ref, over } = useOverflow<HTMLDivElement>([article, block.wIn, block.hIn, columns])
+  const { ref, over } = useOverflow<HTMLDivElement>([article, block.wIn, block.hIn, columns, block.style.headSizePt, block.style.dropCap, block.style.kicker, block.style.jump])
   return (
     <div ref={ref} className="gz-story" data-overflow={over ? 'true' : 'false'} style={{ columnCount: columns }}>
       {block.style.kicker && <div className="gz-kicker">{str(block.style.kicker)}</div>}
