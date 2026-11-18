@@ -22,6 +22,7 @@ const text = z.string().max(2_000).describe('The words in a headline or pull-quo
 const boxIdArg = z.string().min(1).max(100).describe('A box id from get_paper')
 
 const columns = z.number().int().min(1).max(6).describe('Number of text columns in a story box (1 to 6)')
+const dropCap = z.boolean().describe('Whether a story box starts with a drop cap (default true)')
 const headlineSizePt = z.number().min(12).max(96).describe('Headline size in points for a story box (12 to 96)')
 
 const boxSummary = (b: Block, pageIndex: number) => ({
@@ -62,23 +63,23 @@ export const addBoxTool = defineTool({
 export const updateBoxTool = defineTool({
   name: 'update_box',
   title: 'Change a box',
-  description: 'Move, resize, rotate, lock or unlock a box, or change the text of a headline or pullquote box. For a story box you can also set `columns` (1 to 6) and `headlineSizePt` (12 to 96); these are refused on other boxes. Only the fields you give change. A locked box cannot move, resize or change until you unlock it (locked: false) in the same call. Returns the box and the new revision.',
+  description: 'Move, resize, rotate, lock or unlock a box, or change the text of a headline or pullquote box. For a story box you can also set `columns` (1 to 6), `headlineSizePt` (12 to 96) and `dropCap` (false turns the drop cap off); these are refused on other boxes. Only the fields you give change. A locked box cannot move, resize or change until you unlock it (locked: false) in the same call. Returns the box and the new revision.',
   inputSchema: {
     paperId: paperIdArg, boxId: boxIdArg, xIn: xIn.optional(), yIn: yIn.optional(), wIn: wIn.optional(), hIn: hIn.optional(),
     rotationDeg: rotationDeg.optional(), locked: z.boolean().optional(), text: text.optional(),
-    columns: columns.optional(), headlineSizePt: headlineSizePt.optional(),
+    columns: columns.optional(), headlineSizePt: headlineSizePt.optional(), dropCap: dropCap.optional(),
   },
   readOnly: false,
-  run: ({ paperId, boxId, text: words, columns: cols, headlineSizePt: headPt, ...change }) => editPaper(paperId, async (doc) => {
+  run: ({ paperId, boxId, text: words, columns: cols, headlineSizePt: headPt, dropCap: drop, ...change }) => editPaper(paperId, async (doc) => {
     const { page, block } = requireBox(doc, boxId)
     const patch = Object.fromEntries(Object.entries(change).filter(([, v]) => v !== undefined)) as Partial<Block>
-    const styleChange = cols !== undefined || headPt !== undefined
-    if (Object.keys(patch).length === 0 && words === undefined && !styleChange) throw new ToolError('Nothing to change: give a position, size, rotation, locked, text, columns or headlineSizePt.')
+    const styleChange = cols !== undefined || headPt !== undefined || drop !== undefined
+    if (Object.keys(patch).length === 0 && words === undefined && !styleChange) throw new ToolError('Nothing to change: give a position, size, rotation, locked, text, columns, headlineSizePt or dropCap.')
     const geometry = ['xIn', 'yIn', 'wIn', 'hIn', 'rotationDeg'].some((k) => k in patch)
     if (block.locked && patch.locked !== false && (geometry || words !== undefined || styleChange)) throw new ToolError('That box is locked. Set locked: false in the same call to change it.')
     if (words !== undefined) requireTextKind(block.kind)
-    if (styleChange && block.kind !== 'story') throw new ToolError(`Columns and headline size only apply to story boxes; this is a ${block.kind} box.`)
-    if (styleChange) patch.style = { ...block.style, ...(cols !== undefined && { columns: cols }), ...(headPt !== undefined && { headSizePt: headPt }) }
+    if (styleChange && block.kind !== 'story') throw new ToolError(`Columns, headline size and drop cap only apply to story boxes; this is a ${block.kind} box.`)
+    if (styleChange) patch.style = { ...block.style, ...(cols !== undefined && { columns: cols }), ...(headPt !== undefined && { headSizePt: headPt }), ...(drop !== undefined && { dropCap: drop }) }
     const size = { wIn: patch.wIn ?? block.wIn, hIn: patch.hIn ?? block.hIn }
     const pos = geometry ? keepReachable({ xIn: patch.xIn ?? block.xIn, yIn: patch.yIn ?? block.yIn }, size, doc) : {}
     const next = updateBlock(doc, boxId, { ...patch, ...pos, ...(words !== undefined && { content: { type: 'text' as const, text: words } }) })

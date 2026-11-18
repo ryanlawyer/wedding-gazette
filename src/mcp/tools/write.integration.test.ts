@@ -87,9 +87,13 @@ describe('box tools', () => {
     const set = (await tool('update_box', { paperId, boxId: story, columns: 3, headlineSizePt: 60 })).json()
     expect(set.box).toMatchObject({ id: story, columns: 3, headlineSizePt: 60 })
     expect((await paper()).pages[0].boxes.find((b: { id: string }) => b.id === story)).toMatchObject({ columns: 3, headlineSizePt: 60 })
+    const off = (await tool('update_box', { paperId, boxId: story, dropCap: false })).json()
+    expect(off.box).toMatchObject({ columns: 3, dropCap: false })
+    expect((await paper()).pages[0].boxes.find((b: { id: string }) => b.id === story)).toMatchObject({ dropCap: false })
     const ad = (await tool('add_box', { paperId, pageIndex: 0, kind: 'ad', xIn: 1, yIn: 6, wIn: 3, hIn: 3 })).json().box.id
     expect((await tool('update_box', { paperId, boxId: ad, columns: 2 })).isError).toBe(true)
     expect((await tool('update_box', { paperId, boxId: ad, headlineSizePt: 40 })).isError).toBe(true)
+    expect((await tool('update_box', { paperId, boxId: ad, dropCap: false })).isError).toBe(true)
     await tool('update_box', { paperId, boxId: story, locked: true })
     expect((await tool('update_box', { paperId, boxId: story, columns: 2 })).isError).toBe(true)
   })

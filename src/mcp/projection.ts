@@ -18,10 +18,11 @@ const boxContent = (c: BlockContent) => {
 /** Column count and headline size of a story box, only when set. */
 export const storyStyleView = (b: Block) => {
   if (b.kind !== 'story') return {}
-  const { columns, headSizePt } = b.style
+  const { columns, headSizePt, dropCap } = b.style
   return {
     ...(typeof columns === 'number' && { columns }),
     ...(typeof headSizePt === 'number' && { headlineSizePt: headSizePt }),
+    ...(dropCap === false && { dropCap: false }),
   }
 }
 
