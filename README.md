@@ -48,6 +48,19 @@ npm run test:e2e
 
 The integration and end-to-end tests need the Docker database. The end-to-end tests need `AI_PROVIDER="fake"` in `.env`.
 
+## Local gates
+
+```bash
+E2E_PORT=3109 npm run gates
+```
+
+Runs lint, typecheck, unit, integration, build, and end-to-end tests in order and prints one summary line per gate under the commit it ran at. It first stops whatever is listening on `E2E_PORT`, so the end-to-end tests start a fresh dev server. Gotchas:
+
+- `npm install` rewrites `package-lock.json`. Unless you changed dependencies, revert it: `git checkout package-lock.json`.
+- The first end-to-end run on a machine needs `npx playwright install chromium`.
+- Comment out `INTERNAL_URL` in `.env` before running the gates. The end-to-end tests set it themselves; left in `.env`, it fails a unit test and the PDF export integration test when no dev server is running.
+- A dev server you started yourself and left running is reused by the end-to-end tests. If you edit files while it runs, it can serve a mix of old and new code; stop it (or use `npm run gates`, which does) before trusting a result.
+
 ## Deploy to Render
 
 `render.yaml` creates a Postgres database and a Docker web service with a 5 GB disk for photos and PDFs. In the Render dashboard, create a Blueprint from this repo, then set `EDITOR_PASSPHRASE` and `ANTHROPIC_API_KEY`. Migrations run on every start. The disk requires a paid instance. Starter (512 MB) should handle JPEG uploads and PDF export; if HEIC uploads or exports of photo-heavy papers restart the service, move to Standard (2 GB).

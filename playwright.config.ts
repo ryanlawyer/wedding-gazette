@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test'
 
-// Each parallel worktree runs on its own port (E2E_PORT); the canonical checkout uses 3000.
+// Each worktree runs e2e on its own port (E2E_PORT); 3000 is only the fallback when none is set.
 const port = Number(process.env.E2E_PORT || 3000)
 
 export default defineConfig({
