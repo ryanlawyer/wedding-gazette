@@ -44,3 +44,17 @@ Work may run as several concurrent agent sessions, each in its own git worktree.
 - **Sensitive surfaces take the deep review tier:** `prisma/**`, `src/auth/**`, `src/middleware.ts`, `src/lib/clientIp.ts`, `src/settings/**` and anything handling API keys, `src/reader/**`, `src/app/read/**`, `src/app/api/read/**`, `src/photos/storage.ts`, `Dockerfile`, `render.yaml`, `.github/workflows/**`, and `package-lock.json`. Independent review: `git diff origin/master...HEAD | scripts/codex-review.sh review-deep "<prompt>"` (pipe the diff on stdin; an unpiped run hangs). Everything else: `review-fast`. Put a `VERDICT: <verdict> @ <head SHA>` line in every PR body; any push after the review voids it.
 - **Gates:** put the `npm run gates` summary lines in your PR body. An empty or skipped gate never reads as passing.
 - **Never merge or deploy.** Merging to `master` deploys to production automatically. Never print secrets, `.env` contents, API keys, or connection strings.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues on `ryanlawyer/wedding-gazette` (via `gh`). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
