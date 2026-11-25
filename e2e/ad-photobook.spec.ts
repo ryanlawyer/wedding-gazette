@@ -1,16 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
-import { readFileSync } from 'node:fs'
-import { createSessionToken, SESSION_COOKIE } from '../src/auth/session'
-import { addToPage, newPaper } from './helpers'
-
-// Sign in with a session cookie: the login form is rate limited (5 attempts per 15 minutes).
-async function signIn(page: Page): Promise<void> {
-  const line = readFileSync('.env', 'utf8').split(/\r?\n/).find((l) => l.startsWith('SESSION_SECRET='))
-  const secret = line ? line.slice('SESSION_SECRET='.length).replace(/^"|"$/g, '') : ''
-  await page.context().addCookies([{ name: SESSION_COOKIE, value: await createSessionToken(secret), domain: 'localhost', path: '/' }])
-  await page.goto('/editor')
-}
+import { addToPage, newPaper, signIn } from './helpers'
 
 // A wide green "logo" on white: it must show whole in the ad (not cropped) and print gray.
 const logo = () =>
