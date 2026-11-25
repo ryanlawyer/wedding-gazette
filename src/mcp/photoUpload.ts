@@ -15,6 +15,13 @@ const AUDIENCE = 'gazette:photo-upload'
 const USE = 'photo-upload'
 
 const key = (secret: string) => new TextEncoder().encode(secret)
+/**
+ * Random per server process. Spent ids live in memory, so a restart forgets them; tokens from before the
+ * restart carry another boot id and are refused, which keeps every token single use.
+ * Kept on globalThis: the MCP route (issues) and the upload route (reads) may be separate bundles in one process.
+ */
+const boot = globalThis as typeof globalThis & { __gazetteUploadBootId?: string }
+const BOOT_ID = (boot.__gazetteUploadBootId ??= randomUUID())
 
 export interface UploadGrant {
   paperId: string
@@ -27,7 +34,7 @@ export interface UploadGrant {
 export async function issueUploadToken(secret: string, paperId: string, caption?: string, nowMs = Date.now()): Promise<{ token: string; expiresAt: string }> {
   const iat = Math.floor(nowMs / 1000)
   const exp = iat + UPLOAD_TOKEN_TTL_SECONDS
-  const token = await new SignJWT({ use: USE, pid: paperId, ...(caption ? { cap: caption } : {}) })
+  const token = await new SignJWT({ use: USE, pid: paperId, bid: BOOT_ID, ...(caption ? { cap: caption } : {}) })
     .setProtectedHeader({ alg: 'HS256' })
     .setJti(randomUUID())
     .setAudience(AUDIENCE)
@@ -39,8 +46,8 @@ export async function issueUploadToken(secret: string, paperId: string, caption?
 export async function readUploadToken(secret: string, token: string, nowMs = Date.now()): Promise<UploadGrant | null> {
   try {
     const { payload } = await jwtVerify(token, key(secret), { algorithms: ['HS256'], audience: AUDIENCE, currentDate: new Date(nowMs) })
-    const { use, pid, cap, jti, exp } = payload
-    if (use !== USE || typeof pid !== 'string' || !jti || !exp) return null
+    const { use, pid, bid, cap, jti, exp } = payload
+    if (use !== USE || bid !== BOOT_ID || typeof pid !== 'string' || !jti || !exp) return null
     return { paperId: pid, caption: typeof cap === 'string' ? cap : undefined, jti, expSeconds: exp }
   } catch {
     return null

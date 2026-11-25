@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { SignJWT } from 'jose'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/data/prisma'
@@ -69,6 +70,14 @@ describe('create_photo_upload and the one-time upload route', () => {
     expect((await upload(old.token, jpegBlob())).status).toBe(401)
     expect((await upload(null, jpegBlob())).status).toBe(401)
     expect((await upload(token, jpegBlob())).status).toBe(401) // a connector access token is not an upload token
+  })
+
+  it('refuses a token issued before a server restart (another boot id)', async () => {
+    const iat = Math.floor(Date.now() / 1000)
+    const stale = await new SignJWT({ use: 'photo-upload', pid: paperId, bid: 'an-earlier-process' })
+      .setProtectedHeader({ alg: 'HS256' }).setJti('stale-1').setAudience('gazette:photo-upload')
+      .setIssuedAt(iat).setExpirationTime(iat + 60).sign(new TextEncoder().encode(baseEnv.MCP_TOKEN_SECRET))
+    expect((await upload(stale, jpegBlob())).status).toBe(401)
   })
 
   it('refuses a file that is not an image', async () => {
