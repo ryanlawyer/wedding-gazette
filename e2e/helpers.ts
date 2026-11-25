@@ -1,4 +1,4 @@
-import { type Page, expect } from '@playwright/test'
+import { type Locator, type Page, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 
 export const passphrase = (): string => {
@@ -40,4 +40,24 @@ export async function changeOutOfBand(page: Page, title: string): Promise<void> 
     data: { ...doc, title },
   })
   expect(res.ok()).toBe(true)
+}
+
+/**
+ * How many CSS px of the element a viewer can actually see: its box intersected with the
+ * viewport and with every ancestor that clips its overflow. Assert this, not `boundingBox()`,
+ * when a layout fix must keep something on screen at a given viewport.
+ */
+export async function visibleHeight(page: Page, locator: Locator): Promise<number> {
+  return locator.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    let top = Math.max(box.top, 0)
+    let bottom = Math.min(box.bottom, window.innerHeight)
+    for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+      if (getComputedStyle(a).overflowY === 'visible') continue
+      const clip = a.getBoundingClientRect()
+      top = Math.max(top, clip.top)
+      bottom = Math.min(bottom, clip.bottom)
+    }
+    return Math.max(0, Math.round(bottom - top))
+  })
 }
