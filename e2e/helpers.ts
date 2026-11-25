@@ -45,8 +45,9 @@ export async function changeOutOfBand(page: Page, title: string): Promise<void> 
 /**
  * How many CSS px of the element's height a viewer can actually see: its box intersected with
  * the viewport and with the inner (padding) box of every ancestor that clips its overflow.
- * The walk stops at a position: fixed element, whose ancestors do not clip it. Transforms on
- * ancestors are not accounted for. Zero when nothing of it is on screen. Assert this, not
+ * The walk stops at a position: fixed element, whose ancestors do not clip it. Not handled:
+ * transforms on ancestors, fixed elements contained by an ancestor (#38), and absolute elements
+ * under a static clipping parent (#39). Zero when nothing of it is on screen. Assert this, not
  * `boundingBox()`, when a layout fix must keep something on screen at a given viewport.
  */
 export async function visibleHeight(page: Page, locator: Locator): Promise<number> {
