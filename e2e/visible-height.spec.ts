@@ -29,3 +29,12 @@ test('visibleHeight counts only the part inside the viewport and every clipping 
   // A fixed sheet escapes its clipping parent: all 120px show.
   expect(await visibleHeight(page, page.locator('#sheet'))).toBe(120)
 })
+
+test('visibleHeight ignores a scroll-locked body, whose overflow clips the viewport, not the body box', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 320 })
+  await page.setContent(`
+    <style>body { margin: 0; height: 40px; overflow: hidden }</style>
+    <div id="content" style="height: 120px"></div>
+  `)
+  expect(await visibleHeight(page, page.locator('#content'))).toBe(120)
+})
