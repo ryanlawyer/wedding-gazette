@@ -35,4 +35,12 @@ describe('Flipbook swipe', () => {
     fireEvent.touchEnd(page, { changedTouches: [{ identifier: 1, clientX: 100, clientY: 100 }] })
     expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
   })
+  it('cancels a swipe when a second finger touches anywhere on the screen', () => {
+    render(<Flipbook doc={doc} content={emptyContentMap()} />)
+    const page = screen.getByTestId('flipbook-page')
+    fireEvent.touchStart(page, { touches: [{ identifier: 0, clientX: 300, clientY: 100 }] })
+    fireEvent.touchStart(document.body, { touches: [{ identifier: 0, clientX: 300, clientY: 100 }, { identifier: 1, clientX: 5, clientY: 5 }] })
+    fireEvent.touchEnd(page, { changedTouches: [{ identifier: 0, clientX: 100, clientY: 100 }] })
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
+  })
 })

@@ -80,4 +80,12 @@ describe('PhoneEditor', () => {
     open('Edit')
     expect(within(screen.getByRole('dialog', { name: 'Edit' })).getByRole('tab', { name: 'Layers' })).toHaveAttribute('aria-selected', 'true')
   })
+  it('moves focus into a sheet when its tool opens it, and back to the tool when it closes', () => {
+    render(<PhoneEditor />)
+    open('More')
+    const sheet = screen.getByRole('dialog', { name: 'More' })
+    expect(sheet).toContainElement(document.activeElement as HTMLElement)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }))
+    expect(document.activeElement).toBe(within(bar()).getByRole('button', { name: 'More' }))
+  })
 })

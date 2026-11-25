@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AddToPage } from '../AddToPage'
 import { Canvas, fitPageZoom } from '../Canvas'
 import { UndoRedo, ZoomSelect } from '../EditControls'
@@ -62,6 +62,8 @@ export function PhoneEditor({ remoteChanged = false }: { remoteChanged?: boolean
   const [sheet, setSheet] = useState<SheetId | null>(null)
   const [photobookOpen, setPhotobookOpen] = useState(false)
   const close = useCallback(() => setSheet(null), [])
+  const toolRefs = useRef(new Map<SheetId, HTMLButtonElement>())
+  const trigger = useCallback((id: SheetId) => () => toolRefs.current.get(id) ?? null, [])
 
   // Fit the page to the screen width on open and whenever the phone turns; the desktop default zoom is far too large.
   useEffect(() => {
@@ -90,10 +92,10 @@ export function PhoneEditor({ remoteChanged = false }: { remoteChanged?: boolean
       {remoteChanged && saveState !== 'conflict' && <RemoteChangeNotice className="m-2" />}
       <PageStepper />
       <Canvas compact />
-      <Sheet title="Pages" open={sheet === 'pages'} onClose={close}><PageRail compact /></Sheet>
-      <Sheet title="Add to page" open={sheet === 'add'} onClose={close}><AddToPage onAdded={close} className="px-0" /></Sheet>
-      <Sheet title="Edit" open={sheet === 'edit'} onClose={close}><Inspector /></Sheet>
-      <Sheet title="More" open={sheet === 'more'} onClose={close}>
+      <Sheet title="Pages" open={sheet === 'pages'} onClose={close} trigger={trigger('pages')}><PageRail compact /></Sheet>
+      <Sheet title="Add to page" open={sheet === 'add'} onClose={close} trigger={trigger('add')}><AddToPage onAdded={close} className="px-0" /></Sheet>
+      <Sheet title="Edit" open={sheet === 'edit'} onClose={close} trigger={trigger('edit')}><Inspector /></Sheet>
+      <Sheet title="More" open={sheet === 'more'} onClose={close} trigger={trigger('more')}>
         <MoreSheet onPhotobook={() => { close(); setPhotobookOpen(true) }} />
       </Sheet>
       <nav aria-label="Editor tools" className="grid shrink-0 grid-cols-4 border-t border-ink bg-panel pb-[env(safe-area-inset-bottom)]">
@@ -101,7 +103,7 @@ export function PhoneEditor({ remoteChanged = false }: { remoteChanged?: boolean
           const active = sheet === t.id
           const hint = t.id === 'edit' && selectedBlockId && !active
           return (
-            <button key={t.id} type="button" aria-pressed={active} onClick={() => setSheet(active ? null : t.id)}
+            <button key={t.id} ref={(el) => { if (el) toolRefs.current.set(t.id, el) }} type="button" aria-pressed={active} onClick={() => setSheet(active ? null : t.id)}
               className={`relative flex h-14 flex-col items-center justify-center gap-0.5 text-xs ${active ? 'font-bold text-editor-red' : 'text-ink'}`}>
               <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d={t.icon} /></svg>
               {t.label}

@@ -46,6 +46,12 @@ export function Flipbook({ doc, content }: { doc: PublicationDoc; content: Conte
     const t = e.touches.length === 1 ? e.touches[0] : undefined
     touchStart.current = t ? { id: t.identifier, x: t.clientX, y: t.clientY } : null
   }
+  // A second finger anywhere on the screen (even outside the page) cancels the swipe.
+  useEffect(() => {
+    const onAnyTouch = (e: TouchEvent) => { if (e.touches.length > 1) touchStart.current = null }
+    document.addEventListener('touchstart', onAnyTouch, { passive: true })
+    return () => document.removeEventListener('touchstart', onAnyTouch)
+  }, [])
   const onTouchEnd = (e: React.TouchEvent) => {
     const start = touchStart.current
     const t = e.changedTouches[0]
