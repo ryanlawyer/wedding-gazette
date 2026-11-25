@@ -39,17 +39,18 @@ export function Flipbook({ doc, content }: { doc: PublicationDoc; content: Conte
     return () => window.removeEventListener('keydown', onKey)
   }, [go])
   const page = doc.pages[index]
-  // Swipe to turn: a mostly horizontal finger move of at least SWIPE_PX. Vertical moves stay page scrolls.
-  const touchStart = useRef<{ x: number; y: number } | null>(null)
+  // Swipe to turn: a one-finger, mostly horizontal move of at least SWIPE_PX. Vertical moves stay page scrolls;
+  // two-finger touches (pinch) never turn.
+  const touchStart = useRef<{ id: number; x: number; y: number } | null>(null)
   const onTouchStart = (e: React.TouchEvent) => {
-    const t = e.touches[0]
-    touchStart.current = t ? { x: t.clientX, y: t.clientY } : null
+    const t = e.touches.length === 1 ? e.touches[0] : undefined
+    touchStart.current = t ? { id: t.identifier, x: t.clientX, y: t.clientY } : null
   }
   const onTouchEnd = (e: React.TouchEvent) => {
     const start = touchStart.current
     const t = e.changedTouches[0]
     touchStart.current = null
-    if (!start || !t) return
+    if (!start || !t || t.identifier !== start.id) return
     const dx = t.clientX - start.x
     const dy = t.clientY - start.y
     if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1)

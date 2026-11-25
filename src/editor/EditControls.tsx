@@ -9,12 +9,13 @@ const FIT_VALUES: Record<FitMode, string> = { page: 'fit', width: 'fit-width' }
 
 const ICON_BTN = 'flex h-[30px] w-[34px] items-center justify-center rounded text-ink hover:bg-panel disabled:text-stone disabled:hover:bg-transparent'
 
-export function UndoRedo({ large = false }: { large?: boolean }) {
+/** `compact`: the phone bar, where the buttons are larger touch targets. */
+export function UndoRedo({ compact = false }: { compact?: boolean }) {
   const undo = useEditorStore((s) => s.undo)
   const redo = useEditorStore((s) => s.redo)
   const canUndo = useEditorStore((s) => s.past.length > 0)
   const canRedo = useEditorStore((s) => s.future.length > 0)
-  const btn = large ? `${ICON_BTN} h-10! w-10!` : ICON_BTN
+  const btn = compact ? `${ICON_BTN} h-10! w-10!` : ICON_BTN
   return (
     <div className="flex shrink-0 items-center gap-1 rounded-md border border-rule bg-field p-[3px]">
       <button type="button" aria-label="Undo" onClick={undo} disabled={!canUndo} className={btn}>

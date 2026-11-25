@@ -137,7 +137,7 @@ export function Canvas({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <div className="relative flex min-w-0 flex-1 flex-col">
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       <div id={CANVAS_ID} data-testid="canvas" className="light-table relative flex-1 overflow-auto" style={{ padding: compact ? COMPACT_PAD_PX : CANVAS_PAD_PX }}
         onMouseDown={(e) => { if (e.target === e.currentTarget) select(null) }}>
         <div className="mx-auto flex w-fit flex-col gap-2.5">

@@ -50,7 +50,6 @@ function MoreSheet({ onPhotobook }: { onPhotobook: () => void }) {
         <Link href="/editor/settings" className="btn min-h-10! text-ink!">AI settings</Link>
       </div>
       <ExportShare />
-      <Link href="/editor" className="text-sm">&larr; Back to your papers</Link>
     </div>
   )
 }
@@ -64,36 +63,43 @@ export function PhoneEditor({ remoteChanged = false }: { remoteChanged?: boolean
   const [photobookOpen, setPhotobookOpen] = useState(false)
   const close = useCallback(() => setSheet(null), [])
 
-  // Open on the page fitted to the screen width; the desktop default zoom is far too large for a phone.
+  // Fit the page to the screen width on open and whenever the phone turns; the desktop default zoom is far too large.
   useEffect(() => {
-    const { doc, setZoom } = useEditorStore.getState()
-    const fit = doc ? fitPageZoom(doc, 'width') : null
-    if (fit !== null) setZoom(fit)
+    const fitWidth = () => {
+      const { doc, setZoom } = useEditorStore.getState()
+      const fit = doc ? fitPageZoom(doc, 'width') : null
+      if (fit !== null) setZoom(fit)
+    }
+    fitWidth()
+    if (typeof window.matchMedia !== 'function') return
+    const turn = window.matchMedia('(orientation: portrait)')
+    turn.addEventListener('change', fitWidth)
+    return () => turn.removeEventListener('change', fitWidth)
   }, [])
 
   const current = TOOLS.find((t) => t.id === sheet)
   return (
-    <div className="desk relative flex h-dvh flex-col overflow-hidden">
+    <div className="desk flex h-dvh flex-col overflow-hidden">
       <header className="double-rule relative z-[2] flex h-14 shrink-0 items-center gap-2 bg-panel px-2">
         <Link href="/editor" aria-label="Your papers" className="flex size-10 shrink-0 items-center justify-center text-lg text-ink! no-underline">&larr;</Link>
         <div className="flex min-w-0 flex-1 flex-col">
           <strong className="truncate font-title text-[16px] font-semibold leading-tight">{title}</strong>
           <SaveStatus compact />
         </div>
-        <UndoRedo large />
+        <UndoRedo compact />
       </header>
       {remoteChanged && saveState !== 'conflict' && <RemoteChangeNotice className="m-2" />}
       <PageStepper />
       <Canvas compact />
       {current && (
         <Sheet title={current.title} onClose={close}>
-          {current.id === 'pages' && <PageRail phone />}
+          {current.id === 'pages' && <PageRail compact />}
           {current.id === 'add' && <AddToPage onAdded={close} className="px-0" />}
           {current.id === 'edit' && <Inspector />}
           {current.id === 'more' && <MoreSheet onPhotobook={() => { close(); setPhotobookOpen(true) }} />}
         </Sheet>
       )}
-      <nav aria-label="Editor tools" className="relative z-40 grid shrink-0 grid-cols-4 border-t border-ink bg-panel pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label="Editor tools" className="grid shrink-0 grid-cols-4 border-t border-ink bg-panel pb-[env(safe-area-inset-bottom)]">
         {TOOLS.map((t) => {
           const active = sheet === t.id
           const hint = t.id === 'edit' && selectedBlockId && !active

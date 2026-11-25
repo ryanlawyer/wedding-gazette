@@ -28,4 +28,11 @@ describe('Flipbook swipe', () => {
     swipe(page, 100, 300)
     expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
   })
+  it('ignores two-finger touches, so lifting one finger never turns the page', () => {
+    render(<Flipbook doc={doc} content={emptyContentMap()} />)
+    const page = screen.getByTestId('flipbook-page')
+    fireEvent.touchStart(page, { touches: [{ identifier: 0, clientX: 300, clientY: 100 }, { identifier: 1, clientX: 100, clientY: 100 }] })
+    fireEvent.touchEnd(page, { changedTouches: [{ identifier: 1, clientX: 100, clientY: 100 }] })
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
+  })
 })

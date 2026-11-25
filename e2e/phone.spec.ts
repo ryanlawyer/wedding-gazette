@@ -68,6 +68,10 @@ test('edits a paper on a phone: add, select, drag, inspect, change pages', async
   // More: export and share are reachable, and the work is saved.
   await tools(page).getByRole('button', { name: 'More' }).tap()
   await expect(page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Export PDF' })).toBeVisible()
+  // Zoomed in, the page scrolls inside the canvas and the tools stay on screen.
+  await page.getByRole('dialog', { name: 'More' }).getByLabel('Zoom').selectOption('2')
+  const toolsBox = (await tools(page).boundingBox())!
+  expect(toolsBox.y + toolsBox.height).toBeLessThanOrEqual(844)
   await page.screenshot({ path: test.info().outputPath('phone-more.png') })
   await expect(page.getByTestId('save-state')).toHaveText('Saved', { timeout: 15_000 })
 })
@@ -79,4 +83,14 @@ test('the Desk pages fit a phone screen', async ({ page }) => {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: path }).toBeLessThanOrEqual(390)
     await page.screenshot({ path: test.info().outputPath(`phone${path.replaceAll('/', '-')}.png`), fullPage: true })
   }
+})
+
+test.describe('phone turned sideways', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
+  test('keeps the phone layout', async ({ page }) => {
+    await login(page)
+    await newPaper(page)
+    await expect(tools(page)).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('complementary', { name: 'Inspector' })).toHaveCount(0)
+  })
 })

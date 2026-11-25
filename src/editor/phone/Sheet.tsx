@@ -3,18 +3,21 @@
 import { useEffect } from 'react'
 
 /**
- * A bottom sheet over the lower part of the phone editor. It is not modal: the page above stays visible and
- * usable, so a change made in the sheet shows on the page at once. Escape or Close dismisses it.
+ * A bottom sheet under the page in the phone editor. It is not modal: the page above shrinks but stays visible
+ * and usable, so a change made in the sheet shows on the page at once. Close, or Escape outside a field, dismisses it.
  */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const onKey = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"]')
+      if (e.key === 'Escape' && !typing) onClose()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   return (
     <section role="dialog" aria-label={title}
-      className="absolute inset-x-0 bottom-0 z-30 flex max-h-[62dvh] flex-col rounded-t-xl border-t border-ink bg-panel shadow-card">
+      className="flex max-h-[55dvh] shrink-0 flex-col rounded-t-xl border-t border-ink bg-panel shadow-card">
       <div className="flex shrink-0 items-center justify-between border-b border-rule px-4 py-2">
         <h2 className="font-title text-lg font-semibold">{title}</h2>
         <button type="button" className="btn min-h-10! px-4!" onClick={onClose}>Close</button>
