@@ -15,9 +15,9 @@ describe('isPublicPath', () => {
     expect(isPublicPath('/')).toBe(false)
   })
   it('opens the connector routes, which enforce their own auth', () => {
-    for (const path of ['/api/mcp', '/oauth/authorize', '/oauth/token', '/.well-known/oauth-protected-resource', '/.well-known/oauth-authorization-server']) {
+    for (const path of ['/api/mcp', '/oauth/authorize', '/oauth/token', '/.well-known/oauth-protected-resource', '/.well-known/oauth-authorization-server', '/api/mcp/photo-upload']) {
       expect(isPublicPath(path)).toBe(true)
     }
-    for (const path of ['/api/mcp/extra', '/api/mcpx', '/oauthx', '/.well-known/other']) expect(isPublicPath(path)).toBe(false)
+    for (const path of ['/api/mcp/extra', '/api/mcp/photo-upload/x', '/api/mcpx', '/oauthx', '/.well-known/other']) expect(isPublicPath(path)).toBe(false)
   })
 })
