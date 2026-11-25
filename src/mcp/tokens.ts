@@ -62,6 +62,8 @@ const usedCodes = new Map<string, number>()
 
 /** Marks the code used. Returns false if it was already redeemed. */
 export function consumeCode(jti: string, expSeconds: number, nowMs = Date.now()): boolean {
+  // Expired by now: refuse before pruning, or a request verified just before expiry could reuse a pruned id.
+  if (expSeconds * 1000 <= nowMs) return false
   for (const [id, exp] of usedCodes) if (exp * 1000 <= nowMs) usedCodes.delete(id)
   if (usedCodes.has(jti)) return false
   usedCodes.set(jti, expSeconds)

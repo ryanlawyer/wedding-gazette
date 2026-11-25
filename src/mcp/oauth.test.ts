@@ -267,8 +267,8 @@ describe('/api/mcp bearer auth', () => {
     expect(names).toEqual(expect.arrayContaining(['list_papers', 'get_paper', 'get_content', 'view_photo', 'add_box', 'plan_paper', 'export_pdf']))
     // Only tools that never change a paper are read-only, so Claude's clients ask before the rest.
     expect(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(['get_content', 'get_paper', 'list_papers', 'polish_page', 'view_photo'])
-    // Kept manual: publishing, deleting a paper, AI Settings and keys, photo upload.
-    expect(names.filter((n) => /publish|share|delete_paper|setting|key|upload/.test(n))).toEqual([])
+    // Kept manual: publishing, deleting a paper, AI Settings and keys. Photo upload is only the one-time-link tool.
+    expect(names.filter((n) => /publish|share|delete_paper|setting|key|upload/.test(n))).toEqual(['create_photo_upload'])
   })
   it('refuses an editor session cookie value, a garbage token and an authorization code', async () => {
     const editor = await createSessionToken(baseEnv.SESSION_SECRET)
