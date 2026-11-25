@@ -1,19 +1,7 @@
-import { expect, test, type Page } from '@playwright/test'
-import { readFileSync } from 'node:fs'
-import { createSessionToken, SESSION_COOKIE } from '../src/auth/session'
-import { addToPage, newPaper } from './helpers'
+import { expect, test } from '@playwright/test'
+import { addToPage, newPaper, signIn } from './helpers'
 
 // Runs against the fake writing provider (AI_PROVIDER="fake"), which answers plan and fill offline.
-
-// Sign in with a session cookie instead of the login form. The login route allows 5 attempts before a
-// success resets it, and Playwright starts every spec file at once, so one more file that logs in on a
-// cold dev server pushes the whole suite into 429s.
-async function signIn(page: Page): Promise<void> {
-  const line = readFileSync('.env', 'utf8').split(/\r?\n/).find((l) => l.startsWith('SESSION_SECRET='))
-  const secret = line ? line.slice('SESSION_SECRET='.length).replace(/^"|"$/g, '') : ''
-  await page.context().addCookies([{ name: SESSION_COOKIE, value: await createSessionToken(secret), domain: 'localhost', path: '/' }])
-  await page.goto('/editor')
-}
 
 test('Auto-fill this page places an unplaced story into an empty box', async ({ page }) => {
   await signIn(page)

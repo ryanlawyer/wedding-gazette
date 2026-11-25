@@ -37,3 +37,38 @@ jobs:
       - run: npx vitest run
       - run: npx vitest run --config vitest.integration.config.mts
       - run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gazette
+          POSTGRES_PASSWORD: gazette
+          POSTGRES_DB: gazette
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gazette" --health-interval 5s --health-timeout 5s --health-retries 10
+    # No .env here: the e2e helpers fall back to these variables, and the dev server inherits them.
+    env:
+      DATABASE_URL: postgresql://gazette:gazette@localhost:5432/gazette
+      EDITOR_PASSPHRASE: ci-passphrase-123
+      SESSION_SECRET: ci-session-secret-0123456789abcdef0123456789
+      AI_PROVIDER: fake
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npx prisma migrate deploy
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
