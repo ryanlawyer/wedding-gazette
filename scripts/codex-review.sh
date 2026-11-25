@@ -46,7 +46,7 @@ echo "codex-review: transcript in $log" >&2
 status=0
 codex exec --profile "$profile" --sandbox read-only -C "$root" --output-last-message "$last" "$prompt" \
   >"$log" 2>&1 || status=$?
-cat "$last"
+printf '%s\n' "$(cat "$last")"
 rm -f "$last"
 if [ "$status" -ne 0 ]; then
   echo "codex-review: codex exited $status; see $log" >&2

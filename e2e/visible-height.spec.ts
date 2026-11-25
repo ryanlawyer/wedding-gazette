@@ -11,10 +11,18 @@ test('visibleHeight counts only the part inside the viewport and every clipping 
       <div id="inner" style="height: 400px"></div>
     </div>
     <div id="below" style="height: 200px"></div>
+    <div id="bordered" style="position: fixed; top: 0; left: 0; width: 200px; height: 100px; border: 10px solid; overflow: hidden">
+      <div id="framed" style="height: 200px"></div>
+    </div>
+    <div id="aside" style="position: fixed; top: 0; left: 700px; width: 50px; height: 100px"></div>
   `)
   expect(await visibleHeight(page, page.locator('#whole'))).toBe(100)
   // 400px tall, but its parent clips it to 150px.
   expect(await visibleHeight(page, page.locator('#inner'))).toBe(150)
   // Starts at 250px in a 320px-tall viewport: 70px are on screen.
   expect(await visibleHeight(page, page.locator('#below'))).toBe(70)
+  // The border is not a window: only the 100px content box shows.
+  expect(await visibleHeight(page, page.locator('#framed'))).toBe(100)
+  // Off to the right of a 640px-wide viewport: nothing is visible.
+  expect(await visibleHeight(page, page.locator('#aside'))).toBe(0)
 })

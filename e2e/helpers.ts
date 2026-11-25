@@ -43,21 +43,25 @@ export async function changeOutOfBand(page: Page, title: string): Promise<void> 
 }
 
 /**
- * How many CSS px of the element a viewer can actually see: its box intersected with the
- * viewport and with every ancestor that clips its overflow. Assert this, not `boundingBox()`,
- * when a layout fix must keep something on screen at a given viewport.
+ * How many CSS px of the element's height a viewer can actually see: its box intersected with
+ * the viewport and with the inner (padding) box of every ancestor that clips its overflow.
+ * Zero when nothing of it is on screen. Assert this, not `boundingBox()`, when a layout fix
+ * must keep something on screen at a given viewport.
  */
 export async function visibleHeight(page: Page, locator: Locator): Promise<number> {
   return locator.evaluate((el) => {
     const box = el.getBoundingClientRect()
-    let top = Math.max(box.top, 0)
-    let bottom = Math.min(box.bottom, window.innerHeight)
+    let [top, bottom] = [Math.max(box.top, 0), Math.min(box.bottom, window.innerHeight)]
+    let [left, right] = [Math.max(box.left, 0), Math.min(box.right, window.innerWidth)]
     for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
-      if (getComputedStyle(a).overflowY === 'visible') continue
-      const clip = a.getBoundingClientRect()
-      top = Math.max(top, clip.top)
-      bottom = Math.min(bottom, clip.bottom)
+      const style = getComputedStyle(a)
+      if (style.overflowX === 'visible' && style.overflowY === 'visible') continue
+      const outer = a.getBoundingClientRect()
+      const innerTop = outer.top + a.clientTop
+      const innerLeft = outer.left + a.clientLeft
+      if (style.overflowY !== 'visible') [top, bottom] = [Math.max(top, innerTop), Math.min(bottom, innerTop + a.clientHeight)]
+      if (style.overflowX !== 'visible') [left, right] = [Math.max(left, innerLeft), Math.min(right, innerLeft + a.clientWidth)]
     }
-    return Math.max(0, Math.round(bottom - top))
+    return right <= left ? 0 : Math.max(0, Math.round(bottom - top))
   })
 }
