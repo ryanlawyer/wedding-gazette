@@ -76,4 +76,26 @@ describe('publicView', () => {
     expect(view.content.ads).toEqual({})
     expect(placedPhotoIds(doc, content)).toEqual(new Set())
   })
+
+  it('exposes the picture inside a placed story box, scrubbed, but not one in a story that renders nothing', () => {
+    let doc = createDoc({ slug: 's', title: 'T' }, sequentialIds())
+    const storyWith = (contentId: string, inlinePhotoId: string) => newBlock('story', {
+      content: { type: 'ref', contentType: 'article', contentId }, style: { inlinePhotoId, inlinePhotoSide: 'left' },
+    })
+    doc = addBlock(doc, 'id-1', storyWith('placed', 'in1'))
+    // A missing article and an empty article both render nothing, so their pictures stay private.
+    doc = addBlock(doc, 'id-1', storyWith('missing', 'in2'))
+    doc = addBlock(doc, 'id-1', storyWith('empty', 'in3'))
+    const content = {
+      ...emptyContentMap(),
+      articles: { placed: art('placed'), empty: { ...art('empty'), headline: '', body: '' } },
+      photos: { in1: photo('in1'), in2: photo('in2'), in3: photo('in3'), loose: photo('loose') },
+    }
+
+    const view = publicView(doc, content)
+    expect(Object.keys(view.content.photos)).toEqual(['in1'])
+    expect(view.content.photos.in1.originalKey).toBe('')
+    expect(view.content.photos.in1.variants).toEqual({})
+    expect(placedPhotoIds(doc, content)).toEqual(new Set(['in1']))
+  })
 })

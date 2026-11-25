@@ -1,0 +1,59 @@
+import { expect, test } from '@playwright/test'
+import sharp from 'sharp'
+import { login, newPaper } from './helpers'
+
+const picture = (): Promise<Buffer> => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200">
+    <defs><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#222"/></radialGradient></defs>
+    <rect width="1600" height="1200" fill="url(#g)"/><circle cx="560" cy="520" r="260" fill="#333"/><circle cx="1060" cy="560" r="240" fill="#777"/>
+  </svg>`
+  return sharp(Buffer.from(svg)).jpeg().toBuffer()
+}
+
+const BODY = "The bride arrived on time, which the groom's family still calls a miracle. Guests filled the old chapel, "
+  + 'and the band played the song the couple first danced to in a crowded kitchen years ago. Nobody cried, they insist.'
+
+// Needs AI_PROVIDER="fake" in .env so the assistant answers without an API key.
+test('puts a picture inside a two-column story, and it prints with the text wrapped around it', async ({ page }, info) => {
+  test.setTimeout(180_000)
+  await login(page)
+  await newPaper(page)
+
+  // Write the lead with the assistant.
+  const lead = page.locator('.gz-page [data-kind="story"]').first()
+  await lead.click()
+  await page.getByRole('button', { name: 'Write it' }).click()
+  await expect(lead.locator('.gz-story-head')).toContainText('Make News', { timeout: 30_000 })
+
+  // Add a photo to the Photobook through the front-page photo box.
+  await page.locator('.gz-page [data-kind="photo"]').first().click()
+  await page.getByLabel(/Upload a photo/).setInputFiles({ name: 'dance.jpg', mimeType: 'image/jpeg', buffer: await picture() })
+  await expect(page.getByText(/dpi at this size/)).toBeVisible({ timeout: 30_000 })
+
+  // Put it inside the lead story, on the left, half a column wide. A longer body shows the wrap.
+  await lead.click()
+  await page.getByLabel(/^Body/).fill(Array.from({ length: 6 }, (_, i) => `${BODY} (${i + 1})`).join('\n\n'))
+  await page.getByLabel('Columns').fill('2')
+  await page.getByLabel('Picture in the story').selectOption({ label: 'Photo 1600×1200' })
+  await page.getByLabel('Picture side').selectOption('left')
+  await page.getByLabel('Picture width').selectOption('50')
+  await expect(lead.locator('.gz-inline-photo.gz-inline-left img')).toBeVisible()
+  await expect(page.getByTestId('save-state')).toHaveText('Saved', { timeout: 15_000 })
+
+  // A guest sees the picture in the web edition, served through the public photo route.
+  await page.getByRole('button', { name: 'Share' }).click()
+  const reader = await page.context().browser()!.newPage()
+  await reader.goto(await page.getByLabel('Share link').inputValue())
+  const shown = reader.locator('.gz-story .gz-inline-photo.gz-inline-left img').first()
+  await expect(shown).toBeVisible({ timeout: 30_000 })
+  await expect.poll(() => shown.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
+  await reader.close()
+
+  // The print route shows the same floated picture inside the story text.
+  const id = page.url().split('/').pop()
+  await page.goto(`/print/${id}`)
+  const printed = page.locator('.gz-story .gz-inline-photo.gz-inline-left img').first()
+  await expect(printed).toBeVisible({ timeout: 30_000 })
+  await expect.poll(() => printed.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
+  await page.locator('.gz-page [data-kind="story"]').first().screenshot({ path: info.outputPath('print-story-picture.png') })
+})
