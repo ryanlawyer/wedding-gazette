@@ -1,9 +1,23 @@
 import { type Locator, type Page, expect } from '@playwright/test'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { createSessionToken, SESSION_COOKIE } from '../src/auth/session'
 
-export const passphrase = (): string => {
-  const line = readFileSync('.env', 'utf8').split(/\r?\n/).find((l) => l.startsWith('EDITOR_PASSPHRASE='))
-  return line ? line.slice('EDITOR_PASSPHRASE='.length).replace(/^"|"$/g, '') : ''
+/** A setting from `.env` when it has one, else from the process environment (CI writes no `.env`). */
+export function envValue(name: string): string {
+  const line = existsSync('.env') ? readFileSync('.env', 'utf8').split(/\r?\n/).find((l) => l.startsWith(`${name}=`)) : undefined
+  return line ? line.slice(name.length + 1).replace(/^"|"$/g, '') : (process.env[name] ?? '')
+}
+
+export const passphrase = (): string => envValue('EDITOR_PASSPHRASE')
+
+/**
+ * Signs in with a session cookie instead of the login form. The login route allows 5 attempts per
+ * 15 minutes, so specs that sign in this way keep the suite clear of 429s.
+ */
+export async function signIn(page: Page): Promise<void> {
+  const token = await createSessionToken(envValue('SESSION_SECRET'))
+  await page.context().addCookies([{ name: SESSION_COOKIE, value: token, domain: 'localhost', path: '/' }])
+  await page.goto('/editor')
 }
 
 export async function login(page: Page): Promise<void> {

@@ -1,19 +1,9 @@
-import { expect, test, type Page } from '@playwright/test'
-import { readFileSync } from 'node:fs'
-import { createSessionToken, SESSION_COOKIE } from '../src/auth/session'
-import { newPaper } from './helpers'
+import { expect, test } from '@playwright/test'
+import { newPaper, signIn } from './helpers'
 
 // Runs against the fake providers (AI_PROVIDER="fake"): the fake vision model ignores the screenshot but the
 // route still renders it with headless Chromium, and the fake writing model answers "New layouts" offline.
 // Polish needs INTERNAL_URL to point at this dev server; playwright.config.ts sets it for the e2e server.
-
-// Sign in with a session cookie instead of the login form (see layout.spec.ts for why).
-async function signIn(page: Page): Promise<void> {
-  const line = readFileSync('.env', 'utf8').split(/\r?\n/).find((l) => l.startsWith('SESSION_SECRET='))
-  const secret = line ? line.slice('SESSION_SECRET='.length).replace(/^"|"$/g, '') : ''
-  await page.context().addCookies([{ name: SESSION_COOKIE, value: await createSessionToken(secret), domain: 'localhost', path: '/' }])
-  await page.goto('/editor')
-}
 
 test('Polish this page lists the vision issues, and Apply selected changes the page in one undo step', async ({ page }) => {
   await signIn(page)

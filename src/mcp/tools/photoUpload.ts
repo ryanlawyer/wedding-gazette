@@ -7,7 +7,7 @@ import { paperIdArg, requirePaper } from './paperOps'
 /** The app's public origin: PUBLIC_URL, or in development INTERNAL_URL / localhost:3000. Never a request Host header. */
 function publicOrigin(): string {
   const e = env()
-  const base = e.PUBLIC_URL ?? (e.NODE_ENV !== 'production' ? process.env.INTERNAL_URL || 'http://localhost:3000' : undefined)
+  const base = e.PUBLIC_URL ?? (e.NODE_ENV !== 'production' ? e.INTERNAL_URL ?? 'http://localhost:3000' : undefined)
   if (!base) throw new ToolError('Photo upload needs PUBLIC_URL set on the server. Ask the operator to set it.')
   return new URL(base).origin
 }

@@ -35,7 +35,7 @@ export function connectorConfig(req: Request): ConnectorConfig | null {
   const e = env()
   if (!e.MCP_TOKEN_SECRET) return null
   const dev = e.NODE_ENV !== 'production'
-  const base = e.PUBLIC_URL ?? (dev ? process.env.INTERNAL_URL || new URL(req.url).origin : undefined)
+  const base = e.PUBLIC_URL ?? (dev ? e.INTERNAL_URL ?? new URL(req.url).origin : undefined)
   if (!base) return null
   const url = new URL(base)
   // OAuth endpoints and the passphrase form must not be advertised over plain http outside development.
