@@ -94,3 +94,19 @@ test.describe('phone turned sideways', () => {
     await expect(page.getByRole('complementary', { name: 'Inspector' })).toHaveCount(0)
   })
 })
+
+test.describe('small phone turned sideways', () => {
+  test.use({ viewport: { width: 568, height: 320 }, hasTouch: true, isMobile: true })
+  test('keeps the page and the tools visible with a sheet open', async ({ page }) => {
+    await login(page)
+    await newPaper(page)
+    await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' })
+    await tools(page).getByRole('button', { name: 'Edit' }).tap()
+    const sheet = page.getByRole('dialog', { name: 'Edit' })
+    await expect(sheet.getByRole('button', { name: 'Close' })).toBeInViewport()
+    const canvas = (await page.getByTestId('canvas').boundingBox())!
+    expect(canvas.height).toBeGreaterThanOrEqual(40)
+    const toolsBox = (await tools(page).boundingBox())!
+    expect(toolsBox.y + toolsBox.height).toBeLessThanOrEqual(320)
+  })
+})
