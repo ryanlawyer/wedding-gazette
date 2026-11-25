@@ -1,6 +1,16 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import sharp from 'sharp'
-import { addToPage, login, newPaper } from './helpers'
+import { readFileSync } from 'node:fs'
+import { createSessionToken, SESSION_COOKIE } from '../src/auth/session'
+import { addToPage, newPaper } from './helpers'
+
+// Sign in with a session cookie: the login form is rate limited (5 attempts per 15 minutes).
+async function signIn(page: Page): Promise<void> {
+  const line = readFileSync('.env', 'utf8').split(/\r?\n/).find((l) => l.startsWith('SESSION_SECRET='))
+  const secret = line ? line.slice('SESSION_SECRET='.length).replace(/^"|"$/g, '') : ''
+  await page.context().addCookies([{ name: SESSION_COOKIE, value: await createSessionToken(secret), domain: 'localhost', path: '/' }])
+  await page.goto('/editor')
+}
 
 // A wide green "logo" on white: it must show whole in the ad (not cropped) and print gray.
 const logo = () =>
@@ -9,7 +19,7 @@ const logo = () =>
     .png().toBuffer()
 
 test('puts a Photobook photo into an ad, shows it on the print page, and removes it again', async ({ page }) => {
-  await login(page)
+  await signIn(page)
   await newPaper(page)
   await page.getByRole('button', { name: 'Photobook' }).click()
   const book = page.getByRole('dialog', { name: 'Photobook' })
@@ -26,12 +36,13 @@ test('puts a Photobook photo into an ad, shows it on the print page, and removes
   await page.getByLabel('Y (in)').fill('6')
   await page.getByLabel('Width (in)').fill('4')
   await page.getByLabel('Height (in)').fill('4')
+  const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes('/content/ad/') && (r.request().postData() ?? '').includes('imagePhotoId') && r.ok())
   await page.getByRole('button', { name: 'Use photo: Sam company logo' }).click()
+  await saved
   await expect(block.locator('img')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('button', { name: 'Remove image' })).toBeVisible()
 
   const id = page.url().split('/').pop()
-  await page.waitForTimeout(2500) // let autosave finish before the print page reads the paper
   await page.goto(`/print/${id}`)
   const printed = page.locator('.gz-ad-illustration img').first()
   await expect(printed).toBeVisible({ timeout: 30_000 })
