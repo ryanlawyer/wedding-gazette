@@ -77,10 +77,17 @@ describe('connector not configured', () => {
     fake.env = { ...baseEnv, NODE_ENV: 'production', PUBLIC_URL: 'https://gazette.example' }
     expect(protectedResourceMetadata(get('/x')).status).toBe(200)
   })
-  it('development falls back to the request origin', async () => {
+  it('development falls back to the request origin, ignoring the process environment', async () => {
+    vi.stubEnv('INTERNAL_URL', 'http://127.0.0.1:9999')
     fake.env = { ...baseEnv, NODE_ENV: 'development', PUBLIC_URL: undefined }
     const body = await protectedResourceMetadata(get('/x')).json()
+    vi.unstubAllEnvs()
     expect(body.resource).toBe(`${ORIGIN}/api/mcp`)
+  })
+  it('development prefers INTERNAL_URL from the env config over the request origin', async () => {
+    fake.env = { ...baseEnv, NODE_ENV: 'development', PUBLIC_URL: undefined, INTERNAL_URL: 'http://127.0.0.1:4100' }
+    const body = await protectedResourceMetadata(get('/x')).json()
+    expect(body.resource).toBe('http://127.0.0.1:4100/api/mcp')
   })
 })
 

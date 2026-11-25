@@ -11,6 +11,8 @@ const schema = z.object({
   MCP_TOKEN_SECRET: optional(z.string().min(32)),
   /** Public origin of this app (https://...), used in the connector's OAuth metadata. Required in production for the connector. */
   PUBLIC_URL: optional(z.string().url().refine((u) => /^https?:\/\//i.test(u), 'must be http(s)')),
+  /** This server's own address (http://127.0.0.1:<port>), used in development when PUBLIC_URL is unset. */
+  INTERNAL_URL: optional(z.string().url()),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 })
 
