@@ -25,10 +25,12 @@ test('puts a picture inside a two-column story, and it prints with the text wrap
   await page.getByRole('button', { name: 'Write it' }).click()
   await expect(lead.locator('.gz-story-head')).toContainText('Make News', { timeout: 30_000 })
 
-  // Add a photo to the Photobook through the front-page photo box.
-  await page.locator('.gz-page [data-kind="photo"]').first().click()
-  await page.getByLabel(/Upload a photo/).setInputFiles({ name: 'dance.jpg', mimeType: 'image/jpeg', buffer: await picture() })
-  await expect(page.getByText(/dpi at this size/)).toBeVisible({ timeout: 30_000 })
+  // Add a photo to the Photobook only, so the story is the ONLY place it is used (no photo box shows it).
+  await page.getByRole('button', { name: 'Photobook' }).click()
+  const book = page.getByRole('dialog', { name: 'Photobook' })
+  await book.getByLabel('Add photos').setInputFiles({ name: 'dance.jpg', mimeType: 'image/jpeg', buffer: await picture() })
+  await expect(book.locator('ul.grid > li')).toHaveCount(1, { timeout: 60_000 })
+  await book.getByRole('button', { name: 'Close' }).click()
 
   // Put it inside the lead story, on the left, half a column wide. A longer body shows the wrap.
   await lead.click()
