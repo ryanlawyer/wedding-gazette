@@ -10,7 +10,7 @@ const GEAR = (
 /** Top bar of the paper list: the nameplate on the left, AI settings on the right. */
 export function HomeHeader() {
   return (
-    <header className="double-rule flex h-14 items-center gap-5 bg-panel px-12">
+    <header className="double-rule flex h-14 items-center gap-3 bg-panel px-4 sm:gap-5 sm:px-12">
       <span className="font-title text-xl font-bold">The Gazette</span>
       <span className="eyebrow">Desk</span>
       <div className="flex-1" />
@@ -22,10 +22,10 @@ export function HomeHeader() {
 /** Top bar of the sub-pages (new paper, settings): a way back and the centered nameplate. */
 export function BackHeader() {
   return (
-    <header className="double-rule flex h-14 items-center gap-5 bg-panel px-12">
-      <Link href="/editor" className="w-[100px] text-[13px] font-semibold text-ink">&larr; Your papers</Link>
+    <header className="double-rule flex h-14 items-center gap-3 bg-panel px-4 sm:gap-5 sm:px-12">
+      <Link href="/editor" className="w-[100px] shrink-0 text-[13px] font-semibold text-ink">&larr; Your papers</Link>
       <div className="flex-1 text-center font-title text-xl font-bold">The Gazette</div>
-      <span className="w-[100px]" />
+      <span className="hidden w-[100px] sm:block" />
     </header>
   )
 }

@@ -13,15 +13,15 @@ export default async function EditorHome() {
   return (
     <>
       <HomeHeader />
-      <main className="flex flex-col gap-8 px-6 py-12 sm:px-12 lg:px-[120px]">
-        <div className="flex items-end gap-6 border-b border-rule pb-5">
+      <main className="flex flex-col gap-8 px-4 py-8 sm:px-12 sm:py-12 lg:px-[120px]">
+        <div className="flex flex-wrap items-end gap-4 border-b border-rule pb-5 sm:gap-6">
           <div className="flex flex-1 flex-col gap-1.5">
             <span className="eyebrow text-editor-red">On the desk</span>
-            <h1 className="font-title text-[44px] font-semibold leading-[1.05] tracking-tight">Your papers</h1>
+            <h1 className="font-title text-[34px] font-semibold sm:text-[44px] leading-[1.05] tracking-tight">Your papers</h1>
           </div>
           <Link href="/editor/new" className="btn btn-primary min-h-11! px-5! text-sm!">+ Start a new paper</Link>
         </div>
-        <ul className="grid grid-cols-2 gap-7 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-4 sm:gap-7 lg:grid-cols-4">
           {papers.map((p) => (
             <li key={p.id}>
               <Link href={`/editor/${p.id}`} className="flex flex-col gap-3 text-ink no-underline">

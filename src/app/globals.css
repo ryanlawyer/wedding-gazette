@@ -135,6 +135,20 @@ body {
   --moveable-color: var(--color-editor-red);
 }
 
+/* Touch screens: bigger handles, and the selected box takes the finger instead of scrolling the canvas. */
+@media (pointer: coarse) {
+  .moveable-control-box.desk-moveable .moveable-control {
+    width: 26px;
+    height: 26px;
+    margin-top: -13px;
+    margin-left: -13px;
+  }
+  [data-testid='canvas'] [data-selected='true'],
+  .moveable-control-box.desk-moveable {
+    touch-action: none;
+  }
+}
+
 /* Plain links on the desk are editor red. Layered, so utility classes (text-ink, btn-primary) override it. */
 @layer base {
   .desk a {
