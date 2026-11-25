@@ -22,13 +22,15 @@ const renderedRefs = (doc: PublicationDoc) =>
   placedBlocks(doc).flatMap((b) => (b.content.type === 'ref' && rendersRef(b.kind, b.content.contentType) ? [b.content] : []))
 
 /**
- * Photo ids shown inside placed story boxes. The picture renders only with the story's article, so a story
- * box that does not render an article exposes no inline photo.
+ * Photo ids shown inside placed story boxes. The picture renders only with the story's article, and only when
+ * that article has a headline or body (as StoryBlock does), so any other story box exposes no inline photo.
  */
-const inlinePhotoIds = (doc: PublicationDoc): string[] =>
+const inlinePhotoIds = (doc: PublicationDoc, content: ContentMap): string[] =>
   placedBlocks(doc).flatMap((b) => {
     const inline = inlinePhotoOf(b)
-    return inline && b.content.type === 'ref' && rendersRef(b.kind, b.content.contentType) ? [inline.photoId] : []
+    if (!inline || b.content.type !== 'ref' || !rendersRef(b.kind, b.content.contentType)) return []
+    const article = getContent(content, 'article', b.content.contentId)
+    return article && (article.headline || article.body) ? [inline.photoId] : []
   })
 
 /**
@@ -37,7 +39,7 @@ const inlinePhotoIds = (doc: PublicationDoc): string[] =>
  * content map to be found).
  */
 export function placedPhotoIds(doc: PublicationDoc, content: ContentMap): Set<string> {
-  const ids = new Set<string>(inlinePhotoIds(doc))
+  const ids = new Set<string>(inlinePhotoIds(doc, content))
   for (const ref of renderedRefs(doc)) {
     if (ref.contentType === 'photo') ids.add(ref.contentId)
     if (ref.contentType === 'ad') {
@@ -70,7 +72,7 @@ export function publicView(doc: PublicationDoc, content: ContentMap): { doc: Pub
     if (ref.contentType === 'ad' && (item as Ad).imagePhotoId) addPhoto((item as Ad).imagePhotoId as string)
   }
   // A picture inside a placed story box is shown on the page too.
-  for (const id of inlinePhotoIds(doc)) addPhoto(id)
+  for (const id of inlinePhotoIds(doc, content)) addPhoto(id)
   const brief = Object.fromEntries(Object.entries(doc.brief).filter(([k]) => PUBLIC_BRIEF_KEYS.includes(k)))
   // A page name is editor metadata, like the brief: the web edition never carries it.
   const pages = doc.pages.map(({ name: _name, ...page }) => page)

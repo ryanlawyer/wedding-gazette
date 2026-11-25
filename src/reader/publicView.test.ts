@@ -77,16 +77,19 @@ describe('publicView', () => {
     expect(placedPhotoIds(doc, content)).toEqual(new Set())
   })
 
-  it('exposes the picture inside a placed story box, scrubbed, and not one inside an unplaced story', () => {
+  it('exposes the picture inside a placed story box, scrubbed, but not one in a story that renders nothing', () => {
     let doc = createDoc({ slug: 's', title: 'T' }, sequentialIds())
-    doc = addBlock(doc, 'id-1', newBlock('story', {
-      content: { type: 'ref', contentType: 'article', contentId: 'placed' },
-      style: { inlinePhotoId: 'in1', inlinePhotoSide: 'left' },
-    }))
+    const storyWith = (contentId: string, inlinePhotoId: string) => newBlock('story', {
+      content: { type: 'ref', contentType: 'article', contentId }, style: { inlinePhotoId, inlinePhotoSide: 'left' },
+    })
+    doc = addBlock(doc, 'id-1', storyWith('placed', 'in1'))
+    // A missing article and an empty article both render nothing, so their pictures stay private.
+    doc = addBlock(doc, 'id-1', storyWith('missing', 'in2'))
+    doc = addBlock(doc, 'id-1', storyWith('empty', 'in3'))
     const content = {
       ...emptyContentMap(),
-      articles: { placed: art('placed') },
-      photos: { in1: photo('in1'), loose: photo('loose') },
+      articles: { placed: art('placed'), empty: { ...art('empty'), headline: '', body: '' } },
+      photos: { in1: photo('in1'), in2: photo('in2'), in3: photo('in3'), loose: photo('loose') },
     }
 
     const view = publicView(doc, content)

@@ -23,4 +23,10 @@ describe('preflight', () => {
     expect(messages).toMatch(/past the edge/)
     expect(messages).toMatch(/2 stories/)
   })
+  it('flags a low-resolution picture inside a story at its column width', () => {
+    const style = { columns: 2, inlinePhotoId: 'p1', inlinePhotoWidth: 100 }
+    const doc = addBlock(createDoc({ slug: 's', title: 'T' }, sequentialIds()), 'id-1', newBlock('story', { xIn: 0.5, yIn: 3, wIn: 10, hIn: 6, style }))
+    const messages = preflight(doc, { ...emptyContentMap(), photos: { p1: photo } }, 0).map((f) => f.message)
+    expect(messages).toContain('A picture in a story on page 1 is only 120 dpi and will print blurry.')
+  })
 })
