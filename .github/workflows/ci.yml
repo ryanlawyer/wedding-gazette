@@ -29,8 +29,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      # npm install, not ci: the lockfile is written on Windows and lacks some Linux optional binaries.
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npx prisma migrate deploy
       - run: npm run lint
       - run: npx tsc --noEmit
@@ -62,7 +61,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npx prisma migrate deploy
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
