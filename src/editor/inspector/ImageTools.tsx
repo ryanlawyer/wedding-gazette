@@ -11,6 +11,16 @@ import { generateImage, stylizePhoto } from './imageClient'
 
 const button = 'btn btn-primary self-start'
 
+type Job = 'illustration' | 'cartoon' | 'stylize'
+
+/** The uploaded photo a block's photo came from: itself if uploaded, or the upload a stylized photo was redrawn from. */
+function originalUpload(photo: Photo | undefined, photos: Record<string, Photo>): Photo | undefined {
+  if (!photo) return undefined
+  if (photo.source === 'upload') return photo
+  const source = photo.source === 'stylized' && photo.sourcePhotoId ? photos[photo.sourcePhotoId] : undefined
+  return source?.source === 'upload' ? source : undefined
+}
+
 /** Image generation and stylization for a photo block: draw a fresh illustration/cartoon, or redraw an uploaded photo. */
 export function PhotoImageTools({ block }: { block: Block }) {
   const { attach, refId } = useBlockEditing(block)
@@ -19,11 +29,12 @@ export function PhotoImageTools({ block }: { block: Block }) {
   const put = useContentStore((s) => s.put)
   const [prompt, setPrompt] = useState('')
   const [style, setStyle] = useState<StylizeStyle>('sketch')
-  const [busy, setBusy] = useState<'illustration' | 'cartoon' | 'stylize' | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState<Job | null>(null)
+  const [error, setError] = useState<{ job: Job; message: string } | null>(null)
   const photo = refId('photo') ? photos[refId('photo')!] : undefined
+  const original = originalUpload(photo, photos)
 
-  const run = async (job: 'illustration' | 'cartoon' | 'stylize', fn: () => Promise<Photo>) => {
+  const run = async (job: Job, fn: () => Promise<Photo>) => {
     if (!publicationId) return
     setBusy(job); setError(null)
     try {
@@ -31,7 +42,7 @@ export function PhotoImageTools({ block }: { block: Block }) {
       put('photo', created)
       attach('photo', created.id)
     } catch (e) {
-      setError((e as Error).message)
+      setError({ job, message: (e as Error).message })
     } finally {
       setBusy(null)
     }
@@ -51,16 +62,23 @@ export function PhotoImageTools({ block }: { block: Block }) {
             {busy === 'cartoon' ? 'Drawing…' : 'Editorial cartoon'}
           </button>
         </div>
-        {error && <p role="alert" className="text-xs text-bad">{error}</p>}
+        {error && error.job !== 'stylize' && <p role="alert" className="text-xs text-bad">{error.message}</p>}
       </Section>
-      {photo?.source === 'upload' && (
+      {original && (
         <Section title="Stylize this photo">
           <SelectField label="Style" value={style} options={STYLIZE_STYLES} onChange={setStyle} />
           <p className="text-xs text-muted">This photo will be sent to Google/OpenAI to redraw it.</p>
           <button type="button" className={button} disabled={busy !== null}
-            onClick={() => void run('stylize', () => stylizePhoto(publicationId!, photo.id, style))}>
+            onClick={() => void run('stylize', () => stylizePhoto(publicationId!, original.id, style))}>
             {busy === 'stylize' ? 'Redrawing…' : 'Stylize this photo'}
           </button>
+          {busy === 'stylize' && <p className="text-xs text-muted" aria-live="polite">Redrawing can take about 30 seconds. Please wait.</p>}
+          {photo && photo.id !== original.id && (
+            <button type="button" className="btn self-start" disabled={busy !== null} onClick={() => attach('photo', original.id)}>
+              Use the original photo
+            </button>
+          )}
+          {error?.job === 'stylize' && <p role="alert" className="text-xs text-bad">{error.message}</p>}
         </Section>
       )}
     </>
@@ -72,6 +90,7 @@ export function AdImageTools({ ad }: { ad: Ad }) {
   const publicationId = useContentStore((s) => s.publicationId)
   const put = useContentStore((s) => s.put)
   const patch = useContentStore((s) => s.patch)
+  const image = useContentStore((s) => (ad.imagePhotoId ? s.content.photos[ad.imagePhotoId] : undefined))
   const [prompt, setPrompt] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -96,7 +115,7 @@ export function AdImageTools({ ad }: { ad: Ad }) {
       <button type="button" className={button} disabled={busy || !prompt.trim()} onClick={() => void run()}>
         {busy ? 'Drawing…' : 'Add illustration'}
       </button>
-      {ad.imagePhotoId && <p className="text-xs text-muted">Illustration added.</p>}
+      {image && image.source !== 'upload' && <p className="text-xs text-muted">Illustration added.</p>}
       {error && <p role="alert" className="text-xs text-bad">{error}</p>}
     </Section>
   )
