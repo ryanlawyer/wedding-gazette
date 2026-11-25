@@ -104,8 +104,13 @@ test.describe('small phone turned sideways', () => {
     await tools(page).getByRole('button', { name: 'Edit' }).tap()
     const sheet = page.getByRole('dialog', { name: 'Edit' })
     await expect(sheet.getByRole('button', { name: 'Close' })).toBeInViewport()
-    const canvas = (await page.getByTestId('canvas').boundingBox())!
-    expect(canvas.height).toBeGreaterThanOrEqual(40)
+    // The part of the page actually showing inside the canvas (canvas padding excluded).
+    const visiblePage = await page.getByTestId('canvas').evaluate((canvas) => {
+      const c = canvas.getBoundingClientRect()
+      const p = canvas.querySelector('.shadow-sheet')!.getBoundingClientRect()
+      return Math.min(c.bottom, p.bottom) - Math.max(c.top, p.top)
+    })
+    expect(visiblePage).toBeGreaterThanOrEqual(40)
     const toolsBox = (await tools(page).boundingBox())!
     expect(toolsBox.y + toolsBox.height).toBeLessThanOrEqual(320)
   })
