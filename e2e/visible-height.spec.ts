@@ -9,6 +9,7 @@ test('visibleHeight counts only the part inside the viewport and every clipping 
     <div id="whole" style="height: 100px"></div>
     <div id="clip" style="height: 150px; overflow: hidden">
       <div id="inner" style="height: 400px"></div>
+      <div id="sheet" style="position: fixed; bottom: 0; left: 0; width: 100px; height: 120px"></div>
     </div>
     <div id="below" style="height: 200px"></div>
     <div id="bordered" style="position: fixed; top: 0; left: 0; width: 200px; height: 100px; border: 10px solid; overflow: hidden">
@@ -25,4 +26,6 @@ test('visibleHeight counts only the part inside the viewport and every clipping 
   expect(await visibleHeight(page, page.locator('#framed'))).toBe(100)
   // Off to the right of a 640px-wide viewport: nothing is visible.
   expect(await visibleHeight(page, page.locator('#aside'))).toBe(0)
+  // A fixed sheet escapes its clipping parent: all 120px show.
+  expect(await visibleHeight(page, page.locator('#sheet'))).toBe(120)
 })
