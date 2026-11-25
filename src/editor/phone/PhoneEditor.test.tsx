@@ -71,4 +71,13 @@ describe('PhoneEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Previous page' }))
     expect(useEditorStore.getState().currentPageId).toBe(first.id)
   })
+  it('keeps what you were doing in a sheet when you close and reopen it', () => {
+    render(<PhoneEditor />)
+    open('Edit')
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Edit' })).getByRole('tab', { name: 'Layers' }))
+    open('Edit')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    open('Edit')
+    expect(within(screen.getByRole('dialog', { name: 'Edit' })).getByRole('tab', { name: 'Layers' })).toHaveAttribute('aria-selected', 'true')
+  })
 })

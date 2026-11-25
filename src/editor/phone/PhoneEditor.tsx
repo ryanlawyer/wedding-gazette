@@ -15,11 +15,11 @@ import { Sheet } from './Sheet'
 
 type SheetId = 'pages' | 'add' | 'edit' | 'more'
 
-const TOOLS: { id: SheetId; label: string; title: string; icon: string }[] = [
-  { id: 'pages', label: 'Pages', title: 'Pages', icon: 'M3 2h7l3 3v9H3zM10 2v3h3' },
-  { id: 'add', label: 'Add', title: 'Add to page', icon: 'M8 2v12M2 8h12' },
-  { id: 'edit', label: 'Edit', title: 'Edit', icon: 'M11 2l3 3-8 8H3v-3zM9.5 3.5l3 3' },
-  { id: 'more', label: 'More', title: 'More', icon: 'M3 8h.01M8 8h.01M13 8h.01' },
+const TOOLS: { id: SheetId; label: string; icon: string }[] = [
+  { id: 'pages', label: 'Pages', icon: 'M3 2h7l3 3v9H3zM10 2v3h3' },
+  { id: 'add', label: 'Add', icon: 'M8 2v12M2 8h12' },
+  { id: 'edit', label: 'Edit', icon: 'M11 2l3 3-8 8H3v-3zM9.5 3.5l3 3' },
+  { id: 'more', label: 'More', icon: 'M3 8h.01M8 8h.01M13 8h.01' },
 ]
 
 function PageStepper() {
@@ -77,7 +77,6 @@ export function PhoneEditor({ remoteChanged = false }: { remoteChanged?: boolean
     return () => turn.removeEventListener('change', fitWidth)
   }, [])
 
-  const current = TOOLS.find((t) => t.id === sheet)
   return (
     <div className="desk flex h-dvh flex-col overflow-hidden">
       <header className="double-rule relative z-[2] flex h-14 shrink-0 items-center gap-2 bg-panel px-2">
@@ -91,14 +90,12 @@ export function PhoneEditor({ remoteChanged = false }: { remoteChanged?: boolean
       {remoteChanged && saveState !== 'conflict' && <RemoteChangeNotice className="m-2" />}
       <PageStepper />
       <Canvas compact />
-      {current && (
-        <Sheet title={current.title} onClose={close}>
-          {current.id === 'pages' && <PageRail compact />}
-          {current.id === 'add' && <AddToPage onAdded={close} className="px-0" />}
-          {current.id === 'edit' && <Inspector />}
-          {current.id === 'more' && <MoreSheet onPhotobook={() => { close(); setPhotobookOpen(true) }} />}
-        </Sheet>
-      )}
+      <Sheet title="Pages" open={sheet === 'pages'} onClose={close}><PageRail compact /></Sheet>
+      <Sheet title="Add to page" open={sheet === 'add'} onClose={close}><AddToPage onAdded={close} className="px-0" /></Sheet>
+      <Sheet title="Edit" open={sheet === 'edit'} onClose={close}><Inspector /></Sheet>
+      <Sheet title="More" open={sheet === 'more'} onClose={close}>
+        <MoreSheet onPhotobook={() => { close(); setPhotobookOpen(true) }} />
+      </Sheet>
       <nav aria-label="Editor tools" className="grid shrink-0 grid-cols-4 border-t border-ink bg-panel pb-[env(safe-area-inset-bottom)]">
         {TOOLS.map((t) => {
           const active = sheet === t.id
