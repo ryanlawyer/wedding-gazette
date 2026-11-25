@@ -11,7 +11,8 @@ import { applyTemplateToCurrentPage } from './templateActions'
 import { useEditorStore } from './store'
 import { PageThumb } from './ui/PageThumb'
 
-export function PageRail() {
+/** `compact`: shown full width in the phone layout's Pages sheet. */
+export function PageRail({ compact = false }: { compact?: boolean } = {}) {
   const doc = useEditorStore((s) => s.doc)
   const currentPageId = useEditorStore((s) => s.currentPageId)
   const setCurrentPage = useEditorStore((s) => s.setCurrentPage)
@@ -32,9 +33,9 @@ export function PageRail() {
   const notMultipleOf4 = doc.pages.length % 4 !== 0
 
   return (
-    <nav className="flex w-[212px] shrink-0 flex-col gap-3.5 overflow-y-auto border-r border-rule bg-panel p-4 text-sm" aria-label="Pages">
+    <nav className={`flex flex-col gap-3.5 bg-panel text-sm ${compact ? 'w-full' : 'w-[212px] shrink-0 overflow-y-auto border-r border-rule p-4'}`} aria-label="Pages">
       <span className="eyebrow">Pages</span>
-      <div className="grid grid-cols-2 gap-3">
+      <div className={`grid gap-3 ${compact ? 'grid-cols-4' : 'grid-cols-2'}`}>
         {doc.pages.map((p) => {
           const active = p.id === currentPageId
           return (

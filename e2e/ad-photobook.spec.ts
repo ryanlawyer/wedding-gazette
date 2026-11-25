@@ -42,6 +42,8 @@ test('puts a Photobook photo into an ad, shows it on the print page, and removes
   await expect(block.locator('img')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('button', { name: 'Remove image' })).toBeVisible()
 
+  // The ad's box and size reach the print page with the paper's autosave; leaving before it lands prints the old page.
+  await expect(page.getByTestId('save-state')).toHaveText('Saved', { timeout: 15_000 })
   const id = page.url().split('/').pop()
   await page.goto(`/print/${id}`)
   const printed = page.locator('.gz-ad-illustration img').first()

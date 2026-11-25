@@ -19,19 +19,25 @@ import { useEditorStore } from './store'
 
 export const CANVAS_ID = 'editor-canvas'
 const CANVAS_PAD_PX = 64
+/** Phones keep the page close to the screen edges. */
+const COMPACT_PAD_PX = 12
 /** The "Page N of M" strip and its gap above the page. */
 const PAGE_STRIP_PX = 28
 
-/** The zoom at which the whole page, bleed included, fits the visible canvas; null if the canvas is not on screen. */
-export function fitPageZoom(doc: Pick<PublicationDoc, 'pageWidthIn' | 'pageHeightIn' | 'bleedIn'>): number | null {
+export type FitMode = 'page' | 'width'
+
+/**
+ * The zoom at which the whole page ('page') or its width ('width'), bleed included, fits the visible canvas;
+ * null if the canvas is not on screen.
+ */
+export function fitPageZoom(doc: Pick<PublicationDoc, 'pageWidthIn' | 'pageHeightIn' | 'bleedIn'>, mode: FitMode = 'page'): number | null {
   const canvas = document.getElementById(CANVAS_ID)
   if (!canvas) return null
-  const availW = canvas.clientWidth - 2 * CANVAS_PAD_PX
-  const availH = canvas.clientHeight - 2 * CANVAS_PAD_PX - PAGE_STRIP_PX
-  const fit = Math.min(
-    availW / ((doc.pageWidthIn + 2 * doc.bleedIn) * SCREEN_DPI),
-    availH / ((doc.pageHeightIn + 2 * doc.bleedIn) * SCREEN_DPI),
-  )
+  const pad = canvas.style.padding ? parseFloat(canvas.style.padding) : CANVAS_PAD_PX
+  const availW = canvas.clientWidth - 2 * pad
+  const availH = canvas.clientHeight - 2 * pad - PAGE_STRIP_PX
+  const byWidth = availW / ((doc.pageWidthIn + 2 * doc.bleedIn) * SCREEN_DPI)
+  const fit = mode === 'width' ? byWidth : Math.min(byWidth, availH / ((doc.pageHeightIn + 2 * doc.bleedIn) * SCREEN_DPI))
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, fit))
 }
 
@@ -59,7 +65,8 @@ function useMoveableTargets(selectedBlockId: string | null, deps: unknown[]) {
   return { registerRef, target, guides }
 }
 
-export function Canvas() {
+/** `compact`: the phone layout's canvas, with a small margin and no page strip or guide legend (the phone bar shows the page). */
+export function Canvas({ compact = false }: { compact?: boolean }) {
   const doc = useEditorStore((s) => s.doc)
   const currentPageId = useEditorStore((s) => s.currentPageId)
   const selectedBlockId = useEditorStore((s) => s.selectedBlockId)
@@ -130,14 +137,16 @@ export function Canvas() {
   }
 
   return (
-    <div className="relative flex min-w-0 flex-1 flex-col">
-      <div id={CANVAS_ID} data-testid="canvas" className="light-table relative flex-1 overflow-auto" style={{ padding: CANVAS_PAD_PX }}
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <div id={CANVAS_ID} data-testid="canvas" className="light-table relative flex-1 overflow-auto" style={{ padding: compact ? COMPACT_PAD_PX : CANVAS_PAD_PX }}
         onMouseDown={(e) => { if (e.target === e.currentTarget) select(null) }}>
         <div className="mx-auto flex w-fit flex-col gap-2.5">
-          <div className="flex justify-between font-plex text-[11px] uppercase text-table-ink" style={{ width: doc.pageWidthIn * scale }}>
-            <span>Page {page.index + 1} of {doc.pages.length}</span>
-            <span>{doc.pageWidthIn} × {doc.pageHeightIn} in &middot; {PRESET_LABELS[doc.theme.preset].name}</span>
-          </div>
+          {!compact && (
+            <div className="flex justify-between font-plex text-[11px] uppercase text-table-ink" style={{ width: doc.pageWidthIn * scale }}>
+              <span>Page {page.index + 1} of {doc.pages.length}</span>
+              <span>{doc.pageWidthIn} × {doc.pageHeightIn} in &middot; {PRESET_LABELS[doc.theme.preset].name}</span>
+            </div>
+          )}
           <div ref={surfaceRef} className="relative inline-block shadow-sheet" onMouseDownCapture={rememberPress}
             onMouseDown={(e) => { if (e.target === e.currentTarget.firstChild) select(null) }}>
             <PageSurface widthIn={doc.pageWidthIn} heightIn={doc.pageHeightIn} bleedIn={doc.bleedIn} safeIn={doc.safeIn}
@@ -170,9 +179,9 @@ export function Canvas() {
           </div>
         </div>
       </div>
-      <div className="pointer-events-none absolute bottom-2 right-2 rounded border border-rule bg-panel px-2 py-1 font-plex text-[11px] leading-snug text-table-ink">
+      {!compact && <div className="pointer-events-none absolute bottom-2 right-2 rounded border border-rule bg-panel px-2 py-1 font-plex text-[11px] leading-snug text-table-ink">
         Red dashes = bleed edge<br />Blue dashes = safe area
-      </div>
+      </div>}
     </div>
   )
 }

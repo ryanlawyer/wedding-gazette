@@ -32,7 +32,7 @@ const ADDABLE: { kind: BlockKind; label: string }[] = [
 ]
 
 /** Second bar of the editor: one button per kind of box, plus the paper-wide planner and the page size. */
-export function AddToPage() {
+export function AddToPage({ onAdded, className = 'border-b border-rule px-5' }: { onAdded?: () => void; className?: string } = {}) {
   const doc = useEditorStore((s) => s.doc)
   const currentPageId = useEditorStore((s) => s.currentPageId)
   const apply = useEditorStore((s) => s.apply)
@@ -43,10 +43,11 @@ export function AddToPage() {
     const block = newBlock(kind)
     apply((d) => addBlock(d, currentPageId, block))
     select(block.id)
+    onAdded?.()
   }
 
   return (
-    <div className="flex min-h-12 flex-wrap items-center gap-1.5 border-b border-rule bg-panel px-5 py-1.5">
+    <div className={`flex min-h-12 flex-wrap items-center gap-1.5 bg-panel py-1.5 ${className}`}>
       <span id="add-to-page" className="eyebrow mr-1.5">Add to page</span>
       <div role="group" aria-labelledby="add-to-page" className="flex flex-wrap items-center gap-1.5">
         {ADDABLE.map(({ kind, label }) => (

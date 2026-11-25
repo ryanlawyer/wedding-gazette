@@ -30,7 +30,7 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="flex w-[420px] max-w-full flex-col gap-5 border border-ink bg-panel px-10 pb-10 pt-9 shadow-card">
+    <form onSubmit={submit} className="flex w-[420px] max-w-full flex-col gap-5 border border-ink bg-panel px-6 pb-10 pt-9 sm:px-10 shadow-card">
       <div className="double-rule flex flex-col items-center gap-1.5 pb-3.5">
         <h1 className="font-title text-[40px] font-bold leading-none tracking-tight">The Gazette</h1>
         <span className="eyebrow tracking-[0.14em]">Editor&rsquo;s desk &middot; Staff only</span>

@@ -7,6 +7,8 @@ import { useContentStore } from './contentStore'
 import { Inspector } from './inspector/Inspector'
 import { Canvas } from './Canvas'
 import { PageRail } from './PageRail'
+import { PhoneEditor } from './phone/PhoneEditor'
+import { useIsPhone } from './phone/useIsPhone'
 import { useEditorStore } from './store'
 import { Toolbar } from './Toolbar'
 import { useAutosave } from './useAutosave'
@@ -30,7 +32,9 @@ export function Editor({ doc, revision, content }: { doc: PublicationDoc; revisi
   useKeyboard()
   useAutosave()
   const remoteChanged = useRemoteChanges()
+  const phone = useIsPhone()
   if (!ready) return null
+  if (phone) return <PhoneEditor remoteChanged={remoteChanged} />
   return (
     <div className="desk flex h-screen flex-col overflow-hidden">
       <Toolbar remoteChanged={remoteChanged} />

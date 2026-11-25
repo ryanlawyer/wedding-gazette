@@ -39,7 +39,7 @@ export function ExportShare() {
       <button type="button" className="btn btn-ink" onClick={() => setOpen(open === 'share' ? null : 'share')}>Share</button>
       <button type="button" className="btn btn-primary min-h-9! px-4! tracking-wide" disabled={busy} onClick={exportPdf}>{busy ? 'Making PDF…' : 'Export PDF'}</button>
       {open && (
-        <div role="dialog" aria-label={open === 'share' ? 'Share' : 'Export'} className="absolute right-0 top-11 z-50 w-96 rounded-lg border border-ink bg-panel p-4 text-sm text-body shadow-card">
+        <div role="dialog" aria-label={open === 'share' ? 'Share' : 'Export'} className="absolute right-0 top-11 z-50 w-96 max-w-[calc(100vw-2rem)] rounded-lg border border-ink bg-panel p-4 text-sm text-body shadow-card">
           {open === 'share' && (
             <div className="flex flex-col gap-2">
               <p>Anyone with this link can read the paper online (no login):</p>
