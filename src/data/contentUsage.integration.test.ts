@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { DELETE } from '@/app/api/publications/[id]/content/[type]/[contentId]/route'
 import { addBlock, addPage, newBlock } from '@/domain/doc'
+import { inlinePhotoOf } from '@/domain/inlinePhoto'
 import type { ContentType } from '@/domain/types'
 import { createContent, createPhotoRecord, listContent } from './contentRepo'
 import { prisma } from './prisma'
@@ -38,6 +39,22 @@ describe('DELETE content guard', () => {
     await createContent(pub, 'ad', { adKind: 'display', headline: 'The Corner Bar', imagePhotoId: p.id })
     expect((await del('photo', p.id)).status).toBe(409)
     expect((await listContent(pub)).photos[p.id]).toBeDefined()
+  })
+
+  it('saves a picture inside a story box and refuses to delete that photo', async () => {
+    const p = await photo()
+    const a = await createContent(pub, 'article', { sectionKind: 'profile', headline: 'The Proposal' })
+    const doc = await getDoc(pub)
+    const block = newBlock('story', {
+      content: { type: 'ref', contentType: 'article', contentId: a.id },
+      style: { columns: 2, inlinePhotoId: p.id, inlinePhotoSide: 'left', inlinePhotoWidth: 50, inlinePhotoCaption: false },
+    })
+    await saveDoc(addBlock(doc!, doc!.pages[0].id, block))
+    const saved = (await getDoc(pub))!.pages[0].blocks.find((b) => b.id === block.id)!
+    expect(inlinePhotoOf(saved)).toEqual({ photoId: p.id, side: 'left', widthPct: 50, showCaption: false })
+    const res = await del('photo', p.id)
+    expect(res.status).toBe(409)
+    expect(((await res.json()) as { error: string }).error).toBe('That photo is used on page 1. Remove it from the page first.')
   })
 
   it('refuses a placed article', async () => {

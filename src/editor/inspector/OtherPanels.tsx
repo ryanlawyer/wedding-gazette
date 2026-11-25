@@ -6,6 +6,7 @@ import type { Block } from '@/domain/types'
 import { useContentStore } from '../contentStore'
 import { useEditorStore } from '../store'
 import { CheckField, NumberField, Section, SelectField, TextField } from './fields'
+import { AdPhotoPicker } from './AdPhotoPicker'
 import { AdImageTools } from './ImageTools'
 import { useBlockEditing } from './useBlockEditing'
 
@@ -62,6 +63,7 @@ export function AdPanel({ block }: { block: Block }) {
         <>
           <TextField label="Headline" value={ad.headline} onChange={(v) => patch('ad', ad.id, { headline: v })} />
           <TextField label="Copy" rows={6} value={ad.body} onChange={(v) => patch('ad', ad.id, { body: v })} />
+          <AdPhotoPicker ad={ad} />
           <AdImageTools ad={ad} />
         </>
       )}

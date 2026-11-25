@@ -9,6 +9,7 @@ import { getContentTool } from './getContent'
 import { getPaperTool } from './getPaper'
 import { listPapersTool } from './listPapers'
 import { exportPdfTool, generateImageTool, viewPhotoTool } from './media'
+import { createPhotoUploadTool } from './photoUpload'
 import { addPageTool, deletePageTool, movePageTool, renamePageTool } from './pages'
 import { applyPolishTool, polishPageTool } from './polish'
 
@@ -21,6 +22,7 @@ export const TOOLS: Tool[] = [
   addBoxTool, updateBoxTool, removeBoxTool, placeContentTool,
   // content
   writeArticleTool, updateArticleTool, writeAdTool, writeExtraTool, setCrosswordCluesTool, updatePhotoCaptionTool,
+  createPhotoUploadTool,
   // in-app AI and render
   planPaperTool, autoFillPageTool, generateImageTool, polishPageTool, applyPolishTool, exportPdfTool,
 ]

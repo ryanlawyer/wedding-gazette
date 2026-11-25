@@ -100,9 +100,9 @@ export const setCrosswordCluesTool = defineTool({
 
 export const updatePhotoCaptionTool = defineTool({
   name: 'update_photo_caption',
-  title: 'Caption a photo',
-  description: 'Set the caption and/or credit of a photo in this paper (see get_content for photo ids). Only the fields you give change. Returns the photo.',
-  inputSchema: { paperId: paperIdArg, photoId: itemIdArg('photo'), ...photoPatchSchema.pick({ caption: true, credit: true }).shape },
+  title: 'Caption a photo or change its look',
+  description: 'Set the caption, credit and/or treatment (the print look: halftone dots, or smooth grayscale; none is plain and still black and white) of a photo in this paper (see get_content for photo ids). Only the fields you give change. Returns the photo.',
+  inputSchema: { paperId: paperIdArg, photoId: itemIdArg('photo'), ...photoPatchSchema.shape },
   readOnly: false,
   run: ({ paperId, photoId, ...fields }) => patchItem(paperId, 'photo', photoId, noUndefined(fields)),
 })

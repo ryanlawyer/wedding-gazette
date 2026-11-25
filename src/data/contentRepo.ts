@@ -77,6 +77,7 @@ export interface PhotoRecordInput {
   source?: PhotoSource
   prompt?: string | null
   sourcePhotoId?: string | null
+  caption?: string
   credit?: string
   treatment?: PhotoTreatment
 }

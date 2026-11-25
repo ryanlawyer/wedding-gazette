@@ -15,6 +15,12 @@ export function useBlockEditing(block: Block) {
       const current = findBlock(d, block.id)?.block
       return current ? updateBlock(d, block.id, { style: { ...current.style, [key]: value } }) : d
     })
+  /** Replace the whole style at once, e.g. to remove several keys together. */
+  const updateStyle = (fn: (style: Block['style']) => Block['style']) =>
+    apply((d) => {
+      const current = findBlock(d, block.id)?.block
+      return current ? updateBlock(d, block.id, { style: fn(current.style) }) : d
+    })
   const setText = (text: string) => apply((d) => updateBlock(d, block.id, { content: { type: 'text', text } }))
   const attach = (contentType: ContentType, contentId: string) =>
     apply((d) => updateBlock(d, block.id, { content: { type: 'ref', contentType, contentId } }))
@@ -25,5 +31,5 @@ export function useBlockEditing(block: Block) {
   }
   const refId = (type: ContentType): string | null =>
     block.content.type === 'ref' && block.content.contentType === type ? block.content.contentId : null
-  return { setStyle, setText, attach, createAndAttach, refId }
+  return { setStyle, updateStyle, setText, attach, createAndAttach, refId }
 }

@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { emptyContentMap, type Article } from '@/domain/content'
+import { emptyContentMap, type Article, type Photo } from '@/domain/content'
 import { addBlock, createDoc, newBlock } from '@/domain/doc'
 import { sequentialIds } from '@/domain/ids'
 import { applyPreset } from '@/domain/themes'
@@ -14,12 +14,17 @@ const article: Article = {
   byline: 'By a Staff Writer', dateline: '', body: 'First paragraph.\n\nSecond paragraph.', pullQuote: 'Best decision ever', status: 'draft', aiTranscript: [],
 }
 
+const photo: Photo = {
+  id: 'ph1', publicationId: 'p', originalKey: 'k', mime: 'image/jpeg', widthPx: 800, heightPx: 600,
+  caption: 'The first dance', credit: 'Aunt May', variants: {}, treatment: 'halftone',
+}
+
 function renderPage(blocks: ReturnType<typeof newBlock>[], mode: 'edit' | 'read' = 'read') {
   let doc: PublicationDoc = { ...createDoc({ slug: 's', title: 'T', mastheadText: 'The Daily Vow' }, sequentialIds()), brief: { weddingDate: 'Saturday, June 6', town: 'Asheville, N.C.' } }
   for (const b of blocks) doc = addBlock(doc, doc.pages[0].id, b)
-  const content = { ...emptyContentMap(), articles: { a1: article } }
+  const content = { ...emptyContentMap(), articles: { a1: article }, photos: { ph1: photo } }
   render(
-    <RenderProvider value={{ doc, content, mode, photoSrc: () => '' }}>
+    <RenderProvider value={{ doc, content, mode, photoSrc: (p, v) => `/photos/${p.id}/${v}` }}>
       <PageView page={doc.pages[0]} scale={96} />
     </RenderProvider>,
   )
@@ -31,6 +36,19 @@ describe('block renderers', () => {
     expect(screen.getByRole('heading', { name: 'Ryan to Nicole: I Do' })).toBeInTheDocument()
     expect(screen.getByText('The pair who met at a party')).toBeInTheDocument()
     expect(screen.getByText('Second paragraph.')).toBeInTheDocument()
+  })
+  it('floats a picture inside a story, before the body text, with its treatment and caption', () => {
+    const style = { columns: 2, inlinePhotoId: 'ph1', inlinePhotoSide: 'left', inlinePhotoWidth: 67 }
+    renderPage([newBlock('story', { style, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+    const figure = screen.getByTestId('inline-photo')
+    expect(figure).toHaveClass('gz-inline-photo', 'gz-inline-left')
+    expect(figure.style.width).toBe('67%')
+    expect(figure.querySelector('.gz-treat-halftone img')).toHaveAttribute('src', '/photos/ph1/preview')
+    expect(figure).toHaveTextContent('The first dance')
+    // The picture comes before the first paragraph, so the body text wraps around it.
+    const story = figure.closest('.gz-story')!
+    expect(story.contains(screen.getByText('First paragraph.'))).toBe(true)
+    expect(figure.compareDocumentPosition(screen.getByText('First paragraph.')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
   it('renders the masthead name and folio from the paper', () => {
     renderPage([newBlock('masthead', {}, sequentialIds('m'))])

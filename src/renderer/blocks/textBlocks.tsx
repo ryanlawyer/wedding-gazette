@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { resolveRef, type Article } from '@/domain/content'
 import type { Block } from '@/domain/types'
 import { useRender } from '../RenderContext'
+import { InlineFigure } from './InlineFigure'
 import { Placeholder } from './Placeholder'
 
 const str = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback)
@@ -49,13 +50,14 @@ function useOverflow<T extends HTMLElement>(deps: unknown[]) {
 function StoryBody({ article, block }: { article: Article; block: Block }) {
   const columns = num(block.style.columns, 2)
   const dropCap = block.style.dropCap !== false
-  const { ref, over } = useOverflow<HTMLDivElement>([article, block.wIn, block.hIn, columns, block.style.headSizePt, block.style.dropCap, block.style.kicker, block.style.jump])
+  const { ref, over } = useOverflow<HTMLDivElement>([article, block.wIn, block.hIn, block.style])
   return (
     <div ref={ref} className="gz-story" data-overflow={over ? 'true' : 'false'} style={{ columnCount: columns }}>
       {block.style.kicker && <div className="gz-kicker">{str(block.style.kicker)}</div>}
       {article.headline && <h2 className="gz-story-head" style={{ fontSize: `${num(block.style.headSizePt, 36) / 9.5}em` }}>{article.headline}</h2>}
       {article.deck && <p className="gz-deck">{article.deck}</p>}
       {article.byline && <p className="gz-byline">{article.byline}</p>}
+      <InlineFigure block={block} />
       {paragraphs(article.body).map((p, i) => (
         <p key={i} className={i === 0 && dropCap ? 'gz-p gz-dropcap' : 'gz-p'}>{p}</p>
       ))}

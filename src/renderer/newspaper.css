@@ -120,6 +120,14 @@
   background: radial-gradient(circle, #555 30%, transparent 33%) 0 0 / 0.06in 0.06in, #cfcfcf;
   font-family: var(--gz-font-sans); font-size: 10em; text-transform: uppercase; color: #fff; text-shadow: 0 0 2px #000;
 }
+/* A picture inside a story: floats at the start of the body so the text wraps around it. */
+.gz-inline-photo { margin: 0.2em 0 0.35em; break-inside: avoid; text-indent: 0; }
+.gz-inline-left { float: left; margin-right: 0.7em; }
+.gz-inline-right { float: right; margin-left: 0.7em; }
+.gz-inline-photo .gz-photo-frame img { height: auto; }
+.gz-inline-photo figcaption {
+  font-family: var(--gz-font-sans); font-size: 0.78em; line-height: 1.2; padding-top: 0.25em; text-align: left; hyphens: manual;
+}
 .gz-photo figcaption { font-family: var(--gz-font-sans); font-size: 7.5em; line-height: 1.25; padding-top: 0.3em; }
 .gz-credit { float: right; text-transform: uppercase; font-size: 0.85em; letter-spacing: 0.04em; margin-left: 0.5em; }
 

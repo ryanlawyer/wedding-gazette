@@ -1,0 +1,40 @@
+'use client'
+
+import {
+  INLINE_PHOTO_KEYS, INLINE_PHOTO_SIDES, INLINE_PHOTO_WIDTHS, inlinePhotoOf, withoutInlinePhoto, type InlinePhotoSide,
+} from '@/domain/inlinePhoto'
+import type { Block } from '@/domain/types'
+import { useContentStore } from '../contentStore'
+import { CheckField, Section, SelectField } from './fields'
+import { useBlockEditing } from './useBlockEditing'
+
+const WIDTH_LABELS: Record<number, string> = { 33: 'One third of a column', 50: 'Half a column', 67: 'Two thirds of a column', 100: 'Full column' }
+const WIDTH_OPTIONS = INLINE_PHOTO_WIDTHS.map((w) => ({ value: String(w), label: WIDTH_LABELS[w] }))
+const SIDE_OPTIONS = INLINE_PHOTO_SIDES.map((s) => ({ value: s, label: s === 'left' ? 'Left' : 'Right' }))
+
+/** The "Picture" section of a story box: a Photobook photo inside the article, with the text wrapping around it. */
+export function StoryPicturePanel({ block }: { block: Block }) {
+  const { setStyle, updateStyle } = useBlockEditing(block)
+  const photos = useContentStore((s) => s.content.photos)
+  const inline = inlinePhotoOf(block)
+  const options = [
+    { value: '', label: 'No picture' },
+    ...Object.values(photos).map((p) => ({ value: p.id, label: p.caption || `Photo ${p.widthPx}×${p.heightPx}` })),
+  ]
+  const choose = (id: string) =>
+    updateStyle((style) => (id ? { ...style, [INLINE_PHOTO_KEYS.photoId]: id } : withoutInlinePhoto(style)))
+
+  return (
+    <Section title="Picture">
+      <SelectField label="Picture in the story" value={inline?.photoId ?? ''} options={options} onChange={choose} />
+      {inline && (
+        <>
+          <SelectField<InlinePhotoSide> label="Picture side" value={inline.side} options={SIDE_OPTIONS} onChange={(v) => setStyle(INLINE_PHOTO_KEYS.side, v)} />
+          <SelectField label="Picture width" value={String(inline.widthPct)} options={WIDTH_OPTIONS} onChange={(v) => setStyle(INLINE_PHOTO_KEYS.width, Number(v))} />
+          <CheckField label="Show caption" checked={inline.showCaption} onChange={(v) => setStyle(INLINE_PHOTO_KEYS.caption, v)} />
+          <button type="button" className="btn" onClick={() => choose('')}>Remove picture</button>
+        </>
+      )}
+    </Section>
+  )
+}
