@@ -5,6 +5,7 @@ import { visibleHeight } from './helpers'
 test('visibleHeight counts only the part inside the viewport and every clipping ancestor', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 320 })
   await page.setContent(`
+    <!doctype html>
     <style>body { margin: 0 }</style>
     <div id="whole" style="height: 100px"></div>
     <div id="clip" style="height: 150px; overflow: hidden">
@@ -33,6 +34,7 @@ test('visibleHeight counts only the part inside the viewport and every clipping 
 test('visibleHeight ignores a scroll-locked body, whose overflow clips the viewport, not the body box', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 320 })
   await page.setContent(`
+    <!doctype html>
     <style>body { margin: 0; height: 40px; overflow: hidden }</style>
     <div id="content" style="height: 120px"></div>
   `)

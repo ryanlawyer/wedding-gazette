@@ -73,6 +73,8 @@ export async function visibleHeight(page: Page, locator: Locator): Promise<numbe
       if (getComputedStyle(c).position === 'fixed') break
       const style = getComputedStyle(a)
       if (style.overflowX === 'visible' && style.overflowY === 'visible') continue
+      // The body's overflow moves to the viewport when the root's is visible (a scroll-locked page).
+      if (a === document.body && getComputedStyle(document.documentElement).overflowY === 'visible') continue
       const outer = a.getBoundingClientRect()
       const innerTop = outer.top + a.clientTop
       const innerLeft = outer.left + a.clientLeft
