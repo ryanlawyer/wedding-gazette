@@ -58,7 +58,7 @@ Runs lint, typecheck, unit, integration, build, and end-to-end tests in order an
 
 - `npm install` rewrites `package-lock.json`. Unless you changed dependencies, revert it: `git checkout package-lock.json`.
 - The first end-to-end run on a machine needs `npx playwright install chromium`.
-- Comment out `INTERNAL_URL` in `.env` before running the gates. The end-to-end tests set it themselves; left in `.env`, it fails a unit test and the PDF export integration test when no dev server is running.
+- Comment out `INTERNAL_URL` in `.env` before running the gates. The end-to-end tests set it themselves; left in `.env`, it fails a unit test and the PDF export integration test when no dev server is running. Without it, the PDF export integration test is skipped; to run it, start a dev server and follow the comment at the top of `src/mcp/tools/export.integration.test.ts`.
 - A dev server you started yourself and left running is reused by the end-to-end tests. If you edit files while it runs, it can serve a mix of old and new code; stop it (or use `npm run gates`, which does) before trusting a result.
 
 ## Deploy to Render

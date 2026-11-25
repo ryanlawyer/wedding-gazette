@@ -19,8 +19,16 @@ sha=$(git rev-parse --short HEAD)
 logs=$(mktemp -d "${TMPDIR:-/tmp}/gazette-gates.XXXXXX")
 
 # Kill whatever listens on the port by PID; a pattern match (pkill -f) can kill this script's own shell.
-lsof -ti "tcp:$E2E_PORT" | xargs -r kill
-sleep 1
+command -v lsof >/dev/null || { echo "gates.sh needs lsof to free the port" >&2; exit 2; }
+lsof -ti "tcp:$E2E_PORT" -sTCP:LISTEN | xargs -r kill
+for _ in $(seq 20); do
+  lsof -ti "tcp:$E2E_PORT" -sTCP:LISTEN >/dev/null || break
+  sleep 0.5
+done
+if lsof -ti "tcp:$E2E_PORT" -sTCP:LISTEN >/dev/null; then
+  echo "Port $E2E_PORT is still in use; stop that process and re-run" >&2
+  exit 2
+fi
 
 lines=()
 failed=0
@@ -42,11 +50,14 @@ run_gate() {
     e2e) summary=$(plain "$log" | grep -E '^ +[0-9]+ (passed|failed|flaky|skipped|did not run)' | sed -E 's/^ +//' | paste -sd ',' - | sed 's/,/, /g') ;;
     *) summary="" ;;
   esac
-  # A test gate that printed no counts did not really run: never let it read as passing.
+  # A test gate with no passed tests did not really run: never let it read as passing.
   if [ -z "$summary" ] && [ "$name" != build ]; then
     summary="no summary found"
     [ $code -eq 0 ] && code=1
   fi
+  case $name in
+    unit|integration|e2e) [[ $summary == *" passed"* ]] || { [ $code -eq 0 ] && code=1; } ;;
+  esac
   local result=pass
   [ $code -ne 0 ] && { result="FAIL (exit $code)"; failed=1; }
   lines+=("- $name: $result${summary:+ — $summary}")
