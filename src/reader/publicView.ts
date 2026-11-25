@@ -1,5 +1,6 @@
 import { CONTENT_COLLECTIONS, emptyContentMap, getContent, withContent, type Ad, type AnyContent, type ContentMap } from '@/domain/content'
-import type { BlockKind, ContentType, PublicationDoc } from '@/domain/types'
+import { inlinePhotoOf } from '@/domain/inlinePhoto'
+import type { Block, BlockKind, ContentType, PublicationDoc } from '@/domain/types'
 
 /** Brief keys the printed page itself shows (masthead folio and ear). Everything else stays private. */
 const PUBLIC_BRIEF_KEYS = ['weddingDate', 'town', 'weatherEar']
@@ -14,18 +15,29 @@ const KIND_CONTENT: Partial<Record<BlockKind, ContentType>> = {
 }
 const rendersRef = (kind: BlockKind, contentType: ContentType): boolean => KIND_CONTENT[kind] === contentType
 
+const placedBlocks = (doc: PublicationDoc): Block[] => doc.pages.flatMap((p) => p.blocks)
+
 /** Placed refs the page actually renders, each paired with the kind of the block that placed it. */
 const renderedRefs = (doc: PublicationDoc) =>
-  doc.pages
-    .flatMap((p) => p.blocks)
-    .flatMap((b) => (b.content.type === 'ref' && rendersRef(b.kind, b.content.contentType) ? [b.content] : []))
+  placedBlocks(doc).flatMap((b) => (b.content.type === 'ref' && rendersRef(b.kind, b.content.contentType) ? [b.content] : []))
 
 /**
- * Photo ids a guest may fetch: photos placed directly on a page, plus the illustration of any placed ad
- * (an ad's illustration is referenced by the ad, not by a block, so it needs the content map to be found).
+ * Photo ids shown inside placed story boxes. The picture renders only with the story's article, so a story
+ * box that does not render an article exposes no inline photo.
+ */
+const inlinePhotoIds = (doc: PublicationDoc): string[] =>
+  placedBlocks(doc).flatMap((b) => {
+    const inline = inlinePhotoOf(b)
+    return inline && b.content.type === 'ref' && rendersRef(b.kind, b.content.contentType) ? [inline.photoId] : []
+  })
+
+/**
+ * Photo ids a guest may fetch: photos placed directly on a page, pictures inside placed story boxes, plus the
+ * illustration of any placed ad (an ad's illustration is referenced by the ad, not by a block, so it needs the
+ * content map to be found).
  */
 export function placedPhotoIds(doc: PublicationDoc, content: ContentMap): Set<string> {
-  const ids = new Set<string>()
+  const ids = new Set<string>(inlinePhotoIds(doc))
   for (const ref of renderedRefs(doc)) {
     if (ref.contentType === 'photo') ids.add(ref.contentId)
     if (ref.contentType === 'ad') {
@@ -57,6 +69,8 @@ export function publicView(doc: PublicationDoc, content: ContentMap): { doc: Pub
     // A placed ad's illustration is content the page shows, so it joins the public photos.
     if (ref.contentType === 'ad' && (item as Ad).imagePhotoId) addPhoto((item as Ad).imagePhotoId as string)
   }
+  // A picture inside a placed story box is shown on the page too.
+  for (const id of inlinePhotoIds(doc)) addPhoto(id)
   const brief = Object.fromEntries(Object.entries(doc.brief).filter(([k]) => PUBLIC_BRIEF_KEYS.includes(k)))
   // A page name is editor metadata, like the brief: the web edition never carries it.
   const pages = doc.pages.map(({ name: _name, ...page }) => page)

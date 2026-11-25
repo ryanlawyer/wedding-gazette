@@ -1,0 +1,48 @@
+import type { Block } from './types'
+
+/**
+ * A picture inside a story box, with the article text wrapping around it. It lives in the story block's
+ * style (flat keys, like `columns` and `dropCap`), so it is saved with the page JSON and needs no migration.
+ */
+export const INLINE_PHOTO_KEYS = {
+  photoId: 'inlinePhotoId',
+  side: 'inlinePhotoSide',
+  width: 'inlinePhotoWidth',
+  caption: 'inlinePhotoCaption',
+} as const
+
+export const INLINE_PHOTO_SIDES = ['left', 'right'] as const
+export type InlinePhotoSide = (typeof INLINE_PHOTO_SIDES)[number]
+
+/** Width as a percent of one text column. A float cannot be wider than the column it sits in. */
+export const INLINE_PHOTO_WIDTHS = [33, 50, 67, 100] as const
+export const DEFAULT_INLINE_PHOTO_WIDTH = 50
+
+export interface InlinePhoto {
+  photoId: string
+  side: InlinePhotoSide
+  widthPct: number
+  showCaption: boolean
+}
+
+const clampWidth = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(100, Math.max(20, v)) : DEFAULT_INLINE_PHOTO_WIDTH
+
+/** The inline photo a story block shows, or null when it has none. Only story blocks carry one. */
+export function inlinePhotoOf(block: Block): InlinePhoto | null {
+  if (block.kind !== 'story') return null
+  const photoId = block.style[INLINE_PHOTO_KEYS.photoId]
+  if (typeof photoId !== 'string' || !photoId) return null
+  return {
+    photoId,
+    side: block.style[INLINE_PHOTO_KEYS.side] === 'left' ? 'left' : 'right',
+    widthPct: clampWidth(block.style[INLINE_PHOTO_KEYS.width]),
+    showCaption: block.style[INLINE_PHOTO_KEYS.caption] !== false,
+  }
+}
+
+/** The block's style with every inline-photo key removed. */
+export function withoutInlinePhoto(style: Block['style']): Block['style'] {
+  const keys = new Set<string>(Object.values(INLINE_PHOTO_KEYS))
+  return Object.fromEntries(Object.entries(style).filter(([k]) => !keys.has(k)))
+}

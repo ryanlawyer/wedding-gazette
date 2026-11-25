@@ -35,6 +35,19 @@ describe('Inspector', () => {
     fireEvent.change(await screen.findByLabelText('Headline'), { target: { value: 'Ryan to Nicole: I Do' } })
     expect(useContentStore.getState().content.articles.a9.headline).toBe('Ryan to Nicole: I Do')
   })
+  it('puts a Photobook picture inside the story, sets its side, and removes it', () => {
+    const ph = { id: 'ph1', publicationId: 'id-5', originalKey: 'k', mime: 'image/jpeg', widthPx: 800, heightPx: 600, caption: 'The first dance', credit: '', variants: {}, treatment: 'halftone' as const }
+    useContentStore.getState().setAll(useEditorStore.getState().doc!.id, { ...emptyContentMap(), photos: { ph1: ph } })
+    render(<Inspector />)
+    const style = () => findBlock(useEditorStore.getState().doc!, 'b-1')!.block.style
+    fireEvent.change(screen.getByLabelText('Picture in the story'), { target: { value: 'ph1' } })
+    expect(style().inlinePhotoId).toBe('ph1')
+    fireEvent.change(screen.getByLabelText('Picture side'), { target: { value: 'left' } })
+    expect(style().inlinePhotoSide).toBe('left')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove picture' }))
+    expect(style()).not.toHaveProperty('inlinePhotoId')
+    expect(style()).not.toHaveProperty('inlinePhotoSide')
+  })
   it('edits position in inches', () => {
     render(<Inspector />)
     fireEvent.change(screen.getByLabelText('X (in)'), { target: { value: '2.5' } })

@@ -76,4 +76,23 @@ describe('publicView', () => {
     expect(view.content.ads).toEqual({})
     expect(placedPhotoIds(doc, content)).toEqual(new Set())
   })
+
+  it('exposes the picture inside a placed story box, scrubbed, and not one inside an unplaced story', () => {
+    let doc = createDoc({ slug: 's', title: 'T' }, sequentialIds())
+    doc = addBlock(doc, 'id-1', newBlock('story', {
+      content: { type: 'ref', contentType: 'article', contentId: 'placed' },
+      style: { inlinePhotoId: 'in1', inlinePhotoSide: 'left' },
+    }))
+    const content = {
+      ...emptyContentMap(),
+      articles: { placed: art('placed') },
+      photos: { in1: photo('in1'), loose: photo('loose') },
+    }
+
+    const view = publicView(doc, content)
+    expect(Object.keys(view.content.photos)).toEqual(['in1'])
+    expect(view.content.photos.in1.originalKey).toBe('')
+    expect(view.content.photos.in1.variants).toEqual({})
+    expect(placedPhotoIds(doc, content)).toEqual(new Set(['in1']))
+  })
 })

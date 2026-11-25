@@ -5,6 +5,7 @@ import { SECTION_KINDS, type SectionKind } from '@/domain/content'
 import type { Block } from '@/domain/types'
 import { useContentStore } from '../contentStore'
 import { CheckField, NumberField, Section, SelectField, TextField } from './fields'
+import { StoryPicturePanel } from './StoryPicturePanel'
 import { useBlockEditing } from './useBlockEditing'
 
 export function StoryPanel({ block, pullquote = false }: { block: Block; pullquote?: boolean }) {
@@ -52,6 +53,7 @@ export function StoryPanel({ block, pullquote = false }: { block: Block; pullquo
           <TextField label="Jump line" value={String(block.style.jump ?? '')} onChange={(v) => setStyle('jump', v)} />
         </Section>
       )}
+      {!pullquote && <StoryPicturePanel block={block} />}
     </>
   )
 }

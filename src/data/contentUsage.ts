@@ -1,4 +1,5 @@
-import type { ContentType } from '@/domain/types'
+import { inlinePhotoOf } from '@/domain/inlinePhoto'
+import type { Block, ContentType } from '@/domain/types'
 import { prisma } from './prisma'
 import { getDoc } from './publicationRepo'
 
@@ -7,13 +8,16 @@ export type ContentUse = { kind: 'page'; pageNumber: number } | { kind: 'ad' }
 
 /**
  * Finds a use of this content in the SAVED paper: a block on a page that references it, or (for a photo)
- * an ad in the same paper that shows it. Returns the first one found, or null when nothing uses it.
+ * a story box that shows it inside the article or an ad in the same paper that shows it. Returns the first
+ * one found, or null when nothing uses it.
  */
 export async function findContentUse(publicationId: string, type: ContentType, id: string): Promise<ContentUse | null> {
   const doc = await getDoc(publicationId)
-  const pageIndex = doc?.pages.findIndex((page) => page.blocks.some((b) => (
-    b.content.type === 'ref' && b.content.contentType === type && b.content.contentId === id
-  ))) ?? -1
+  const uses = (b: Block): boolean =>
+    (b.content.type === 'ref' && b.content.contentType === type && b.content.contentId === id)
+    // A picture inside a story box counts as a use of that photo.
+    || (type === 'photo' && inlinePhotoOf(b)?.photoId === id)
+  const pageIndex = doc?.pages.findIndex((page) => page.blocks.some(uses)) ?? -1
   if (pageIndex >= 0) return { kind: 'page', pageNumber: pageIndex + 1 }
 
   if (type === 'photo') {
