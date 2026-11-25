@@ -1,4 +1,4 @@
-import { type Page, expect } from '@playwright/test'
+import { type Locator, type Page, expect } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import { createSessionToken, SESSION_COOKIE } from '../src/auth/session'
 
@@ -54,4 +54,34 @@ export async function changeOutOfBand(page: Page, title: string): Promise<void> 
     data: { ...doc, title },
   })
   expect(res.ok()).toBe(true)
+}
+
+/**
+ * How many CSS px of the element's height a viewer can actually see: its box intersected with
+ * the viewport and with the inner (padding) box of every ancestor that clips its overflow.
+ * The walk stops at a position: fixed element, whose ancestors do not clip it. Not handled:
+ * transforms on ancestors, fixed elements contained by an ancestor (#38), and absolute elements
+ * under a static clipping parent (#39). Zero when nothing of it is on screen. Assert this, not
+ * `boundingBox()`, when a layout fix must keep something on screen at a given viewport.
+ */
+export async function visibleHeight(page: Page, locator: Locator): Promise<number> {
+  return locator.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    let [top, bottom] = [Math.max(box.top, 0), Math.min(box.bottom, window.innerHeight)]
+    let [left, right] = [Math.max(box.left, 0), Math.min(box.right, window.innerWidth)]
+    const root = getComputedStyle(document.documentElement)
+    for (let c: Element = el, a = el.parentElement; a && a !== document.documentElement; c = a, a = a.parentElement) {
+      if (getComputedStyle(c).position === 'fixed') break
+      const style = getComputedStyle(a)
+      if (style.overflowX === 'visible' && style.overflowY === 'visible') continue
+      // The body's overflow moves to the viewport when the root's is visible on both axes (a scroll-locked page).
+      if (a === document.body && root.overflowX === 'visible' && root.overflowY === 'visible') continue
+      const outer = a.getBoundingClientRect()
+      const innerTop = outer.top + a.clientTop
+      const innerLeft = outer.left + a.clientLeft
+      if (style.overflowY !== 'visible') [top, bottom] = [Math.max(top, innerTop), Math.min(bottom, innerTop + a.clientHeight)]
+      if (style.overflowX !== 'visible') [left, right] = [Math.max(left, innerLeft), Math.min(right, innerLeft + a.clientWidth)]
+    }
+    return right <= left ? 0 : Math.max(0, Math.round(bottom - top))
+  })
 }
