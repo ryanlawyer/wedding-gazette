@@ -21,8 +21,6 @@ async function fingerDrag(page: Page, from: { x: number; y: number }, to: { x: n
 test('edits a paper on a phone: add, select, drag, inspect, change pages', async ({ page }) => {
   await login(page)
   await newPaper(page)
-  // The dev-only Next.js badge sits over the bottom-left tool on a phone-sized screen.
-  await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' })
 
   // Phone layout: bottom tools, no desktop inspector column, page fitted to the screen width.
   await expect(tools(page)).toBeVisible()
@@ -100,7 +98,6 @@ test.describe('small phone turned sideways', () => {
   test('keeps the page and the tools visible with a sheet open', async ({ page }) => {
     await login(page)
     await newPaper(page)
-    await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' })
     await tools(page).getByRole('button', { name: 'Edit' }).tap()
     const sheet = page.getByRole('dialog', { name: 'Edit' })
     await expect(sheet.getByRole('button', { name: 'Close' })).toBeInViewport()
