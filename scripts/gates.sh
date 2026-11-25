@@ -12,6 +12,10 @@ if [ -z "${E2E_PORT:-}" ]; then
   echo "Set E2E_PORT to your briefed port, e.g. E2E_PORT=3107 npm run gates" >&2
   exit 2
 fi
+if ! [[ $E2E_PORT =~ ^[0-9]+$ ]]; then
+  echo "E2E_PORT must be a port number, got: $E2E_PORT" >&2
+  exit 2
+fi
 
 cd "$(dirname "$0")/.."
 sha=$(git rev-parse --short HEAD)
