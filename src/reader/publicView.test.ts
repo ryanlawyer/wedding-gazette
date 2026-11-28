@@ -98,4 +98,44 @@ describe('publicView', () => {
     expect(view.content.photos.in1.variants).toEqual({})
     expect(placedPhotoIds(doc, content)).toEqual(new Set(['in1']))
   })
+
+  describe('pull quotes', () => {
+    const quoteOf = (contentId: string) => newBlock('pullquote', { content: { type: 'ref', contentType: 'article', contentId } })
+    const storyOf = (contentId: string) => newBlock('story', { content: { type: 'ref', contentType: 'article', contentId } })
+    const draft = (id: string): Article => ({
+      ...art(id), publicationId: 'secret-pub', sectionKind: 'obituary-of-bachelorhood', headline: 'Secret headline', deck: 'Secret deck', byline: 'Secret byline', dateline: 'Secret dateline',
+      body: 'The unfinished draft body', pullQuote: 'A line worth quoting', status: 'final',
+    })
+
+    it('exposes only the pull quote of an article that no story box places', () => {
+      const doc = addBlock(createDoc({ slug: 's', title: 'T' }, sequentialIds()), 'id-1', quoteOf('a1'))
+      const view = publicView(doc, { ...emptyContentMap(), articles: { a1: draft('a1') } })
+
+      const quoted = view.content.articles.a1
+      expect(quoted.id).toBe('a1')
+      expect(quoted.pullQuote).toBe('A line worth quoting')
+      expect([quoted.headline, quoted.deck, quoted.byline, quoted.dateline, quoted.body]).toEqual(['', '', '', '', ''])
+      expect(quoted.aiTranscript).toEqual([])
+    })
+
+    it.each([
+      ['quote first', [quoteOf, storyOf]],
+      ['story first', [storyOf, quoteOf]],
+    ])('keeps an article in full when a story box places it (%s)', (_order, makers) => {
+      const doc = makers.reduce((d, make) => addBlock(d, 'id-1', make('a1')), createDoc({ slug: 's', title: 'T' }, sequentialIds()))
+      const view = publicView(doc, { ...emptyContentMap(), articles: { a1: draft('a1') } })
+
+      expect(view.content.articles.a1).toEqual({ ...draft('a1'), aiTranscript: [] })
+    })
+
+    it('never serializes the draft text of a quote-only article into what a guest receives', () => {
+      const doc = addBlock(createDoc({ slug: 's', title: 'T' }, sequentialIds()), 'id-1', quoteOf('a1'))
+      const json = JSON.stringify(publicView(doc, { ...emptyContentMap(), articles: { a1: draft('a1') } }))
+
+      expect(json).toContain('A line worth quoting')
+      for (const secret of ['secret-pub', 'obituary-of-bachelorhood', 'The unfinished draft body', 'Secret headline', 'Secret deck', 'Secret byline', 'Secret dateline']) {
+        expect(json).not.toContain(secret)
+      }
+    })
+  })
 })

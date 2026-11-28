@@ -1,4 +1,4 @@
-import { CONTENT_COLLECTIONS, emptyContentMap, getContent, withContent, type Ad, type AnyContent, type ContentMap } from '@/domain/content'
+import { CONTENT_COLLECTIONS, emptyContentMap, getContent, withContent, type Ad, type AnyContent, type Article, type ContentMap } from '@/domain/content'
 import { inlinePhotoOf } from '@/domain/inlinePhoto'
 import type { Block, BlockKind, ContentType, PublicationDoc } from '@/domain/types'
 
@@ -50,6 +50,21 @@ export function placedPhotoIds(doc: PublicationDoc, content: ContentMap): Set<st
   return ids
 }
 
+/** Article ids a placed story box renders in full. Any other placed article renders only as a pull quote. */
+const storyArticleIds = (doc: PublicationDoc): Set<string> =>
+  new Set(placedBlocks(doc).flatMap((b) =>
+    b.kind === 'story' && b.content.type === 'ref' && b.content.contentType === 'article' ? [b.content.contentId] : []))
+
+/**
+ * A pull-quote box shows only the quote, so an article placed only that way exposes its id and quote. Built
+ * field by field, never spread, so a field added to Article later stays private until someone decides otherwise.
+ * The other fields are fixed placeholders the Article type requires; they say nothing about the real article.
+ */
+const quoteOnly = (article: Article): Article => ({
+  id: article.id, publicationId: '', sectionKind: 'editorial', headline: '', deck: '', byline: '', dateline: '',
+  body: '', pullQuote: article.pullQuote, status: 'draft', aiTranscript: [],
+})
+
 const scrub = (type: ContentType, item: AnyContent): AnyContent => {
   if (type === 'article') return { ...item, aiTranscript: [] } as AnyContent
   // Storage keys and the private AI provenance (prompt, source photo) never reach the web edition.
@@ -64,10 +79,12 @@ export function publicView(doc: PublicationDoc, content: ContentMap): { doc: Pub
     const photo = getContent(content, 'photo', id)
     if (photo) visible = withContent(visible, 'photo', scrub('photo', photo) as never)
   }
+  const stories = storyArticleIds(doc)
   for (const ref of renderedRefs(doc)) {
     const item = getContent(content, ref.contentType, ref.contentId)
     if (!item || !CONTENT_COLLECTIONS[ref.contentType]) continue
-    visible = withContent(visible, ref.contentType, scrub(ref.contentType, item) as never)
+    const shown = ref.contentType === 'article' && !stories.has(ref.contentId) ? quoteOnly(item as Article) : item
+    visible = withContent(visible, ref.contentType, scrub(ref.contentType, shown) as never)
     // A placed ad's illustration is content the page shows, so it joins the public photos.
     if (ref.contentType === 'ad' && (item as Ad).imagePhotoId) addPhoto((item as Ad).imagePhotoId as string)
   }
