@@ -17,7 +17,7 @@ export function PrintDocument({ doc, content }: { doc: PublicationDoc; content: 
       <style>{`@page { size: ${sheetW}in ${sheetH}in; margin: 0 } html, body { margin: 0; padding: 0; background: #fff }`}</style>
       {doc.pages.map((page) => (
         <section key={page.id} className="gz-sheet" data-page={page.index + 1}
-          style={{ width: `${sheetW}in`, height: `${sheetH}in`, padding: `${doc.bleedIn}in`, background: page.background === 'paper' ? doc.theme.paper : '#fff', breakAfter: 'page', overflow: 'hidden', boxSizing: 'border-box' }}>
+          style={{ width: `${sheetW}in`, height: `${sheetH}in`, padding: `${doc.bleedIn}in`, background: '#fff', breakAfter: 'page', overflow: 'hidden', boxSizing: 'border-box' }}>
           <PageSurface widthIn={doc.pageWidthIn} heightIn={doc.pageHeightIn} bleedIn={doc.bleedIn} safeIn={doc.safeIn}
             scale={SCREEN_DPI} theme={doc.theme} background={page.background}>
             <PageView page={page} scale={SCREEN_DPI} />
