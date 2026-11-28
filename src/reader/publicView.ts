@@ -55,9 +55,14 @@ const storyArticleIds = (doc: PublicationDoc): Set<string> =>
   new Set(placedBlocks(doc).flatMap((b) =>
     b.kind === 'story' && b.content.type === 'ref' && b.content.contentType === 'article' ? [b.content.contentId] : []))
 
-/** A pull-quote box shows only the quote, so an article placed only that way exposes nothing else. */
+/**
+ * A pull-quote box shows only the quote, so an article placed only that way exposes its id and quote. Built
+ * field by field, never spread, so a field added to Article later stays private until someone decides otherwise.
+ * The other fields are fixed placeholders the Article type requires; they say nothing about the real article.
+ */
 const quoteOnly = (article: Article): Article => ({
-  ...article, headline: '', deck: '', byline: '', dateline: '', body: '', status: 'draft', aiTranscript: [],
+  id: article.id, publicationId: '', sectionKind: 'editorial', headline: '', deck: '', byline: '', dateline: '',
+  body: '', pullQuote: article.pullQuote, status: 'draft', aiTranscript: [],
 })
 
 const scrub = (type: ContentType, item: AnyContent): AnyContent => {

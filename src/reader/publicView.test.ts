@@ -103,7 +103,7 @@ describe('publicView', () => {
     const quoteOf = (contentId: string) => newBlock('pullquote', { content: { type: 'ref', contentType: 'article', contentId } })
     const storyOf = (contentId: string) => newBlock('story', { content: { type: 'ref', contentType: 'article', contentId } })
     const draft = (id: string): Article => ({
-      ...art(id), headline: 'Secret headline', deck: 'Secret deck', byline: 'Secret byline', dateline: 'Secret dateline',
+      ...art(id), publicationId: 'secret-pub', sectionKind: 'obituary-of-bachelorhood', headline: 'Secret headline', deck: 'Secret deck', byline: 'Secret byline', dateline: 'Secret dateline',
       body: 'The unfinished draft body', pullQuote: 'A line worth quoting', status: 'final',
     })
 
@@ -118,10 +118,11 @@ describe('publicView', () => {
       expect(quoted.aiTranscript).toEqual([])
     })
 
-    it('keeps an article in full when a story box places it, whatever the block order', () => {
-      let doc = createDoc({ slug: 's', title: 'T' }, sequentialIds())
-      doc = addBlock(doc, 'id-1', quoteOf('a1'))
-      doc = addBlock(doc, 'id-1', storyOf('a1'))
+    it.each([
+      ['quote first', [quoteOf, storyOf]],
+      ['story first', [storyOf, quoteOf]],
+    ])('keeps an article in full when a story box places it (%s)', (_order, makers) => {
+      const doc = makers.reduce((d, make) => addBlock(d, 'id-1', make('a1')), createDoc({ slug: 's', title: 'T' }, sequentialIds()))
       const view = publicView(doc, { ...emptyContentMap(), articles: { a1: draft('a1') } })
 
       expect(view.content.articles.a1).toEqual({ ...draft('a1'), aiTranscript: [] })
@@ -132,7 +133,7 @@ describe('publicView', () => {
       const json = JSON.stringify(publicView(doc, { ...emptyContentMap(), articles: { a1: draft('a1') } }))
 
       expect(json).toContain('A line worth quoting')
-      for (const secret of ['The unfinished draft body', 'Secret headline', 'Secret deck', 'Secret byline', 'Secret dateline']) {
+      for (const secret of ['secret-pub', 'obituary-of-bachelorhood', 'The unfinished draft body', 'Secret headline', 'Secret deck', 'Secret byline', 'Secret dateline']) {
         expect(json).not.toContain(secret)
       }
     })
