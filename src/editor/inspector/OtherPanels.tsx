@@ -71,12 +71,15 @@ export function AdPanel({ block }: { block: Block }) {
   )
 }
 
-const itemsToText = (items: unknown): string =>
-  Array.isArray(items) ? items.map((i: { label?: string; text?: string }) => `${i.label ?? ''}: ${i.text ?? ''}`).join('\n') : ''
-const textToItems = (text: string) =>
+export const itemsToText = (items: unknown): string =>
+  Array.isArray(items)
+    ? items.map((i: { label?: string; text?: string }) => (i.label ? `${i.label}: ${i.text ?? ''}` : (i.text ?? ''))).join('\n')
+    : ''
+/** A line is "Label: text", split at the first ": " so "3:30 p.m.: Ceremony" keeps its time. */
+export const textToItems = (text: string) =>
   text.split('\n').filter((l) => l.trim()).map((l) => {
-    const at = l.indexOf(':')
-    return at < 0 ? { label: '', text: l.trim() } : { label: l.slice(0, at).trim(), text: l.slice(at + 1).trim() }
+    const at = l.indexOf(': ')
+    return at < 0 ? { label: '', text: l.trim() } : { label: l.slice(0, at).trim(), text: l.slice(at + 2).trim() }
   })
 
 export function ExtraPanel({ block }: { block: Block }) {
@@ -85,6 +88,13 @@ export function ExtraPanel({ block }: { block: Block }) {
   const patch = useContentStore((s) => s.patch)
   const [kind, setKind] = useState<ExtraKind>('weather')
   const extra = refId('extra') ? extras[refId('extra')!] : undefined
+  // Raw text lives here so blank lines and half-typed lines survive; reset only when another extra is selected.
+  const [text, setText] = useState(itemsToText(extra?.data.items))
+  const [textFor, setTextFor] = useState(extra?.id)
+  if (extra?.id !== textFor) {
+    setTextFor(extra?.id)
+    setText(itemsToText(extra?.data.items))
+  }
   return (
     <Section title="Extra">
       {!extra && (
@@ -96,7 +106,7 @@ export function ExtraPanel({ block }: { block: Block }) {
       {extra && (
         <>
           <TextField label="Title" value={String(extra.data.title ?? '')} onChange={(v) => patch('extra', extra.id, { data: { ...extra.data, title: v } })} />
-          <TextField label="Lines (Label: text)" rows={8} value={itemsToText(extra.data.items)} onChange={(v) => patch('extra', extra.id, { data: { ...extra.data, items: textToItems(v) } })} />
+          <TextField label="Lines (Label: text)" rows={8} value={text} onChange={(v) => { setText(v); patch('extra', extra.id, { data: { ...extra.data, items: textToItems(v) } }) }} />
         </>
       )}
     </Section>
