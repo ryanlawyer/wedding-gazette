@@ -13,9 +13,12 @@ export type SaveResult = 'saved' | 'stale' | 'error' | 'conflict' | 'unauthorize
  * - 401: session expired; stop until they log in again.
  * - Edited while in flight: keep the new revision but stay dirty ('stale').
  * - The store switched to another paper meanwhile: touch nothing.
+ * - A save is already in flight: send nothing. A second PUT would carry the same base revision and get a false 409;
+ *   autosave sends any newer edits once the first one lands ('stale').
  */
 export async function save(doc: PublicationDoc, fetchFn: typeof fetch = fetch, keepalive = false): Promise<SaveResult> {
   const store = useEditorStore.getState()
+  if (store.saveState === 'saving') return 'stale'
   const sameDoc = () => useEditorStore.getState().doc?.id === doc.id
   store.markSaving()
   try {
