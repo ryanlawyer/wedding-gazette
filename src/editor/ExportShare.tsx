@@ -1,12 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import type { Finding } from '@/export/preflight'
-import { useContentStore } from './contentStore'
-import { save } from './useAutosave'
+import { exportPublication, type ExportResult } from './exportActions'
 import { useEditorStore } from './store'
-
-interface ExportResult { findings: Finding[]; pageCount: number; pdfUrl: string }
 
 export function ExportShare() {
   const doc = useEditorStore((s) => s.doc)
@@ -21,13 +17,7 @@ export function ExportShare() {
   const exportPdf = async () => {
     setOpen('export'); setBusy(true); setError(null); setResult(null)
     try {
-      const s = useEditorStore.getState()
-      if (s.dirty && s.doc) await save(s.doc)
-      await useContentStore.getState().flush()
-      const res = await fetch(`/api/publications/${doc.id}/export`, { method: 'POST' })
-      const json = (await res.json()) as { success: boolean; data: ExportResult | null; error: string | null }
-      if (!json.success || !json.data) throw new Error(json.error ?? 'Export failed.')
-      setResult(json.data)
+      setResult(await exportPublication(doc.id))
     } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
   const copy = async () => {

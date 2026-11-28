@@ -7,10 +7,9 @@ import type { CritiqueResult, PageContext } from '@/layout/vision/schemas'
 import { FONT_KEY, validateIssues, type PolishIssue } from '@/layout/vision/validate'
 import { useContentStore } from '../contentStore'
 import { useEditorStore } from '../store'
+import { waitUntilSaved } from '../waitUntilSaved'
 import { fitNote, fitStories } from './fitStories'
 import { callLayout } from './layoutClient'
-
-const SAVE_WAIT_MS = 20_000
 
 /** A few words that say what a block holds, so the model can tell blocks of one kind apart. */
 function blockLabel(block: Block, content: ContentMap): string | undefined {
@@ -31,21 +30,6 @@ export function pageContext(doc: { pageWidthIn: number; pageHeightIn: number; sa
   }
 }
 
-/** The screenshot is taken from the saved paper, so wait until the document and every story edit have reached the server. */
-async function waitUntilSaved(): Promise<void> {
-  await useContentStore.getState().flush()
-  const deadline = Date.now() + SAVE_WAIT_MS
-  for (;;) {
-    const { dirty, saveState } = useEditorStore.getState()
-    const content = useContentStore.getState()
-    if (!dirty && saveState !== 'saving' && !content.hasPending()) return
-    if (saveState === 'error' || saveState === 'conflict' || saveState === 'unauthorized' || content.status === 'error' || Date.now() > deadline) {
-      throw new Error("Your latest changes haven't saved yet. Wait for Saved in the toolbar, then try again.")
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250))
-  }
-}
-
 /** The kept issues, and the page they were found on (the dialog may outlive the current page). */
 export interface PolishResult { pageId: string; issues: PolishIssue[]; dropped: number }
 
@@ -53,6 +37,7 @@ export interface PolishResult { pageId: string; issues: PolishIssue[]; dropped: 
 export async function requestPolish(): Promise<PolishResult> {
   const pageId = useEditorStore.getState().currentPageId
   if (!pageId) throw new Error('Open a page first.')
+  // The screenshot is taken from the saved paper.
   await waitUntilSaved()
   // Read the page only after saving, so the screenshot and the block list describe the same page.
   const { doc } = useEditorStore.getState()
