@@ -17,6 +17,8 @@ model Publication {
   bleedIn      Float    @default(0.125)
   safeIn       Float    @default(0.375)
   revision     Int      @default(0)
+  /// When the web edition went public. Null means private; the reader checks `publishedAt <= now`.
+  publishedAt  DateTime?
   theme        Json
   brief        Json     @default("{}")
   createdAt    DateTime @default(now())
