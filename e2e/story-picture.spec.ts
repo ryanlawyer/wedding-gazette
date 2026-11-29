@@ -43,12 +43,21 @@ test('puts a picture inside a two-column story, and it prints with the text wrap
   await expect(page.getByTestId('save-state')).toHaveText('Saved', { timeout: 15_000 })
 
   // A guest sees the picture in the web edition, served through the public photo route.
-  await page.getByRole('button', { name: 'Share' }).click()
+  await page.getByRole('button', { name: /^Share/ }).click()
+  const sharePanel = page.getByRole('dialog', { name: 'Share' })
+  await sharePanel.getByRole('button', { name: 'Publish web edition' }).click()
+  await expect(sharePanel.getByText(/^Published on /)).toBeVisible()
   const reader = await page.context().browser()!.newPage()
   await reader.goto(await page.getByLabel('Share link').inputValue())
   const shown = reader.locator('.gz-story .gz-inline-photo.gz-inline-left img').first()
   await expect(shown).toBeVisible({ timeout: 30_000 })
   await expect.poll(() => shown.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
+  // The public photo is never cached, so unpublishing hides it at once.
+  const photoUrl = await shown.evaluate((img: HTMLImageElement) => img.src)
+  expect((await reader.request.get(photoUrl)).headers()['cache-control']).toBe('no-store')
+  await sharePanel.getByRole('button', { name: 'Unpublish' }).click()
+  await expect(sharePanel.getByRole('button', { name: 'Publish web edition' })).toBeVisible()
+  expect((await reader.request.get(photoUrl)).status()).toBe(404)
   await reader.close()
 
   // The print route shows the same floated picture inside the story text.

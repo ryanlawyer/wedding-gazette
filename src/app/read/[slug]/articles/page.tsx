@@ -2,22 +2,22 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { listContent } from '@/data/contentRepo'
-import { getDocBySlug } from '@/data/publicationRepo'
 import { themeCssVars } from '@/domain/themes'
 import { placedArticles } from '@/reader/articles'
+import { findPublishedDoc } from '@/reader/publicPaper'
 import { publicView } from '@/reader/publicView'
 
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const doc = await getDocBySlug((await params).slug)
+  const doc = await findPublishedDoc((await params).slug)
   return { title: doc ? `${doc.mastheadText} — Articles` : 'Articles', robots: { index: false } }
 }
 
 const paragraphs = (body: string) => body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
 
 export default async function ArticlesPage({ params }: { params: Promise<{ slug: string }> }) {
-  const found = await getDocBySlug((await params).slug)
+  const found = await findPublishedDoc((await params).slug)
   if (!found) notFound()
   const { doc, content } = publicView(found, await listContent(found.id))
   const items = placedArticles(doc, content)

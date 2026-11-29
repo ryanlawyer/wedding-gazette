@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addBlock, newBlock, removePage, renamePage, updateBlock } from '@/domain/doc'
 import { prisma } from './prisma'
-import { createPublication, getDoc, listPublications, saveDoc } from './publicationRepo'
+import { createPublication, getDoc, getPublishedAt, getReaderDocBySlug, listPublications, saveDoc, setPublished } from './publicationRepo'
 
 describe('publicationRepo (needs DATABASE_URL + running db)', () => {
   it('creates, saves a mutated doc, and reads it back identically', async () => {
@@ -35,8 +35,24 @@ describe('publicationRepo (needs DATABASE_URL + running db)', () => {
     expect((await getDoc(created.id))?.pages[0].name).toBeUndefined()
     await prisma.publication.delete({ where: { id: created.id } })
   })
+  it('starts private, publishes and unpublishes, and keeps the state across a doc save', async () => {
+    const created = await createPublication({ title: 'Publish Paper' })
+    expect(await getPublishedAt(created.id)).toBeNull()
+    const at = await setPublished(created.id, true)
+    expect(at).toBeInstanceOf(Date)
+    expect(await getPublishedAt(created.id)).toEqual(at)
+    await saveDoc(renamePage(created, created.pages[0].id, 'Front'))
+    expect(await getPublishedAt(created.id)).toEqual(at)
+    expect((await getReaderDocBySlug(created.slug))?.publishedAt).toEqual(at)
+    expect(await setPublished(created.id, false)).toBeNull()
+    expect(await getPublishedAt(created.id)).toBeNull()
+    await prisma.publication.delete({ where: { id: created.id } })
+  })
   it('returns null for an unknown id', async () => {
     expect(await getDoc('does-not-exist')).toBeNull()
+    expect(await getPublishedAt('does-not-exist')).toBeUndefined()
+    expect(await setPublished('does-not-exist', true)).toBeUndefined()
+    expect(await getReaderDocBySlug('does-not-exist')).toBeNull()
   })
   it('rejects a blank title', async () => {
     await expect(createPublication({ title: '   ' })).rejects.toThrow('Title is required')

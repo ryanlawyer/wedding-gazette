@@ -29,13 +29,30 @@ test('writes a story, adds a photo, exports a PDF, and reads the paper online', 
   expect(pdf.headers()['content-type']).toBe('application/pdf')
   expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-')
 
-  // Read online without logging in.
-  await page.getByRole('button', { name: 'Share' }).click()
+  // A new paper is private: the link is a plain 404 that does not name the paper.
+  const shareButton = page.getByRole('button', { name: /^Share/ })
+  await expect(shareButton).toContainText('Private')
+  await shareButton.click()
+  const sharePanel = page.getByRole('dialog', { name: 'Share' })
+  await expect(sharePanel.getByText('This link works after you publish.')).toBeVisible()
   const shareUrl = await page.getByLabel('Share link').inputValue()
   const reader = await page.context().browser()!.newPage()
-  await reader.goto(shareUrl)
+  expect((await reader.goto(shareUrl))!.status()).toBe(404)
+  expect(await reader.title()).not.toContain('The Daily Vow')
+
+  // Publish, and the paper reads online without logging in.
+  await sharePanel.getByRole('button', { name: 'Publish web edition' }).click()
+  await expect(sharePanel.getByText(/^Published on /)).toBeVisible()
+  await expect(shareButton).toContainText('Live')
+  expect((await reader.reload())!.status()).toBe(200)
   await expect(reader.getByText('Page 1 of 4')).toBeVisible()
   await expect(reader.locator('.gz-nameplate')).toHaveText('The Daily Vow')
   await reader.getByRole('link', { name: 'Read as articles' }).click()
   await expect(reader.getByRole('heading', { level: 2 }).first()).toContainText('Make News')
+
+  // Unpublish: the link is a 404 again at once.
+  await sharePanel.getByRole('button', { name: 'Unpublish' }).click()
+  await expect(sharePanel.getByRole('button', { name: 'Publish web edition' })).toBeVisible()
+  await expect(shareButton).toContainText('Private')
+  expect((await reader.goto(shareUrl))!.status()).toBe(404)
 })

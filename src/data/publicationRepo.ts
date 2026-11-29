@@ -47,9 +47,26 @@ export async function getDoc(id: string): Promise<PublicationDoc | null> {
   return row ? toDoc(row) : null
 }
 
-export async function getDocBySlug(slug: string): Promise<PublicationDoc | null> {
+/**
+ * The paper with this slug plus its publish time. Public routes never call this directly:
+ * they go through `findPublishedDoc` in `src/reader/publicPaper.ts`, which applies the publish check.
+ */
+export async function getReaderDocBySlug(slug: string): Promise<{ doc: PublicationDoc; publishedAt: Date | null } | null> {
   const row = await prisma.publication.findUnique({ where: { slug }, include })
-  return row ? toDoc(row) : null
+  return row ? { doc: toDoc(row), publishedAt: row.publishedAt } : null
+}
+
+/** When the web edition went public: null when private, undefined when no paper has this id. */
+export async function getPublishedAt(id: string): Promise<Date | null | undefined> {
+  const row = await prisma.publication.findUnique({ where: { id }, select: { publishedAt: true } })
+  return row ? row.publishedAt : undefined
+}
+
+/** Publish now or make private. Returns the new publish time, or undefined when no paper has this id. */
+export async function setPublished(id: string, published: boolean): Promise<Date | null | undefined> {
+  const publishedAt = published ? new Date() : null
+  const { count } = await prisma.publication.updateMany({ where: { id }, data: { publishedAt } })
+  return count === 0 ? undefined : publishedAt
 }
 
 export async function listPublications(): Promise<PublicationSummary[]> {
