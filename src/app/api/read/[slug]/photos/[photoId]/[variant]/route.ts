@@ -12,5 +12,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const doc = await findPublishedDoc(slug)
   if (!doc) return new Response('Not found', { status: 404 })
   if (!placedPhotoIds(doc, await listContent(doc.id)).has(photoId)) return new Response('Not found', { status: 404 })
-  return servePhoto(doc.id, photoId, variant)
+  const res = await servePhoto(doc.id, photoId, variant)
+  // Never cached: after Unpublish, a guest's browser must ask again and get the 404.
+  if (res.ok) res.headers.set('cache-control', 'no-store')
+  return res
 }
