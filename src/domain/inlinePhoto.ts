@@ -9,6 +9,7 @@ export const INLINE_PHOTO_KEYS = {
   side: 'inlinePhotoSide',
   width: 'inlinePhotoWidth',
   caption: 'inlinePhotoCaption',
+  shape: 'inlinePhotoShape',
 } as const
 
 export const INLINE_PHOTO_SIDES = ['left', 'right'] as const
@@ -18,12 +19,23 @@ export type InlinePhotoSide = (typeof INLINE_PHOTO_SIDES)[number]
 export const INLINE_PHOTO_WIDTHS = [33, 50, 67, 100] as const
 export const DEFAULT_INLINE_PHOTO_WIDTH = 50
 
+/** Crop shape: the picture fills a fixed shape, centered and cropped, or keeps the photo's own shape. */
+export const INLINE_PHOTO_SHAPES = ['own', 'square', 'wide', 'tall'] as const
+export type InlinePhotoShape = (typeof INLINE_PHOTO_SHAPES)[number]
+export const DEFAULT_INLINE_PHOTO_SHAPE: InlinePhotoShape = 'own'
+/** Width over height of each fixed shape, as a CSS aspect-ratio value. */
+export const INLINE_PHOTO_RATIOS: Record<Exclude<InlinePhotoShape, 'own'>, string> = { square: '1 / 1', wide: '3 / 2', tall: '2 / 3' }
+
 export interface InlinePhoto {
   photoId: string
   side: InlinePhotoSide
   widthPct: number
   showCaption: boolean
+  shape: InlinePhotoShape
 }
+
+const shapeOf = (v: unknown): InlinePhotoShape =>
+  INLINE_PHOTO_SHAPES.find((s) => s === v) ?? DEFAULT_INLINE_PHOTO_SHAPE
 
 const clampWidth = (v: unknown): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(100, Math.max(20, v)) : DEFAULT_INLINE_PHOTO_WIDTH
@@ -38,6 +50,7 @@ export function inlinePhotoOf(block: Block): InlinePhoto | null {
     side: block.style[INLINE_PHOTO_KEYS.side] === 'left' ? 'left' : 'right',
     widthPct: clampWidth(block.style[INLINE_PHOTO_KEYS.width]),
     showCaption: block.style[INLINE_PHOTO_KEYS.caption] !== false,
+    shape: shapeOf(block.style[INLINE_PHOTO_KEYS.shape]),
   }
 }
 

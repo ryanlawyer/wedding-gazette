@@ -37,6 +37,22 @@ describe('block renderers', () => {
     expect(screen.getByText('The pair who met at a party')).toBeInTheDocument()
     expect(screen.getByText('Second paragraph.')).toBeInTheDocument()
   })
+  it('keeps the photo\'s own shape by default and crops to a set shape on request', () => {
+    const render = (shape?: string) => {
+      const style = { columns: 2, inlinePhotoId: 'ph1', ...(shape ? { inlinePhotoShape: shape } : {}) }
+      renderPage([newBlock('story', { style, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+      return screen.getByTestId('inline-photo').querySelector('.gz-photo-frame') as HTMLElement
+    }
+    expect(render().style.aspectRatio).toBe('')
+    cleanup()
+    const wide = render('wide')
+    expect(wide.style.aspectRatio).toBe('3 / 2')
+    expect(wide).toHaveClass('gz-inline-cropped')
+    cleanup()
+    expect(render('tall').style.aspectRatio).toBe('2 / 3')
+    cleanup()
+    expect(render('square').style.aspectRatio).toBe('1 / 1')
+  })
   it('floats a picture inside a story, before the body text, with its treatment and caption', () => {
     const style = { columns: 2, inlinePhotoId: 'ph1', inlinePhotoSide: 'left', inlinePhotoWidth: 67 }
     renderPage([newBlock('story', { style, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
