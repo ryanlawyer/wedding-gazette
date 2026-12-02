@@ -48,6 +48,20 @@ describe('Inspector', () => {
     expect(style()).not.toHaveProperty('inlinePhotoId')
     expect(style()).not.toHaveProperty('inlinePhotoSide')
   })
+  it('edits the story picture in place: crop shape, look, caption, credit, and a sharpness note', () => {
+    const ph = { id: 'ph1', publicationId: 'id-5', originalKey: 'k', mime: 'image/jpeg', widthPx: 800, heightPx: 600, caption: 'The first dance', credit: '', variants: {}, treatment: 'halftone' as const, source: 'upload' as const }
+    useContentStore.getState().setAll(useEditorStore.getState().doc!.id, { ...emptyContentMap(), photos: { ph1: ph } })
+    render(<Inspector />)
+    fireEvent.change(screen.getByLabelText('Picture in the story'), { target: { value: 'ph1' } })
+    expect(screen.getByText(/dpi at this size/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Upload a photo/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Crop shape'), { target: { value: 'wide' } })
+    expect(findBlock(useEditorStore.getState().doc!, 'b-1')!.block.style.inlinePhotoShape).toBe('wide')
+    fireEvent.change(screen.getByLabelText('Look'), { target: { value: 'grayscale' } })
+    fireEvent.change(screen.getByLabelText('Caption'), { target: { value: 'Last dance' } })
+    fireEvent.change(screen.getByLabelText('Credit'), { target: { value: 'A. Guest' } })
+    expect(useContentStore.getState().content.photos.ph1).toMatchObject({ treatment: 'grayscale', caption: 'Last dance', credit: 'A. Guest' })
+  })
   it('edits position in inches', () => {
     render(<Inspector />)
     fireEvent.change(screen.getByLabelText('X (in)'), { target: { value: '2.5' } })

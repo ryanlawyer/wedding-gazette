@@ -59,3 +59,18 @@ export function withoutInlinePhoto(style: Block['style']): Block['style'] {
   const keys = new Set<string>(Object.values(INLINE_PHOTO_KEYS))
   return Object.fromEntries(Object.entries(style).filter(([k]) => !keys.has(k)))
 }
+
+/** Gap between story columns in inches. Matches `column-gap` on `.gz-story` in newspaper.css. */
+export const STORY_COLUMN_GAP_IN = 0.16
+
+/** The printed size of a story's picture in inches: its share of one column, and the height its crop shape gives it. */
+export function inlinePhotoSizeIn(
+  block: Block, inline: InlinePhoto, photo: { widthPx: number; heightPx: number },
+): { widthIn: number; heightIn: number } {
+  const columns = Math.min(4, Math.max(1, Math.round(Number(block.style.columns ?? 2)) || 2))
+  const columnIn = Math.max(0, (block.wIn - STORY_COLUMN_GAP_IN * (columns - 1)) / columns)
+  const widthIn = columnIn * (inline.widthPct / 100)
+  const ratio = inline.shape === 'square' ? 1 : inline.shape === 'wide' ? 3 / 2 : inline.shape === 'tall' ? 2 / 3
+    : photo.widthPx > 0 && photo.heightPx > 0 ? photo.widthPx / photo.heightPx : 1
+  return { widthIn, heightIn: widthIn / ratio }
+}
