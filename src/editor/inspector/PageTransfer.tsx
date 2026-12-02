@@ -55,6 +55,12 @@ export function PageTransfer({ block }: { block: Block }) {
       const content = await contentForCopy(block.content)
       const newId = defaultId()
       apply((d) => copyBlockToPage(d, block.id, target.id, content, () => newId))
+      const latest = useEditorStore.getState().doc
+      if (!latest || !findBlock(latest, newId)) {
+        // The box or page went away while the copy was made: drop the unused new content.
+        if (content !== block.content && content.type === 'ref') await useContentStore.getState().remove(content.contentType, content.contentId)
+        throw new Error('the box or page is gone.')
+      }
       show(target.id, newId, `Copied to ${pageLabel(target)}.`)
     } catch (err) {
       setMessage(err instanceof Error ? `Could not copy: ${err.message}` : 'Could not copy the box.')
