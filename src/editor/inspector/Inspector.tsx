@@ -10,6 +10,7 @@ import { AdPanel, ExtraPanel, HeadlinePanel, MastheadPanel, RulePanel } from './
 import { CrosswordPanel } from './CrosswordPanel'
 import { PhotoPanel } from './PhotoPanel'
 import { PaperPanel } from './PaperPanel'
+import { PageTransfer } from './PageTransfer'
 import { StoryPanel } from './StoryPanel'
 import { AdAssistant, ExtraAssistant } from '../assistant/BoxAssistants'
 import { StoryAssistant } from '../assistant/StoryAssistant'
@@ -89,6 +90,7 @@ function BoxTab({ block }: { block: Block | undefined }) {
       </div>
       {Panel && <Panel block={block} />}
       {Extra && <Extra block={block} />}
+      <PageTransfer block={block} />
       <GeometryPanel block={block} />
     </div>
   )
