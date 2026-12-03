@@ -91,6 +91,29 @@ describe('tidyPage', () => {
     expect(at(blocks, 's1').yIn).toBe(2.75)
   })
 
+  it('snaps unmeasured heights to the 1/8 in grid', () => {
+    const p = page([block('h', 'headline', 0.5, 0.5, 10, 2.2), block('ph', 'photo', 0.5, 3, 10, 5)])
+    const { blocks, blocked } = tidyPage(doc, p, measure)
+    expect(at(blocks, 'h').hIn).toBe(2.25)
+    expect(blocked).toBe(false)
+  })
+
+  it('takes height from a too-tall story above when the box below cannot give enough', () => {
+    const p = page([block('s1', 'story', 0.5, 0.5, 10, 10), block('ph', 'photo', 0.5, 11, 10, 3)])
+    const huge: MeasureStory = (b) => (b.kind === 'story' ? 20 : null)
+    const { blocks, problems, blocked } = tidyPage(doc, p, huge)
+    expect(blocked).toBe(false)
+    expect(problems).toContain('s1')
+    expect(at(blocks, 'ph').yIn + at(blocks, 'ph').hIn).toBeLessThanOrEqual(16.5)
+  })
+
+  it('does not widen a box into a locked box beside it', () => {
+    const p = page([block('s1', 'story', 0.75, 0.5, 5, 4), block('ad', 'ad', 6, 0.5, 4.5, 4, { locked: true })])
+    const { blocks, blocked } = tidyPage(doc, p, measure)
+    expect(blocked).toBe(false)
+    expect(at(blocks, 's1').xIn + at(blocks, 's1').wIn).toBeLessThanOrEqual(6)
+  })
+
   it('changes nothing but layout fields', () => {
     const p = page([block('s1', 'story', 0.6, 0.6, 9.8, 6, { style: { columns: 2, inlinePhotos: '[]' } }), block('ad', 'ad', 0.5, 7, 10, 3)])
     const { blocks } = tidyPage(doc, p, measure)

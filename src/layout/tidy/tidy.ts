@@ -27,7 +27,7 @@ function startHeights(page: Page, boxes: Box[], measure: MeasureStory, columns: 
   return new Map(boxes.filter((b) => !b.fixed).map((b) => {
     const block = page.blocks.find((x) => x.id === b.id)!
     const fit = block.kind === 'story' ? measure(block, b.wIn, columns.get(b.id)!) : null
-    return [b.id, fit === null ? b.hIn : Math.max(MIN_BLOCK_IN, grid(fit))]
+    return [b.id, Math.max(MIN_BLOCK_IN, grid(fit ?? b.hIn))]
   }))
 }
 
@@ -54,7 +54,10 @@ function retryColumns(page: Page, g: StackGraph, heights: Map<string, number>, s
   return changed ? next : null
 }
 
-/** Cut boxes that still run past their floor, deepest first, so a cut higher up is not undone below. */
+/**
+ * Cut boxes that still run past their floor, deepest first, so a cut higher up is not undone below. When the
+ * deepest box cannot give enough height, the rest comes from the boxes above it, nearest first.
+ */
 function cutToFit(g: StackGraph, start: Map<string, number>, area: Area): { heights: Map<string, number>; tops: Map<string, number>; cut: string[] } {
   let heights = start
   const cut = new Set<string>()
@@ -64,10 +67,19 @@ function cutToFit(g: StackGraph, start: Map<string, number>, area: Area): { heig
     const over = [...slack].filter(([, s]) => s < -EPS).map(([id]) => id)
     const deepest = over.find((id) => ![...below(g, id)].some((b) => over.includes(b)))
     if (!deepest) return { heights, tops, cut: [...cut] }
-    cut.add(deepest)
-    const h = grid(heights.get(deepest)! + slack.get(deepest)!)
-    if (h < MIN_BLOCK_IN - EPS) return { heights, tops, cut: [...cut] }
-    heights = new Map(heights).set(deepest, h)
+    let need = -slack.get(deepest)!
+    const next = new Map(heights)
+    const chain = [deepest, ...[...above(g, deepest)].sort((a, b) => tops.get(b)! - tops.get(a)!)]
+    for (const id of chain) {
+      if (need <= EPS) break
+      const take = Math.min(need, next.get(id)! - MIN_BLOCK_IN)
+      if (take <= EPS) continue
+      next.set(id, grid(next.get(id)! - take))
+      need -= take
+      cut.add(id)
+    }
+    if (need > EPS) return { heights: next, tops: placeTops(g, next, area), cut: [...cut] }
+    heights = next
   }
   return { heights, tops: placeTops(g, heights, area), cut: [...cut] }
 }
@@ -108,9 +120,14 @@ export function tidyPage(doc: PublicationDoc, page: Page, measure: MeasureStory)
   return { blocks, problems, blocked: !followsRules(blocks, area) }
 }
 
-/** Every movable box is inside the safe area and no two boxes overlap. */
+const onGrid = (v: number): boolean => Math.abs(grid(v) - v) < EPS
+
+/**
+ * Every movable box is on the 1/8 in grid and inside the safe area, and no box Tidy moves overlaps another.
+ * Two fixed boxes are left as the editor placed them.
+ */
 export function followsRules(blocks: Block[], area: Area): boolean {
   const boxes = blocks.map(toBox)
-  if (boxes.some((b) => !b.fixed && !inside(b, area))) return false
+  if (boxes.some((b) => !b.fixed && (!inside(b, area) || ![b.xIn, b.yIn, b.wIn, b.hIn].every(onGrid)))) return false
   return boxes.every((a, i) => boxes.every((b, j) => j <= i || (a.fixed && b.fixed) || !overlaps(a, b)))
 }

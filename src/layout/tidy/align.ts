@@ -1,5 +1,5 @@
 import { MIN_BLOCK_IN } from '@/domain/units'
-import { CLUSTER_TOL_IN, EPS, grid, GUTTER_IN, MAX_GUTTER_IN, overlapsY, type Area, type Box } from './geometry'
+import { CLUSTER_TOL_IN, EPS, grid, GUTTER_IN, MAX_GUTTER_IN, overlaps, overlapsY, type Area, type Box } from './geometry'
 
 /**
  * Group nearly equal values into shared lines: sorted values within `tol` of a group's first value join it,
@@ -31,7 +31,8 @@ function toMargins(lines: Map<number, number>, margin: number, outer: 'min' | 'm
 /**
  * Line up the movable boxes across the page. Left edges that nearly line up share one line, as do right
  * edges; the outermost lines go to the safe-area margins; and each gap between side-by-side neighbours
- * becomes exactly one gutter, centred where the old gap was. Only x and width change. Fixed boxes stay.
+ * becomes exactly one gutter, centred where the old gap was. Only x and width change. Fixed boxes stay, and a
+ * box that would newly run into one keeps its old columns (snapped to the grid).
  */
 export function alignColumns(boxes: Box[], area: Area): Box[] {
   const movable = boxes.filter((b) => !b.fixed)
@@ -58,10 +59,13 @@ export function alignColumns(boxes: Box[], area: Area): Box[] {
     }
   }
 
+  const fixed = boxes.filter((b) => b.fixed)
   return boxes.map((b) => {
     if (b.fixed) return b
     const x = leftLine.get(b.xIn)!
     const w = grid(rightLine.get(b.xIn + b.wIn)! - x)
-    return w >= MIN_BLOCK_IN - EPS ? { ...b, xIn: x, wIn: w } : b
+    const next = { ...b, xIn: x, wIn: w }
+    const hitsFixed = fixed.some((f) => overlaps(next, f) && !overlaps(b, f))
+    return w >= MIN_BLOCK_IN - EPS && !hitsFixed ? next : { ...b, xIn: grid(b.xIn), wIn: grid(b.wIn) }
   })
 }
