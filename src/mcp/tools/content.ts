@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { createContent, getContentItem, updateContent } from '@/data/contentRepo'
 import { adCreateSchema, articleCreateSchema, articlePatchSchema, extraCreateSchema, photoPatchSchema } from '@/domain/contentSchema'
 import { normalizeAnswer, place } from '@/domain/crossword/place'
-import { weatherItemSchema } from '@/domain/weather'
+import { WEATHER_MAX_DAYS, weatherItemSchema } from '@/domain/weather'
 import type { ContentType } from '@/domain/types'
 import { defineTool, ToolError } from './define'
 import { itemView, paperIdArg, requirePaper } from './paperOps'
@@ -66,6 +66,7 @@ export const writeExtraTool = defineTool({
   readOnly: false,
   async run({ paperId, extraKind, title, items }) {
     await requirePaper(paperId)
+    if (extraKind === 'weather' && items.length > WEATHER_MAX_DAYS) throw new ToolError(`A weather extra shows at most ${WEATHER_MAX_DAYS} days: give 1 to ${WEATHER_MAX_DAYS} rows.`)
     const rows = items.map((it) => (extraKind === 'weather' ? noUndefined(it) : { label: it.label, text: it.text }))
     return { extra: itemView('extra', await createContent(paperId, 'extra', { extraKind, data: { title, items: rows } })) }
   },

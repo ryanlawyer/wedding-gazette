@@ -66,4 +66,8 @@ describe('setDayField', () => {
     expect(after).toEqual([{ label: 'a' }])
     expect(before).toEqual([{ label: 'a', high: '1' }])
   })
+
+  it('keeps a malformed entry in place when another day changes', () => {
+    expect(setDayField([null, { label: 'Fri' }], 1, 'icon', 'sun')).toEqual([null, { label: 'Fri', icon: 'sun' }])
+  })
 })

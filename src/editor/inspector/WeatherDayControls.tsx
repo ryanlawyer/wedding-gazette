@@ -6,23 +6,25 @@ type Item = Record<string, unknown>
 const AUTO = 'auto'
 
 /** Sets one field of one day; an empty value removes the field. Returns a new items array. */
-export function setDayField(items: Item[], index: number, key: 'icon' | 'high' | 'low', value: string): Item[] {
+export function setDayField(items: unknown[], index: number, key: 'icon' | 'high' | 'low', value: string): unknown[] {
   return items.map((it, i) => {
-    if (i !== index) return it
+    if (i !== index || typeof it !== 'object' || it === null) return it
     const rest = Object.fromEntries(Object.entries(it).filter(([k]) => k !== key))
     return value === '' || value === AUTO ? rest : { ...rest, [key]: value }
   })
 }
 
 /** One small row per forecast day: icon, high and low. Label and text stay in the lines field. */
-export function WeatherDayControls({ items, onChange }: { items: unknown; onChange: (items: Item[]) => void }) {
-  const list = Array.isArray(items) ? (items.filter((it) => typeof it === 'object' && it !== null) as Item[]) : []
+export function WeatherDayControls({ items, onChange }: { items: unknown; onChange: (items: unknown[]) => void }) {
+  const list: unknown[] = Array.isArray(items) ? items : []
   if (list.length === 0) return null
   const str = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '')
   return (
     <div className="flex flex-col gap-1.5">
       <span className="field-label">Each day (first {WEATHER_MAX_DAYS} lines)</span>
-      {list.slice(0, WEATHER_MAX_DAYS).map((it, i) => {
+      {list.slice(0, WEATHER_MAX_DAYS).map((raw, i) => {
+        if (typeof raw !== 'object' || raw === null) return null
+        const it = raw as Item
         const name = str(it.label) || `Day ${i + 1}`
         const auto = `auto (${guessIcon(str(it.text))})`
         return (
