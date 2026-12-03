@@ -15,6 +15,8 @@ const SHAPE_LABELS: Record<InlinePhotoShape, string> = { own: "Photo's own shape
 const SHAPE_OPTIONS = INLINE_PHOTO_SHAPES.map((s) => ({ value: s, label: SHAPE_LABELS[s] }))
 const SIDE_LABELS: Record<InlinePhotoSide, string> = { left: 'Left', right: 'Right', span: 'Across all columns' }
 const SIDE_OPTIONS = INLINE_PHOTO_SIDES.map((s) => ({ value: s, label: SIDE_LABELS[s] }))
+/** Only the first picture may run across all columns, so later pictures choose left or right. */
+const FLOAT_OPTIONS = SIDE_OPTIONS.filter((o) => o.value !== 'span')
 
 /** "Start of story", then "After paragraph N" for each paragraph, keeping a saved place past the end selectable. */
 export function placeOptions(paragraphCount: number, current: number): { value: string; label: string }[] {
@@ -96,7 +98,7 @@ export function StoryPictureItem({ block, picture, index, count, paragraphCount,
           <SelectField label="Place in text" value={String(picture.after)} options={placeOptions(paragraphCount, picture.after)}
             onChange={(v) => set({ after: Number(v) })} />
         )}
-        <SelectField<InlinePhotoSide> label="Picture side" value={picture.side} options={SIDE_OPTIONS} onChange={(v) => set(sidePatch(picture, v))} />
+        <SelectField<InlinePhotoSide> label="Picture side" value={picture.side} options={index === 0 ? SIDE_OPTIONS : FLOAT_OPTIONS} onChange={(v) => set(sidePatch(picture, v))} />
         <SizeField value={picture.widthPct} of={spans ? 'story width' : 'column'} onChange={(v) => set({ widthPct: v })} />
         {fitted < picture.widthPct && (
           <p className="text-xs text-warn" role="status">

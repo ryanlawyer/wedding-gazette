@@ -98,13 +98,13 @@ describe('block renderers', () => {
   })
   it('draws a spanning picture at the top, across the story width, capped by the room under the header', () => {
     const style = withInlinePhotos({ columns: 3 }, [
-      { ...newInlinePhoto('ph1', 1), side: 'left' },
       { ...newInlinePhoto('ph1', 2), side: 'span', widthPct: 90, showCaption: false },
+      { ...newInlinePhoto('ph1', 1), side: 'left' },
     ])
     renderPage([newBlock('story', { style, hIn: 8, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
     const [span, floated] = screen.getAllByTestId('inline-photo')
     expect(span).toHaveClass('gz-inline-photo', 'gz-inline-span')
-    expect(span).toHaveAttribute('data-inline-index', '1')
+    expect(span).toHaveAttribute('data-inline-index', '0')
     expect(span.style.width).toBe('90%')
     expect(span.style.maxWidth).toBe('calc((var(--gz-head-room, 1000in) - 4.6em) * 1.3333)')
     // Its saved place in the text is ignored: it sits before the first paragraph, the floated one after it.

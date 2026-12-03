@@ -92,6 +92,9 @@ describe('pictures in a story box', () => {
   it('reads and keeps the across-all-columns side, and an old paper without it stays as it was', () => {
     const block = story(listStyle([{ photoId: 'ph1', side: 'span', widthPct: 80 }, { photoId: 'ph2', side: 'left' }, { photoId: 'ph3' }]))
     expect(inlinePhotosOf(block).map((p) => p.side)).toEqual(['span', 'left', 'right'])
+    // Only the first picture may span; a later one reads as a right float.
+    const second = story(listStyle([{ photoId: 'ph1' }, { photoId: 'ph2', side: 'span' }]))
+    expect(inlinePhotosOf(second).map((p) => p.side)).toEqual(['right', 'right'])
     const saved = withInlinePhotos({}, inlinePhotosOf(block))
     expect(inlinePhotosOf(story(saved))[0]).toMatchObject({ side: 'span', widthPct: 80 })
   })

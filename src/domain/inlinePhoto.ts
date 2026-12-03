@@ -26,6 +26,7 @@ export const MAX_INLINE_PHOTOS = 4
  */
 export const INLINE_PHOTO_SIDES = ['left', 'right', 'span'] as const
 export type InlinePhotoSide = (typeof INLINE_PHOTO_SIDES)[number]
+/** Only the story's first picture may span; a later one saved as 'span' reads as 'right'. */
 export const isSpanning = (p: InlinePhoto): boolean => p.side === 'span'
 
 /** Width as a whole percent of one text column, or of the full story width for a spanning picture. */
@@ -85,6 +86,8 @@ function parseList(text: string): InlinePhoto[] {
     .map(pictureFrom)
     .filter((p): p is InlinePhoto => p !== null)
     .slice(0, MAX_INLINE_PHOTOS)
+    // Only the first picture may span the story: two stacked at the top would each take the whole header room.
+    .map((p, i) => (i > 0 && isSpanning(p) ? { ...p, side: 'right' as const } : p))
 }
 
 function legacyPicture(style: Block['style']): InlinePhoto | null {
