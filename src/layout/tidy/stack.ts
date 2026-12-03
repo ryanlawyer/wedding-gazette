@@ -62,37 +62,66 @@ export function slackOf(g: StackGraph, heights: Map<string, number>, tops: Map<s
 
 const kindOf = (g: StackGraph, id: string) => g.order.find((b) => b.id === id)!.kind
 
-/** How far `id` can grow (positive) or must shrink: the least slack of it and everything below it. */
-const roomUnder = (g: StackGraph, slack: Map<string, number>, id: string): number =>
-  Math.min(slack.get(id)!, ...[...below(g, id)].map((s) => slack.get(s)!))
+/**
+ * True when the boxes above `id` sit side by side (two of them share no width), so `id` spans several
+ * columns. Such a box is a floor for all of them: an overflowing column takes height from itself, not from it.
+ */
+export function spansColumns(g: StackGraph, id: string): boolean {
+  const preds = g.preds.get(id) ?? []
+  return preds.some((a, i) => preds.some((b, j) => j > i && !overlapsX(a, b)))
+}
 
 /**
- * One step of fill: if a box runs past its floor, shrink a photo or ad in its stack (never under
- * MIN_FLEX_H_IN); otherwise give a bottom box's spare height to a photo or ad in its stack. Returns the new
- * heights, or null when nothing more can change.
+ * The boxes whose heights set where `id` sits: `id`, the box right above it that ends lowest, the one that
+ * sets that box's place, and so on up to the top margin or a fixed box. Nearest first.
+ */
+export function criticalChain(g: StackGraph, heights: Map<string, number>, tops: Map<string, number>, id: string): string[] {
+  const chain = [id]
+  for (let at = id; ;) {
+    const bottom = (p: Box) => tops.get(p.id)! + (p.fixed ? p.hIn : heights.get(p.id)!)
+    const lowest = [...(g.preds.get(at) ?? [])].sort((a, b) => bottom(b) - bottom(a))[0]
+    if (!lowest || lowest.fixed) return chain
+    chain.push(lowest.id)
+    at = lowest.id
+  }
+}
+
+/**
+ * The most `id` can grow without pushing any box past its floor. Each box below is pushed by at most the
+ * growth, one inch for one inch, so growing by its full slack and then giving back the worst overrun is exact.
+ */
+function roomFor(g: StackGraph, heights: Map<string, number>, slack: Map<string, number>, area: Area, id: string): number {
+  const most = slack.get(id)!
+  if (most < 0.125 - EPS) return 0
+  const trial = new Map(heights).set(id, heights.get(id)! + most)
+  const worst = Math.min(0, ...slackOf(g, trial, placeTops(g, trial, area)).values())
+  return gridDown(most + worst)
+}
+
+/**
+ * One step of fill: if a box runs past its floor, shrink a photo or ad among the boxes that set its place
+ * (never under MIN_FLEX_H_IN; a box that spans columns keeps its height); otherwise grow a photo or ad into
+ * spare height above a floor. Returns the new heights, or null when nothing more can change.
  */
 function fillStep(g: StackGraph, heights: Map<string, number>, area: Area): Map<string, number> | null {
   const tops = placeTops(g, heights, area)
   const slack = slackOf(g, heights, tops)
   const ids = [...slack.keys()]
-  const chainOf = (id: string) => [id, ...above(g, id)].filter((c) => isFlexible(kindOf(g, c)))
+  const flexible = (c: string) => isFlexible(kindOf(g, c))
   const best = (cands: { id: string; d: number }[]) =>
     cands.filter((c) => c.d >= 0.125 - EPS).sort((a, b) => b.d - a.d || Number(kindOf(g, b.id) === 'photo') - Number(kindOf(g, a.id) === 'photo'))[0]
 
   const over = ids.filter((id) => slack.get(id)! < -EPS).sort((a, b) => slack.get(a)! - slack.get(b)!)
   for (const id of over) {
     const need = -slack.get(id)!
-    const pick = best(chainOf(id).map((c) => ({ id: c, d: gridDown(Math.min(gridUp(need), heights.get(c)! - MIN_FLEX_H_IN)) })))
+    const chain = criticalChain(g, heights, tops, id).filter((c) => flexible(c) && !(c === id && spansColumns(g, id)))
+    const pick = best(chain.map((c) => ({ id: c, d: gridDown(Math.min(gridUp(need), heights.get(c)! - MIN_FLEX_H_IN)) })))
     if (pick) return new Map(heights).set(pick.id, grid(heights.get(pick.id)! - pick.d))
   }
   if (over.length) return null
 
-  const bottoms = ids.filter((id) => (g.succs.get(id) ?? []).length === 0 && slack.get(id)! >= 0.125 - EPS)
-  for (const id of bottoms) {
-    const pick = best(chainOf(id).map((c) => ({ id: c, d: gridDown(roomUnder(g, slack, c)) })))
-    if (pick) return new Map(heights).set(pick.id, grid(heights.get(pick.id)! + pick.d))
-  }
-  return null
+  const pick = best(ids.filter(flexible).map((c) => ({ id: c, d: roomFor(g, heights, slack, area, c) })))
+  return pick ? new Map(heights).set(pick.id, grid(heights.get(pick.id)! + pick.d)) : null
 }
 
 /** Run fill steps until nothing changes. Returns the final heights and tops. */

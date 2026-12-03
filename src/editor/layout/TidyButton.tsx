@@ -38,7 +38,7 @@ export function TidyButton() {
           {error && <p role="alert" className="text-bad">{error}</p>}
           {proposal && <Review proposal={proposal} />}
           <div className="flex gap-2">
-            {proposal && proposal.changes.length > 0 && !proposal.blocked && (
+            {proposal && canApply(proposal) && (
               <button type="button" className="btn btn-primary" onClick={apply}>Apply</button>
             )}
             {error && <button type="button" className="btn" onClick={() => run(mode)}>Try again</button>}
@@ -49,6 +49,9 @@ export function TidyButton() {
     </div>
   )
 }
+
+/** A proposal that would cut a story (hide some of its text) is shown but never applied. */
+const canApply = (p: TidyProposal): boolean => p.changes.length > 0 && !p.blocked && p.problems.length === 0
 
 function Review({ proposal }: { proposal: TidyProposal }) {
   const { changes, problems, blocked, dropped } = proposal
@@ -64,14 +67,14 @@ function Review({ proposal }: { proposal: TidyProposal }) {
         ))}
       </ul>
       {problems.length > 0 && (
-        <div role="note" className="text-xs text-warn">
-          <p>These boxes still do not fit and are cut to the page:</p>
+        <div role="alert" className="text-xs text-warn">
+          <p>These boxes do not fit, so this layout would cut them off. It can&rsquo;t be applied. Shorten them or make room on the page, then try again:</p>
           <ul className="list-disc pl-4">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
         </div>
       )}
       {dropped > 0 && <p className="text-xs text-muted">{dropped} AI {dropped === 1 ? 'suggestion broke' : 'suggestions broke'} a layout rule and {dropped === 1 ? 'was' : 'were'} left out.</p>}
       {blocked && <p role="alert" className="text-bad">These changes would make boxes overlap or leave the safe area, so they can&rsquo;t be applied. Move the locked boxes or try again.</p>}
-      {changes.length > 0 && !blocked && <p className="text-xs text-muted">Only positions, sizes, story columns and headline sizes change. One Undo brings the old layout back.</p>}
+      {canApply(proposal) && <p className="text-xs text-muted">Only positions, sizes, story columns and headline sizes change. One Undo brings the old layout back.</p>}
     </>
   )
 }

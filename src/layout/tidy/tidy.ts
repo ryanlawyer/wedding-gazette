@@ -2,7 +2,7 @@ import type { Block, Page, PublicationDoc } from '@/domain/types'
 import { MIN_BLOCK_IN } from '@/domain/units'
 import { alignColumns } from './align'
 import { EPS, grid, inside, overlaps, safeArea, toBox, type Area, type Box } from './geometry'
-import { above, below, buildStack, fillStacks, placeTops, slackOf, type StackGraph } from './stack'
+import { below, buildStack, criticalChain, fillStacks, placeTops, slackOf, spansColumns, type StackGraph } from './stack'
 
 /**
  * The smallest height, in inches on the 1/8 grid, that shows all of a story's text at this width and column
@@ -32,33 +32,31 @@ function startHeights(page: Page, boxes: Box[], measure: MeasureStory, columns: 
 }
 
 /**
- * For a story stack that still runs past its floor, try one more or one fewer column on each story in it and
- * keep a count that makes the story shorter. Returns the new column counts, or null when none helps.
+ * For each story Tidy had to cut, try one more or one fewer column and keep a count that makes it shorter.
+ * A story that fits keeps the columns the editor gave it. Returns the new column counts, or null when none helps.
  */
-function retryColumns(page: Page, g: StackGraph, heights: Map<string, number>, slack: Map<string, number>, measure: MeasureStory, columns: Map<string, number>, widths: Map<string, number>): Map<string, number> | null {
+function retryColumns(page: Page, cut: string[], start: Map<string, number>, measure: MeasureStory, columns: Map<string, number>, widths: Map<string, number>): Map<string, number> | null {
   const next = new Map(columns)
   let changed = false
-  for (const [id, s] of slack) {
-    if (s >= -EPS) continue
-    for (const sid of [id, ...above(g, id)]) {
-      const block = page.blocks.find((b) => b.id === sid)!
-      if (block.kind !== 'story' || next.get(sid) !== columns.get(sid)) continue
-      const cur = columns.get(sid)!
-      const tries = [cur + 1, cur - 1].filter((c) => c >= 1 && c <= MAX_COLUMNS)
-        .map((c) => ({ c, h: measure(block, widths.get(sid)!, c) }))
-        .filter((t): t is { c: number; h: number } => t.h !== null && t.h < heights.get(sid)! - EPS)
-        .sort((a, b) => a.h - b.h)
-      if (tries[0]) { next.set(sid, tries[0].c); changed = true }
-    }
+  for (const sid of cut) {
+    const block = page.blocks.find((b) => b.id === sid)!
+    if (block.kind !== 'story') continue
+    const cur = columns.get(sid)!
+    const tries = [cur + 1, cur - 1].filter((c) => c >= 1 && c <= MAX_COLUMNS)
+      .map((c) => ({ c, h: measure(block, widths.get(sid)!, c) }))
+      .filter((t): t is { c: number; h: number } => t.h !== null && t.h < start.get(sid)! - EPS)
+      .sort((x, y) => x.h - y.h)
+    if (tries[0]) { next.set(sid, tries[0].c); changed = true }
   }
   return changed ? next : null
 }
 
 /**
- * Cut boxes that still run past their floor, deepest first, so a cut higher up is not undone below. When the
- * deepest box cannot give enough height, the rest comes from the boxes above it, nearest first.
+ * Cut boxes that still run past their floor, deepest first, so a cut higher up is not undone below. The
+ * height comes from the boxes that set the overflowing box's place, nearest first. A box that spans several
+ * columns is their floor: it gives height only after the column above it has nothing left to give.
  */
-function cutToFit(g: StackGraph, start: Map<string, number>, area: Area): { heights: Map<string, number>; tops: Map<string, number>; cut: string[] } {
+function cutToFit(g: StackGraph, start: Map<string, number>, area: Area): { heights: Map<string, number>; cut: string[] } {
   let heights = start
   const cut = new Set<string>()
   for (let i = 0; i < 50; i += 1) {
@@ -66,10 +64,11 @@ function cutToFit(g: StackGraph, start: Map<string, number>, area: Area): { heig
     const slack = slackOf(g, heights, tops)
     const over = [...slack].filter(([, s]) => s < -EPS).map(([id]) => id)
     const deepest = over.find((id) => ![...below(g, id)].some((b) => over.includes(b)))
-    if (!deepest) return { heights, tops, cut: [...cut] }
+    if (!deepest) return { heights, cut: [...cut] }
     let need = -slack.get(deepest)!
     const next = new Map(heights)
-    const chain = [deepest, ...[...above(g, deepest)].sort((a, b) => tops.get(b)! - tops.get(a)!)]
+    const [self, ...upper] = criticalChain(g, heights, tops, deepest)
+    const chain = spansColumns(g, self) ? [...upper, self] : [self, ...upper]
     for (const id of chain) {
       if (need <= EPS) break
       const take = Math.min(need, next.get(id)! - MIN_BLOCK_IN)
@@ -78,16 +77,23 @@ function cutToFit(g: StackGraph, start: Map<string, number>, area: Area): { heig
       need -= take
       cut.add(id)
     }
-    if (need > EPS) return { heights: next, tops: placeTops(g, next, area), cut: [...cut] }
+    if (need > EPS) return { heights: next, cut: [...cut] }
     heights = next
   }
-  return { heights, tops: placeTops(g, heights, area), cut: [...cut] }
+  return { heights, cut: [...cut] }
+}
+
+/** Fill, then cut what still does not fit, then fill again so columns end at the boxes under them. */
+function fitAll(g: StackGraph, start: Map<string, number>, area: Area) {
+  const fitted = cutToFit(g, fillStacks(g, start, area).heights, area)
+  return { ...fillStacks(g, fitted.heights, area), cut: fitted.cut }
 }
 
 /**
  * Tidy one page without touching content: align edges to shared column lines with 0.25 in gutters, fit each
  * story's height to its text, stack boxes down each column, and give leftover height to photos and ads (or
- * take it from them) so each column ends at the bottom margin. Locked and rotated boxes stay where they are.
+ * take it from them) so each column ends at the bottom margin or at the box under it. Locked and rotated
+ * boxes stay where they are.
  */
 export function tidyPage(doc: PublicationDoc, page: Page, measure: MeasureStory): TidyResult {
   const area: Area = safeArea(doc)
@@ -96,18 +102,14 @@ export function tidyPage(doc: PublicationDoc, page: Page, measure: MeasureStory)
   let columns = new Map(page.blocks.filter((b) => b.kind === 'story').map((b) => [b.id, columnsOf(b)]))
   const g = buildStack(aligned, area)
 
-  let { heights, tops } = fillStacks(g, startHeights(page, aligned, measure, columns), area)
-  const retried = retryColumns(page, g, heights, slackOf(g, heights, tops), measure, columns, widths)
+  const start = startHeights(page, aligned, measure, columns)
+  let { heights, tops, cut } = fitAll(g, start, area)
+  // Only a story that had to be cut tries another column count.
+  const retried = retryColumns(page, cut, start, measure, columns, widths)
   if (retried) {
     columns = retried
-    ;({ heights, tops } = fillStacks(g, startHeights(page, aligned, measure, columns), area))
+    ;({ heights, tops, cut } = fitAll(g, startHeights(page, aligned, measure, columns), area))
   }
-
-  // Anything still past its floor is cut to fit, and named.
-  const fitted = cutToFit(g, heights, area)
-  heights = fitted.heights
-  tops = fitted.tops
-  const problems = fitted.cut
 
   const byId = new Map(aligned.map((b) => [b.id, b]))
   const blocks = page.blocks.map((b): Block => {
@@ -117,7 +119,7 @@ export function tidyPage(doc: PublicationDoc, page: Page, measure: MeasureStory)
     const cols = columns.get(b.id)
     return cols !== undefined && cols !== columnsOf(b) ? { ...next, style: { ...b.style, columns: cols } } : next
   })
-  return { blocks, problems, blocked: !followsRules(blocks, area) }
+  return { blocks, problems: cut, blocked: !followsRules(blocks, area) }
 }
 
 const onGrid = (v: number): boolean => Math.abs(grid(v) - v) < EPS

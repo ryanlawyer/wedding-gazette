@@ -114,6 +114,32 @@ describe('tidyPage', () => {
     expect(at(blocks, 's1').xIn + at(blocks, 's1').wIn).toBeLessThanOrEqual(6)
   })
 
+  it('keeps a full-width story under two columns as their floor and cuts only the overflowing column', () => {
+    // Page 2 of the real paper: 11 x 17 with a 0.375 in margin, so the safe area is 10.25 in wide.
+    const d = { pageWidthIn: 11, pageHeightIn: 17, safeIn: 0.375 } as PublicationDoc
+    const p = page([
+      block('L1', 'story', 0.375, 0.375, 6.25, 6, { style: { columns: 2 } }),
+      block('LP', 'photo', 0.375, 6.625, 6.25, 6.625),
+      block('R1', 'story', 6.875, 0.375, 3.75, 7),
+      block('RP', 'photo', 6.875, 7.625, 3.75, 3),
+      block('R2', 'story', 6.875, 10.875, 3.75, 2.375),
+      block('W', 'story', 0.375, 13.5, 10.25, 3.125),
+    ])
+    // L1 fits at 2 columns (a 3-column version would be shorter); W fits; the right column needs 17.5 in.
+    const fit: MeasureStory = (b, _w, cols) =>
+      b.id === 'L1' ? ({ 1: 8, 2: 6, 3: 5 } as Record<number, number>)[cols] ?? 6 : b.id === 'W' ? 3.125 : b.kind === 'story' ? 7 : null
+    const { blocks, problems, blocked } = tidyPage(d, p, fit)
+    expect(blocked).toBe(false)
+    expect(at(blocks, 'W')).toMatchObject({ xIn: 0.375, yIn: 13.5, wIn: 10.25, hIn: 3.125 })
+    expect(at(blocks, 'L1').style.columns).toBe(2)
+    expect(at(blocks, 'L1').hIn).toBe(6)
+    expect(at(blocks, 'LP').yIn + at(blocks, 'LP').hIn).toBe(13.25) // the left column fills down to W
+    expect(at(blocks, 'RP').hIn).toBe(1) // the photo in the overflowing column gives its height first
+    expect(at(blocks, 'R1').hIn).toBe(7)
+    expect(at(blocks, 'R2').yIn + at(blocks, 'R2').hIn).toBe(13.25)
+    expect(problems).toEqual(['R2'])
+  })
+
   it('changes nothing but layout fields', () => {
     const p = page([block('s1', 'story', 0.6, 0.6, 9.8, 6, { style: { columns: 2, inlinePhotos: '[]' } }), block('ad', 'ad', 0.5, 7, 10, 3)])
     const { blocks } = tidyPage(doc, p, measure)

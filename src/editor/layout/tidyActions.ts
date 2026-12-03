@@ -23,7 +23,7 @@ export interface TidyProposal {
   base: Page
   blocks: Block[]
   changes: ChangeRow[]
-  /** Names of boxes that still do not fit (cut to fit the page). */
+  /** Names of boxes that still do not fit (cut to fit the page). A proposal with any is never applied. */
   problems: string[]
   /** True when the result breaks a layout rule and cannot be applied. */
   blocked: boolean
@@ -99,11 +99,11 @@ export async function proposeRearrange(): Promise<TidyProposal> {
   return propose(page, { ...page, blocks }, dropped)
 }
 
-/** Apply a proposal as ONE editor step (one Undo). Returns false when the page changed since it was made. */
+/** Apply a proposal as ONE editor step (one Undo). Returns false when the page changed since it was made, or when it would cut a box. */
 export function applyProposal(p: TidyProposal): boolean {
   const { doc, apply } = useEditorStore.getState()
   const page = doc?.pages.find((x) => x.id === p.pageId)
-  if (!doc || page !== p.base || p.blocked) return false
+  if (!doc || page !== p.base || p.blocked || p.problems.length > 0) return false
   apply((d) => ({ ...d, pages: d.pages.map((x) => (x.id === p.pageId ? { ...x, blocks: p.blocks } : x)) }))
   return true
 }
