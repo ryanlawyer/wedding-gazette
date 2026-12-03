@@ -26,6 +26,7 @@ test('a crossword Down heading sits directly above its first Down clue', async (
   await page.goto(`/print/${id}`)
   const block = page.locator('[data-kind="crossword"]').first()
   await expect(block.locator('svg.gz-cw-grid')).toBeVisible({ timeout: 30_000 })
+  await page.evaluate(() => document.fonts.ready)
   // Trim the Across list one clue at a time so the column break lands at every height around the Down heading.
   const bad = await block.evaluate((el) => {
     const [across, down] = Array.from(el.querySelectorAll('.gz-clues'))
