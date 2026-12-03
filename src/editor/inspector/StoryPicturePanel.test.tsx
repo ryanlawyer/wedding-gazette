@@ -68,6 +68,23 @@ describe('StoryPicturePanel', () => {
     expect(ids()).toEqual(['ph2', 'ph1'])
   })
 
+  it('sizes a picture with a slider or a number from 20% to 100%, and says when the box scales it down', () => {
+    renderPanel()
+    fireEvent.change(screen.getByLabelText('Picture in the story'), { target: { value: 'ph1' } })
+    fireEvent.change(screen.getByLabelText('Picture size (% of the column)'), { target: { value: '73' } })
+    expect(inlinePhotosOf(current())[0].widthPct).toBe(73)
+    const box = screen.getByLabelText('Picture size (%)')
+    fireEvent.change(box, { target: { value: '7' } }) // on the way to 75: not saved yet
+    expect(inlinePhotosOf(current())[0].widthPct).toBe(73)
+    fireEvent.change(box, { target: { value: '75' } })
+    expect(inlinePhotosOf(current())[0].widthPct).toBe(75)
+    fireEvent.change(box, { target: { value: '150' } })
+    fireEvent.blur(box)
+    expect(inlinePhotosOf(current())[0].widthPct).toBe(100)
+    // The story box is the default 1in tall, so a full-column picture is shown smaller.
+    expect(screen.getByRole('status')).toHaveTextContent(/Shown at \d+% so the whole picture fits/)
+  })
+
   it('hides "Add another picture" at four pictures', () => {
     load({ columns: 2, ...withInlinePhotos({}, ['ph1', 'ph2', 'ph3', 'ph1'].map((id) => newInlinePhoto(id))) })
     renderPanel()

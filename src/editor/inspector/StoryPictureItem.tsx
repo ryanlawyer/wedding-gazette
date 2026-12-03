@@ -1,7 +1,8 @@
 'use client'
 
+import { useId, useState } from 'react'
 import {
-  INLINE_PHOTO_SHAPES, INLINE_PHOTO_SIDES, INLINE_PHOTO_WIDTHS, inlinePhotoSizeIn,
+  INLINE_PHOTO_SHAPES, INLINE_PHOTO_SIDES, MAX_INLINE_PHOTO_WIDTH, MIN_INLINE_PHOTO_WIDTH, fittedWidthPct, inlinePhotoSizeIn,
   type InlinePhoto, type InlinePhotoShape, type InlinePhotoSide,
 } from '@/domain/inlinePhoto'
 import type { Photo } from '@/domain/content'
@@ -10,8 +11,6 @@ import { CheckField, Section, SelectField } from './fields'
 import { PhotoImageTools } from './ImageTools'
 import { DpiNote, PhotoTextFields, PhotoUpload } from './PhotoFields'
 
-const WIDTH_LABELS: Record<number, string> = { 33: 'One third of a column', 50: 'Half a column', 67: 'Two thirds of a column', 100: 'Full column' }
-const WIDTH_OPTIONS = INLINE_PHOTO_WIDTHS.map((w) => ({ value: String(w), label: WIDTH_LABELS[w] }))
 const SHAPE_LABELS: Record<InlinePhotoShape, string> = { own: "Photo's own shape", square: 'Square', wide: 'Wide (3:2)', tall: 'Tall (2:3)' }
 const SHAPE_OPTIONS = INLINE_PHOTO_SHAPES.map((s) => ({ value: s, label: SHAPE_LABELS[s] }))
 const SIDE_OPTIONS = INLINE_PHOTO_SIDES.map((s) => ({ value: s, label: s === 'left' ? 'Left' : 'Right' }))
@@ -23,6 +22,37 @@ export function placeOptions(paragraphCount: number, current: number): { value: 
     { value: '0', label: 'Start of story' },
     ...Array.from({ length: last }, (_, i) => ({ value: String(i + 1), label: `After paragraph ${i + 1}` })),
   ]
+}
+
+const clampSize = (n: number): number => Math.min(MAX_INLINE_PHOTO_WIDTH, Math.max(MIN_INLINE_PHOTO_WIDTH, Math.round(n)))
+
+/** Picture size as a percent of the column: a slider and a number box that move together, in steps of 1%. */
+function SizeField({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const id = useId()
+  const range = { min: MIN_INLINE_PHOTO_WIDTH, max: MAX_INLINE_PHOTO_WIDTH, step: 1 }
+  // The number box keeps what is typed, so "75" can pass through "7"; it saves in-range values at once and clamps the rest on blur.
+  const [draft, setDraft] = useState<string | null>(null)
+  const parse = (raw: string): number | null => { const n = Number(raw); return raw.trim() !== '' && Number.isFinite(n) ? n : null }
+  const type = (raw: string) => {
+    setDraft(raw)
+    const n = parse(raw)
+    if (n !== null && n >= range.min && n <= range.max) onChange(clampSize(n))
+  }
+  const commit = () => {
+    const n = draft === null ? null : parse(draft)
+    if (n !== null) onChange(clampSize(n))
+    setDraft(null)
+  }
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="field-label">Picture size (% of the column)</label>
+      <div className="flex items-center gap-2">
+        <input id={id} type="range" {...range} value={value} onChange={(e) => onChange(clampSize(Number(e.target.value)))} className="flex-1 accent-ink" />
+        <input type="number" aria-label="Picture size (%)" {...range} value={draft ?? String(value)}
+          onChange={(e) => type(e.target.value)} onBlur={commit} className="input w-20" />
+      </div>
+    </div>
+  )
 }
 
 /** The photo choices: every Photobook photo, plus "No picture" when choosing it removes the picture. */
@@ -49,6 +79,7 @@ export function StoryPictureItem({ block, picture, index, count, paragraphCount,
   const choose = (id: string) => (id ? set({ photoId: id }) : onRemove())
   const photo = photos[picture.photoId]
   const size = photo ? inlinePhotoSizeIn(block, picture, photo) : null
+  const fitted = photo ? fittedWidthPct(block, picture, photo) : picture.widthPct
   return (
     <>
       <Section title={count > 1 ? `Picture ${index + 1}` : 'Picture'}>
@@ -57,7 +88,12 @@ export function StoryPictureItem({ block, picture, index, count, paragraphCount,
         <SelectField label="Place in text" value={String(picture.after)} options={placeOptions(paragraphCount, picture.after)}
           onChange={(v) => set({ after: Number(v) })} />
         <SelectField<InlinePhotoSide> label="Picture side" value={picture.side} options={SIDE_OPTIONS} onChange={(v) => set({ side: v })} />
-        <SelectField label="Picture width" value={String(picture.widthPct)} options={WIDTH_OPTIONS} onChange={(v) => set({ widthPct: Number(v) })} />
+        <SizeField value={picture.widthPct} onChange={(v) => set({ widthPct: v })} />
+        {fitted < picture.widthPct && (
+          <p className="text-xs text-warn" role="status">
+            Shown at {fitted}% so the whole picture fits the height of the box. Make the box taller to show it bigger.
+          </p>
+        )}
         <SelectField<InlinePhotoShape> label="Crop shape" value={picture.shape} options={SHAPE_OPTIONS} onChange={(v) => set({ shape: v })} />
         {photo && size && <DpiNote photo={photo} widthIn={size.widthIn} heightIn={size.heightIn} />}
         {photo && <PhotoTextFields photo={photo} />}

@@ -1,21 +1,24 @@
 'use client'
 
 import { getContent } from '@/domain/content'
-import { INLINE_PHOTO_RATIOS, type InlinePhoto } from '@/domain/inlinePhoto'
+import { INLINE_PHOTO_RATIOS, fittedWidthPct, type InlinePhoto } from '@/domain/inlinePhoto'
+import type { Block } from '@/domain/types'
 import { useRender } from '../RenderContext'
 
 /**
  * One picture inside a story box. It floats where it sits in the article body, so the text after it wraps
- * around it, one column wide at most. Same treatment classes as a photo box, so print stays black and white.
+ * around it, one column wide at most, and never taller than the box: a picture that would be is scaled down.
+ * With the photo's own shape the whole photo shows, uncropped. Same treatment classes as a photo box, so print
+ * stays black and white.
  */
-export function InlineFigure({ inline }: { inline: InlinePhoto }) {
+export function InlineFigure({ block, inline }: { block: Block; inline: InlinePhoto }) {
   const { content, photoSrc, mode } = useRender()
   const photo = getContent(content, 'photo', inline.photoId)
   if (!photo) return null
   const ratio = inline.shape === 'own' ? undefined : INLINE_PHOTO_RATIOS[inline.shape]
   const caption = inline.showCaption && (photo.caption || photo.credit)
   return (
-    <figure className={`gz-inline-photo gz-inline-${inline.side}`} style={{ width: `${inline.widthPct}%` }} data-testid="inline-photo">
+    <figure className={`gz-inline-photo gz-inline-${inline.side}`} style={{ width: `${fittedWidthPct(block, inline, photo)}%` }} data-testid="inline-photo">
       <div className={`gz-photo-frame gz-treat-${photo.treatment}${ratio ? ' gz-inline-cropped' : ''}`} style={ratio ? { aspectRatio: ratio } : undefined}>
         <img src={photoSrc(photo, mode === 'print' ? 'print' : 'preview')} alt={photo.caption} draggable={false}
           // The photo's own size reserves its height before it loads, so the story's overflow check measures the final layout.

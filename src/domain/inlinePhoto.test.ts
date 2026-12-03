@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { newBlock } from './doc'
 import { sequentialIds } from './ids'
 import {
-  INLINE_PHOTOS_KEY, inlinePhotosOf, inlinePhotoSizeIn, newInlinePhoto, storyParagraphs, withInlinePhotos, withoutInlinePhoto,
+  INLINE_PHOTOS_KEY, fittedWidthPct, inlinePhotosOf, inlinePhotoSizeIn, newInlinePhoto, storyParagraphs, withInlinePhotos, withoutInlinePhoto,
 } from './inlinePhoto'
 import type { StyleValue } from './types'
 
-const story = (style: Record<string, StyleValue>, wIn?: number) =>
-  newBlock('story', { style, ...(wIn ? { wIn } : {}) }, sequentialIds('s'))
+const story = (style: Record<string, StyleValue>, wIn?: number, hIn?: number) =>
+  newBlock('story', { style, ...(wIn ? { wIn } : {}), ...(hIn ? { hIn } : {}) }, sequentialIds('s'))
 const listStyle = (list: unknown) => ({ columns: 2, [INLINE_PHOTOS_KEY]: JSON.stringify(list) })
 
 describe('pictures in a story box', () => {
@@ -62,11 +62,30 @@ describe('pictures in a story box', () => {
   it('works out the printed size of a picture from the column, width and crop shape', () => {
     const photo = { widthPx: 1200, heightPx: 800 }
     const size = (patch: Partial<ReturnType<typeof newInlinePhoto>>) =>
-      inlinePhotoSizeIn(story({ columns: 2 }, 3.16), { ...newInlinePhoto('ph1'), widthPct: 100, ...patch }, photo)
+      inlinePhotoSizeIn(story({ columns: 2 }, 3.16, 8), { ...newInlinePhoto('ph1'), widthPct: 100, ...patch }, photo)
     expect(size({}).widthIn).toBeCloseTo(1.5)
     expect(size({}).heightIn).toBeCloseTo(1.0) // the photo's own 3:2 shape
     expect(size({ shape: 'square' }).heightIn).toBeCloseTo(1.5)
     expect(size({ shape: 'tall' }).heightIn).toBeCloseTo(2.25)
     expect(size({ widthPct: 50 }).widthIn).toBeCloseTo(0.75)
+  })
+  it('keeps any whole size from 20% to 100%, old fixed sizes included', () => {
+    const sizeOf = (widthPct: unknown) => inlinePhotosOf(story(listStyle([{ photoId: 'ph1', widthPct }])))[0].widthPct
+    expect([33, 50, 67, 100, 42, 20].map(sizeOf)).toEqual([33, 50, 67, 100, 42, 20])
+    expect([42.6, 5, 150].map(sizeOf)).toEqual([43, 20, 100])
+    expect(inlinePhotosOf(story({ inlinePhotoId: 'ph1', inlinePhotoWidth: 67 }))[0].widthPct).toBe(67)
+  })
+  it('scales a picture down when it would be taller than the box, and never up', () => {
+    const tall = { widthPx: 600, heightPx: 1200 } // 1:2, so a full 1.5in column would be 3in tall
+    const pic = { ...newInlinePhoto('ph1'), widthPct: 100, showCaption: false }
+    expect(fittedWidthPct(story({ columns: 2 }, 3.16, 8), pic, tall)).toBe(100)
+    // A 2in box leaves 1.85in: 1.85 * 0.5 / 1.5 = 61%.
+    const short = story({ columns: 2 }, 3.16, 2)
+    expect(fittedWidthPct(short, pic, tall)).toBe(61)
+    expect(inlinePhotoSizeIn(short, pic, tall).heightIn).toBeLessThanOrEqual(1.85)
+    // With a caption it keeps more room free; a crop shape changes the height it needs.
+    expect(fittedWidthPct(short, { ...pic, showCaption: true }, tall)).toBe(50)
+    expect(fittedWidthPct(short, { ...pic, shape: 'wide' }, tall)).toBe(100)
+    expect(fittedWidthPct(short, { ...pic, widthPct: 40 }, tall)).toBe(40)
   })
 })

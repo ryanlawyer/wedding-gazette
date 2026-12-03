@@ -41,7 +41,7 @@ test('puts two pictures inside a two-column story, and it prints with the text w
   await page.getByLabel('Columns').fill('2')
   await page.getByLabel('Picture in the story').selectOption({ label: 'Photo 1600×1200' })
   await page.getByLabel('Picture side').selectOption('left')
-  await page.getByLabel('Picture width').selectOption('50')
+  await page.getByLabel('Picture size (%)').fill('50')
   await expect(lead.locator('.gz-inline-photo.gz-inline-left img')).toBeVisible()
 
   // A second picture, further down the text: it floats after paragraph 3.

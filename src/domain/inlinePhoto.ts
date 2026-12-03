@@ -23,8 +23,9 @@ export const MAX_INLINE_PHOTOS = 4
 export const INLINE_PHOTO_SIDES = ['left', 'right'] as const
 export type InlinePhotoSide = (typeof INLINE_PHOTO_SIDES)[number]
 
-/** Width as a percent of one text column. A float cannot be wider than the column it sits in. */
-export const INLINE_PHOTO_WIDTHS = [33, 50, 67, 100] as const
+/** Width as a whole percent of one text column. A float cannot be wider than the column it sits in. */
+export const MIN_INLINE_PHOTO_WIDTH = 20
+export const MAX_INLINE_PHOTO_WIDTH = 100
 export const DEFAULT_INLINE_PHOTO_WIDTH = 50
 
 /** Crop shape: the picture fills a fixed shape, centered and cropped, or keeps the photo's own shape. */
@@ -51,7 +52,8 @@ const shapeOf = (v: unknown): InlinePhotoShape =>
   INLINE_PHOTO_SHAPES.find((s) => s === v) ?? DEFAULT_INLINE_PHOTO_SHAPE
 
 const clampWidth = (v: unknown): number =>
-  typeof v === 'number' && Number.isFinite(v) ? Math.min(100, Math.max(20, v)) : DEFAULT_INLINE_PHOTO_WIDTH
+  typeof v === 'number' && Number.isFinite(v)
+    ? Math.min(MAX_INLINE_PHOTO_WIDTH, Math.max(MIN_INLINE_PHOTO_WIDTH, Math.round(v))) : DEFAULT_INLINE_PHOTO_WIDTH
 
 const afterOf = (v: unknown): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(MAX_AFTER, Math.max(0, Math.round(v))) : 0
@@ -124,14 +126,38 @@ export const storyParagraphs = (body: string): string[] => body.split(/\n\s*\n/)
 /** Gap between story columns in inches. Matches `column-gap` on `.gz-story` in newspaper.css. */
 export const STORY_COLUMN_GAP_IN = 0.16
 
-/** The printed size of a story's picture in inches: its share of one column, and the height its crop shape gives it. */
-export function inlinePhotoSizeIn(
-  block: Block, inline: InlinePhoto, photo: { widthPx: number; heightPx: number },
-): { widthIn: number; heightIn: number } {
+/**
+ * Height kept free above and below a picture in a story column, in inches: its margins, plus room for a caption.
+ * A picture taller than the box minus this is scaled down, so it never runs past the bottom of the box.
+ */
+const FIT_RESERVE_IN = { caption: 0.5, plain: 0.15 }
+
+type PhotoSize = { widthPx: number; heightPx: number }
+
+const columnWidthIn = (block: Block): number => {
   const columns = Math.min(4, Math.max(1, Math.round(Number(block.style.columns ?? 2)) || 2))
-  const columnIn = Math.max(0, (block.wIn - STORY_COLUMN_GAP_IN * (columns - 1)) / columns)
-  const widthIn = columnIn * (inline.widthPct / 100)
-  const ratio = inline.shape === 'square' ? 1 : inline.shape === 'wide' ? 3 / 2 : inline.shape === 'tall' ? 2 / 3
+  return Math.max(0, (block.wIn - STORY_COLUMN_GAP_IN * (columns - 1)) / columns)
+}
+
+/** Width over height of the printed picture: its crop shape, or the photo's own shape. */
+const ratioOf = (inline: InlinePhoto, photo: PhotoSize): number =>
+  inline.shape === 'square' ? 1 : inline.shape === 'wide' ? 3 / 2 : inline.shape === 'tall' ? 2 / 3
     : photo.widthPx > 0 && photo.heightPx > 0 ? photo.widthPx / photo.heightPx : 1
-  return { widthIn, heightIn: widthIn / ratio }
+
+/**
+ * The width the picture prints at, as a percent of its column: the size the editor chose, or smaller when the
+ * picture at that size would be taller than the story box. Whole percent, so the page and the panel agree.
+ */
+export function fittedWidthPct(block: Block, inline: InlinePhoto, photo: PhotoSize): number {
+  const columnIn = columnWidthIn(block)
+  if (columnIn <= 0) return inline.widthPct
+  const roomIn = Math.max(0, block.hIn - (inline.showCaption ? FIT_RESERVE_IN.caption : FIT_RESERVE_IN.plain))
+  const fitPct = Math.floor(((roomIn * ratioOf(inline, photo)) / columnIn) * 100)
+  return Math.max(1, Math.min(inline.widthPct, fitPct))
+}
+
+/** The printed size of a story's picture in inches, after any scaling down to fit the box. */
+export function inlinePhotoSizeIn(block: Block, inline: InlinePhoto, photo: PhotoSize): { widthIn: number; heightIn: number } {
+  const widthIn = columnWidthIn(block) * (fittedWidthPct(block, inline, photo) / 100)
+  return { widthIn, heightIn: widthIn / ratioOf(inline, photo) }
 }

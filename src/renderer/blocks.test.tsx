@@ -41,7 +41,7 @@ describe('block renderers', () => {
   it('keeps the photo\'s own shape by default and crops to a set shape on request', () => {
     const render = (shape?: string) => {
       const style = { columns: 2, inlinePhotoId: 'ph1', ...(shape ? { inlinePhotoShape: shape } : {}) }
-      renderPage([newBlock('story', { style, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+      renderPage([newBlock('story', { style, hIn: 6, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
       return screen.getByTestId('inline-photo').querySelector('.gz-photo-frame') as HTMLElement
     }
     expect(render().style.aspectRatio).toBe('')
@@ -56,7 +56,7 @@ describe('block renderers', () => {
   })
   it('floats a picture inside a story, before the body text, with its treatment and caption', () => {
     const style = { columns: 2, inlinePhotoId: 'ph1', inlinePhotoSide: 'left', inlinePhotoWidth: 67 }
-    renderPage([newBlock('story', { style, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+    renderPage([newBlock('story', { style, hIn: 6, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
     const figure = screen.getByTestId('inline-photo')
     expect(figure).toHaveClass('gz-inline-photo', 'gz-inline-left')
     expect(figure.style.width).toBe('67%')
@@ -72,7 +72,7 @@ describe('block renderers', () => {
       { ...newInlinePhoto('ph1', 0), side: 'left' },
       { ...newInlinePhoto('ph1', 1), side: 'right', widthPct: 33 },
     ])
-    renderPage([newBlock('story', { style, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+    renderPage([newBlock('story', { style, hIn: 6, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
     const [start, after1] = screen.getAllByTestId('inline-photo')
     expect(start).toHaveClass('gz-inline-left')
     expect(after1).toHaveClass('gz-inline-right')
@@ -84,9 +84,15 @@ describe('block renderers', () => {
     expect(first.compareDocumentPosition(after1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(after1.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
+  it('scales a picture down so it never runs past the bottom of a short box', () => {
+    const style = withInlinePhotos({ columns: 2 }, [{ ...newInlinePhoto('ph1'), widthPct: 100, showCaption: false }])
+    // 3in wide, 1in tall: a 1.42in column holds a 4:3 photo only 0.85 * 4/3 / 1.42 = 79% wide.
+    renderPage([newBlock('story', { style, wIn: 3, hIn: 1, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+    expect(screen.getByTestId('inline-photo').style.width).toBe('79%')
+  })
   it('puts a picture placed past the last paragraph at the end of the story', () => {
     const style = withInlinePhotos({ columns: 2 }, [newInlinePhoto('ph1', 9)])
-    renderPage([newBlock('story', { style, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+    renderPage([newBlock('story', { style, hIn: 6, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
     const figure = screen.getByTestId('inline-photo')
     expect(screen.getByText('Second paragraph.').compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
