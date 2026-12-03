@@ -86,9 +86,9 @@ export const setCrosswordCluesTool = defineTool({
     const existing = crosswordId ? await getContentItem(paperId, 'crossword', crosswordId) : null
     if (crosswordId && !existing) throw new ToolError('This paper has no crossword with that id. Call get_content to see its content.')
     const gridSize = size ?? (existing && isCrosswordSize(existing.size) ? existing.size : DEFAULT_CROSSWORD_SIZE)
-    const clean = words.map((w) => ({ answer: normalizeAnswer(w.answer).slice(0, MAX_ANSWER_LENGTH), hint: w.clue, clue: w.clue }))
-    const bad = clean.filter((w) => w.answer.length < MIN_ANSWER_LENGTH)
-    if (bad.length > 0) throw new ToolError(`Every answer needs at least ${MIN_ANSWER_LENGTH} letters (A to Z).`)
+    const clean = words.map((w) => ({ answer: normalizeAnswer(w.answer), hint: w.clue, clue: w.clue }))
+    const bad = clean.filter((w) => w.answer.length < MIN_ANSWER_LENGTH || w.answer.length > MAX_ANSWER_LENGTH)
+    if (bad.length > 0) throw new ToolError(`Every answer needs ${MIN_ANSWER_LENGTH} to ${MAX_ANSWER_LENGTH} letters (A to Z). Check: ${bad.map((w) => w.answer || '(empty)').join(', ')}.`)
     const seed = existing?.seed ?? 1
     const laidOut = place(clean.map((w) => w.answer), { size: gridSize, seed })
     const id = existing?.id ?? (await createContent(paperId, 'crossword', {})).id
