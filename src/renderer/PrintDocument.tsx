@@ -18,6 +18,8 @@ export function PrintDocument({ doc, content, format = 'press' }: { doc: Publica
   const vendor = format === 'vendor'
   const sheetW = vendor ? doc.pageWidthIn : doc.pageWidthIn + doc.bleedIn * 2
   const sheetH = vendor ? doc.pageHeightIn : doc.pageHeightIn + doc.bleedIn * 2
+  // Sheets break only between each other: a break after the last one adds a blank page,
+  // and the vendor needs a multiple of 4.
   const surface = (page: Page) => (
     <PageSurface widthIn={doc.pageWidthIn} heightIn={doc.pageHeightIn} bleedIn={doc.bleedIn} safeIn={doc.safeIn}
       scale={SCREEN_DPI} theme={doc.theme} background={page.background}>
@@ -27,9 +29,9 @@ export function PrintDocument({ doc, content, format = 'press' }: { doc: Publica
   return (
     <RenderProvider value={{ doc, content, mode: 'print', photoSrc: editorPhotoSrc(doc.id) }}>
       <style>{`@page { size: ${sheetW}in ${sheetH}in; margin: 0 } html, body { margin: 0; padding: 0; background: #fff }`}</style>
-      {doc.pages.map((page) => (
+      {doc.pages.map((page, i) => (
         <section key={page.id} className="gz-sheet" data-page={page.index + 1} data-format={format}
-          style={{ position: 'relative', width: `${sheetW}in`, height: `${sheetH}in`, padding: vendor ? 0 : `${doc.bleedIn}in`, background: '#fff', breakAfter: 'page', overflow: 'hidden', boxSizing: 'border-box' }}>
+          style={{ position: 'relative', width: `${sheetW}in`, height: `${sheetH}in`, padding: vendor ? 0 : `${doc.bleedIn}in`, background: '#fff', breakAfter: i < doc.pages.length - 1 ? 'page' : 'auto', overflow: 'hidden', boxSizing: 'border-box' }}>
           {vendor ? <VendorFit doc={doc}>{surface(page)}</VendorFit> : surface(page)}
         </section>
       ))}
