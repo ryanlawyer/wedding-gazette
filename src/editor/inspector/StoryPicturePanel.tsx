@@ -49,6 +49,14 @@ export function StoryPicturePanel({ block }: { block: Block }) {
   const addForm = useRef(0)
   const closeAddForm = () => { addForm.current += 1; setAdding(false) }
   const pictures = inlinePhotosOf(block)
+  // Counts changes in how many pictures there are. The first-picture picker adds only if none happened since its
+  // upload or drawing began, so a late one never lands on a story that gained and lost a picture meanwhile.
+  const countChanges = useRef(0)
+  const lastCount = useRef(pictures.length)
+  if (lastCount.current !== pictures.length) {
+    lastCount.current = pictures.length
+    countChanges.current += 1
+  }
   // Removing the last picture also closes the "Another picture" form, so its running upload adds nothing.
   useEffect(() => { if (!pictures.length) closeAddForm() }, [pictures.length])
   // Each edit reads the block's current pictures, so quick edits in a row never undo each other.
@@ -63,12 +71,14 @@ export function StoryPicturePanel({ block }: { block: Block }) {
   }
 
   if (!pictures.length) {
+    const asked = countChanges.current
+    const addFirst = (id: string) => { if (asked === countChanges.current) add(id) }
     return (
       <>
         <Section title="Picture">
-          <AddPicture label="Picture in the story" photos={photos} onAdd={add} />
+          <AddPicture label="Picture in the story" photos={photos} onAdd={addFirst} />
         </Section>
-        <PhotoImageTools block={block} target={{ photoId: null, use: add }} />
+        <PhotoImageTools block={block} target={{ photoId: null, use: addFirst }} />
       </>
     )
   }

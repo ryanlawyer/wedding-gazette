@@ -123,6 +123,26 @@ describe('StoryPicturePanel', () => {
     expect(ids()).toEqual([])
   })
 
+  it('adds nothing when the first upload finishes after a picture was picked and removed meanwhile', async () => {
+    let finish: (p: Photo) => void = () => {}
+    useContentStore.setState({ uploadPhoto: () => new Promise<Photo>((resolve) => { finish = resolve }) })
+    renderPanel()
+    fireEvent.change(screen.getByLabelText(/Upload a photo/), { target: { files: [new File(['x'], 'n.jpg', { type: 'image/jpeg' })] } })
+    fireEvent.change(screen.getByLabelText('Picture in the story'), { target: { value: 'ph1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Remove picture' }))
+    await act(async () => finish(photo('ph3', 'New')))
+    expect(ids()).toEqual([])
+  })
+
+  it('adds the first picture when its upload finishes undisturbed', async () => {
+    let finish: (p: Photo) => void = () => {}
+    useContentStore.setState({ uploadPhoto: () => new Promise<Photo>((resolve) => { finish = resolve }) })
+    renderPanel()
+    fireEvent.change(screen.getByLabelText(/Upload a photo/), { target: { files: [new File(['x'], 'n.jpg', { type: 'image/jpeg' })] } })
+    await act(async () => finish(photo('ph3', 'New')))
+    expect(ids()).toEqual(['ph3'])
+  })
+
   it('hides "Add another picture" at four pictures', () => {
     load({ columns: 2, ...withInlinePhotos({}, ['ph1', 'ph2', 'ph3', 'ph1'].map((id) => newInlinePhoto(id))) })
     renderPanel()
