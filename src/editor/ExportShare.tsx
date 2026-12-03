@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { type PrintFormat, VENDOR_MARGIN_IN } from '@/export/printFormat'
 import { exportPublication, type ExportResult } from './exportActions'
 import { usePublishState } from './publishState'
 import { SharePanel } from './SharePanel'
@@ -16,10 +17,10 @@ export function ExportShare() {
   if (!doc) return null
   const shareUrl = typeof window === 'undefined' ? '' : `${window.location.origin}/read/${doc.slug}`
 
-  const exportPdf = async () => {
+  const exportPdf = async (format: PrintFormat = 'press') => {
     setOpen('export'); setBusy(true); setError(null); setResult(null)
     try {
-      setResult(await exportPublication(doc.id))
+      setResult(await exportPublication(doc.id, format))
     } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
   const toggleShare = () => {
@@ -33,7 +34,7 @@ export function ExportShare() {
       <button type="button" className="btn btn-ink" onClick={toggleShare}>
         Share{label && <span className="ml-1.5 rounded-sm border border-current px-1 text-[0.65rem] uppercase tracking-wide">{label}</span>}
       </button>
-      <button type="button" className="btn btn-primary min-h-9! px-4! tracking-wide" disabled={busy} onClick={exportPdf}>{busy ? 'Making PDF…' : 'Export PDF'}</button>
+      <button type="button" className="btn btn-primary min-h-9! px-4! tracking-wide" disabled={busy} onClick={() => void exportPdf()}>{busy ? 'Making PDF…' : 'Export PDF'}</button>
       {open && (
         <div role="dialog" aria-label={open === 'share' ? 'Share' : 'Export'} className="absolute right-0 top-11 z-50 w-96 max-w-[calc(100vw-2rem)] rounded-lg border border-ink bg-panel p-4 text-sm text-body shadow-card">
           {open === 'share' && <SharePanel shareUrl={shareUrl} publish={publish} />}
@@ -43,7 +44,9 @@ export function ExportShare() {
               {error && <p role="alert" className="text-bad">{error}</p>}
               {result && (
                 <>
-                  <p>{result.pageCount} pages ready at print size with bleed.</p>
+                  <p>{result.format === 'vendor'
+                    ? `${result.pageCount} pages ready for MakeMyNewspaper: ${doc.pageWidthIn} x ${doc.pageHeightIn} in, no bleed, a white ${VENDOR_MARGIN_IN} in margin.`
+                    : `${result.pageCount} pages ready at print size with bleed.`}</p>
                   {result.findings.length === 0 && <p className="text-ok">No problems found.</p>}
                   <ul className="flex flex-col gap-1">
                     {result.findings.map((f, i) => (
@@ -52,6 +55,11 @@ export function ExportShare() {
                   </ul>
                   <a className="btn btn-primary self-start" href={result.pdfUrl}>Download PDF</a>
                 </>
+              )}
+              {!busy && (
+                <button type="button" className="btn btn-ink self-start" onClick={() => void exportPdf('vendor')}>
+                  Vendor PDF (MakeMyNewspaper, {doc.pageWidthIn} x {doc.pageHeightIn}, {VENDOR_MARGIN_IN} in margin)
+                </button>
               )}
             </div>
           )}

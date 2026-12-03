@@ -1,5 +1,6 @@
 import { chromium, type Page } from 'playwright'
 import { SESSION_COOKIE } from '@/auth/session'
+import type { PrintFormat } from './printFormat'
 
 export interface RenderedPdf {
   pdf: Buffer
@@ -14,14 +15,15 @@ export const internalOrigin = (): string => process.env.INTERNAL_URL || `http://
  * Launch headless Chromium signed in with `sessionToken`, load /print/<id>, wait for fonts, and hand the
  * page to `withPage`. The browser is always closed. Shared by the PDF export and the page screenshot.
  */
-async function withPrintPage<T>(publicationId: string, sessionToken: string, origin: string, withPage: (page: Page) => Promise<T>): Promise<T> {
+async function withPrintPage<T>(publicationId: string, sessionToken: string, origin: string, withPage: (page: Page) => Promise<T>, format: PrintFormat = 'press'): Promise<T> {
   const browser = await chromium.launch()
   try {
     const context = await browser.newContext()
     const { hostname } = new URL(origin)
     await context.addCookies([{ name: SESSION_COOKIE, value: sessionToken, domain: hostname, path: '/', httpOnly: true, sameSite: 'Lax' }])
     const page = await context.newPage()
-    const res = await page.goto(`${origin}/print/${publicationId}`, { waitUntil: 'networkidle', timeout: 120_000 })
+    const query = format === 'vendor' ? '?format=vendor' : ''
+    const res = await page.goto(`${origin}/print/${publicationId}${query}`, { waitUntil: 'networkidle', timeout: 120_000 })
     if (!res?.ok()) throw new Error(`Print page failed to load (${res?.status() ?? 'no response'})`)
     await page.evaluate(() => document.fonts.ready)
     return await withPage(page)
@@ -31,16 +33,16 @@ async function withPrintPage<T>(publicationId: string, sessionToken: string, ori
 }
 
 /**
- * Render /print/<id> in headless Chromium and save it as a PDF sized by the
- * page's @page rule (trim + bleed). `sessionToken` lets the renderer pass auth.
+ * Render /print/<id> in headless Chromium and save it as a PDF sized by the page's @page rule: trim + bleed
+ * for the press PDF, trim only for the vendor PDF. `sessionToken` lets the renderer pass auth.
  */
-export async function renderPdf(publicationId: string, sessionToken: string, origin = internalOrigin()): Promise<RenderedPdf> {
+export async function renderPdf(publicationId: string, sessionToken: string, format: PrintFormat = 'press', origin = internalOrigin()): Promise<RenderedPdf> {
   return withPrintPage(publicationId, sessionToken, origin, async (page) => {
     const overflowCount = await page.locator('[data-overflow="true"]').count()
     const pageCount = await page.locator('.gz-sheet').count()
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true })
     return { pdf: Buffer.from(pdf), overflowCount, pageCount }
-  })
+  }, format)
 }
 
 /** Screenshot one printed sheet (1-based `pageNumber`) of /print/<id> as PNG bytes, bleed included. */

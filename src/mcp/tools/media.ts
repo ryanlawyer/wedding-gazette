@@ -6,6 +6,7 @@ import { createPrintToken } from '@/auth/session'
 import { env } from '@/config/env'
 import { getContentItem, listContent } from '@/data/contentRepo'
 import { renderPdf } from '@/export/pdf'
+import { PRINT_FORMATS } from '@/export/printFormat'
 import { preflight } from '@/export/preflight'
 import { saveExport } from '@/export/saveExport'
 import { storage } from '@/photos/storage'
@@ -35,18 +36,18 @@ export const generateImageTool = defineTool({
 export const exportPdfTool = defineTool({
   name: 'export_pdf',
   title: 'Export the print PDF',
-  description: 'Render the paper to the press-ready PDF, keep it with a snapshot of the paper (the desk keeps the 5 newest), and run the preflight checks. Takes up to a minute. Returns the page count, the preflight findings and the download link; the link opens in a browser signed in to the Gazette desk.',
-  inputSchema: { paperId: paperIdArg },
+  description: 'Render the paper to the press-ready PDF, keep it with a snapshot of the paper (the desk keeps the 5 newest), and run the preflight checks. Takes up to a minute. Returns the page count, the preflight findings and the download link; the link opens in a browser signed in to the Gazette desk. format "press" (default) makes trim-plus-bleed pages; format "vendor" makes MakeMyNewspaper pages: exactly the trim size (11 x 17 in), no bleed, the page shrunk about 2.5% to sit inside a white 0.5 in margin.',
+  inputSchema: { paperId: paperIdArg, format: z.enum(PRINT_FORMATS).default('press') },
   readOnly: false,
-  async run({ paperId }) {
+  async run({ paperId, format }) {
     const doc = await requirePaper(paperId)
     try {
       const content = await listContent(paperId)
-      const rendered = await renderPdf(paperId, await createPrintToken(env().SESSION_SECRET))
+      const rendered = await renderPdf(paperId, await createPrintToken(env().SESSION_SECRET), format)
       const findings = preflight(doc, content, rendered.overflowCount)
       const snapshotId = await saveExport(paperId, { doc, content }, rendered.pdf)
       const path = `/api/publications/${paperId}/exports/${snapshotId}`
-      return { pageCount: rendered.pageCount, findings, pdfUrl: `${env().PUBLIC_URL?.replace(/\/$/, '') ?? ''}${path}` }
+      return { format, pageCount: rendered.pageCount, findings, pdfUrl: `${env().PUBLIC_URL?.replace(/\/$/, '') ?? ''}${path}` }
     } catch (err) {
       console.error('MCP PDF export failed', err)
       throw new ToolError('Could not make the PDF. Try again, and ask the operator to check the server log if it keeps failing.')
