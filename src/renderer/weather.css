@@ -1,0 +1,31 @@
+/* ---------- weather extra: a 1970s newspaper forecast strip (pure black and white) ---------- */
+.gz-wx { display: flex; flex-direction: column; padding: 0.35em; }
+.gz-wx-title {
+  background: var(--gz-ink); color: var(--gz-paper); text-align: center;
+  font-family: var(--gz-font-display); font-size: 1.6em; font-weight: 800; letter-spacing: 0.04em;
+  text-transform: uppercase; line-height: 1.1; padding: 0.2em 0.3em; margin-bottom: 0.2em;
+}
+.gz-wx-empty { font-family: var(--gz-font-sans); font-style: italic; margin: 0.5em 0; }
+
+/* Panels sit in a grid; each draws its left and top rule over its neighbour, and the edge rules are clipped away. */
+.gz-wx-days {
+  display: grid; flex: 1; min-height: 0; overflow: hidden;
+  border-top: var(--gz-rule) solid var(--gz-ink); border-bottom: calc(var(--gz-rule) * 2) solid var(--gz-ink);
+}
+.gz-wx-day {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.2em;
+  padding: 0.35em 0.3em; min-width: 0;
+  border-left: var(--gz-rule) solid var(--gz-ink); margin-left: calc(var(--gz-rule) * -1);
+  border-top: var(--gz-rule) solid var(--gz-ink); margin-top: calc(var(--gz-rule) * -1);
+}
+.gz-wx-dayname {
+  font-family: var(--gz-font-sans); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: 1.15em;
+}
+.gz-wx-date { font-family: var(--gz-font-sans); font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.04em; }
+.gz-wx-icon { width: 3.4em; height: 3.4em; flex: none; display: block; }
+.gz-wx-temps { font-family: var(--gz-font-sans); font-weight: 800; font-size: 1em; white-space: nowrap; }
+.gz-wx-text { font-size: 0.95em; line-height: 1.2; font-style: italic; overflow-wrap: break-word; }
+.gz-wx-what { display: flex; flex-direction: column; gap: 0.15em; }
+
+/* Narrow and tall: one day per row, each panel still reads top to bottom; rows share the height. */
+.gz-wx-stacked .gz-wx-day { justify-content: center; }

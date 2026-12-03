@@ -4,6 +4,7 @@ import localFont from 'next/font/local'
 import './globals.css'
 import '@/renderer/fonts.css'
 import '@/renderer/newspaper.css'
+import '@/renderer/weather.css'
 
 export const metadata: Metadata = {
   title: 'Wedding Gazette',
