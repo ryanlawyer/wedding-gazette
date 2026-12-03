@@ -1,5 +1,5 @@
 import { getContent, resolveRef, type ContentMap, type Photo } from '@/domain/content'
-import { inlinePhotosOf, type InlinePhoto } from '@/domain/inlinePhoto'
+import { inlinePhotoSizeIn, inlinePhotosOf, type InlinePhoto } from '@/domain/inlinePhoto'
 import type { Block, PublicationDoc } from '@/domain/types'
 import { DPI_FLOOR, effectiveDpi } from '@/photos/dpi'
 
@@ -12,13 +12,12 @@ export interface Finding {
 const outsideTrim = (b: Block, doc: PublicationDoc): boolean =>
   b.xIn < 0 || b.yIn < 0 || b.xIn + b.wIn > doc.pageWidthIn || b.yIn + b.hIn > doc.pageHeightIn
 
-/** Print dpi of a picture inside a story box: its share of one column, at the photo's own aspect ratio. */
+/** Print dpi of a picture inside a story box, at the size the page prints it (after any scaling to fit the box). */
 function inlinePhotoDpi(b: Block, inline: InlinePhoto, content: ContentMap): number | null {
   const photo = getContent(content, 'photo', inline.photoId)
   if (!photo || !photo.widthPx) return null
-  const columns = typeof b.style.columns === 'number' && b.style.columns > 0 ? b.style.columns : 2
-  const wIn = (b.wIn / columns) * (inline.widthPct / 100)
-  return effectiveDpi(photo, wIn, wIn * (photo.heightPx / photo.widthPx))
+  const { widthIn, heightIn } = inlinePhotoSizeIn(b, inline, photo)
+  return effectiveDpi(photo, widthIn, heightIn)
 }
 
 /**

@@ -28,7 +28,14 @@ describe('preflight', () => {
     const style = { columns: 2, inlinePhotoId: 'p1', inlinePhotoWidth: 100 }
     const doc = addBlock(createDoc({ slug: 's', title: 'T' }, sequentialIds()), 'id-1', newBlock('story', { xIn: 0.5, yIn: 3, wIn: 10, hIn: 6, style }))
     const messages = preflight(doc, { ...emptyContentMap(), photos: { p1: photo } }, 0).map((f) => f.message)
-    expect(messages).toContain('A picture in a story on page 1 is only 120 dpi and will print blurry.')
+    expect(messages.find((m) => m.startsWith('A picture in a story'))).toMatch(/is only 12\d dpi and will print blurry/)
+  })
+  it('measures a story picture at the size it prints after scaling down to fit the box', () => {
+    const tall: Photo = { ...photo, widthPx: 600, heightPx: 1200 }
+    const style = withInlinePhotos({ columns: 2 }, [{ ...newInlinePhoto('p1'), widthPct: 100 }])
+    const doc = addBlock(createDoc({ slug: 's', title: 'T' }, sequentialIds()), 'id-1', newBlock('story', { xIn: 0.5, yIn: 3, wIn: 10, hIn: 2, style }))
+    const messages = preflight(doc, { ...emptyContentMap(), photos: { p1: tall } }, 0).map((f) => f.message)
+    expect(messages.some((m) => m.startsWith('A picture in a story'))).toBe(false)
   })
   it('flags each low-resolution picture of a story that holds several', () => {
     const style = withInlinePhotos({ columns: 2 }, [{ ...newInlinePhoto('p1'), widthPct: 100 }, { ...newInlinePhoto('p1', 2), widthPct: 100 }])

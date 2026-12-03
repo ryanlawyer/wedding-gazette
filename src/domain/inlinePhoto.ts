@@ -152,8 +152,10 @@ export function fittedWidthPct(block: Block, inline: InlinePhoto, photo: PhotoSi
   const columnIn = columnWidthIn(block)
   if (columnIn <= 0) return inline.widthPct
   const roomIn = Math.max(0, block.hIn - (inline.showCaption ? FIT_RESERVE_IN.caption : FIT_RESERVE_IN.plain))
-  const fitPct = Math.floor(((roomIn * ratioOf(inline, photo)) / columnIn) * 100)
-  return Math.max(1, Math.min(inline.widthPct, fitPct))
+  const rawPct = ((roomIn * ratioOf(inline, photo)) / columnIn) * 100
+  // Whole percent in the normal case; an extreme portrait that needs less than 1% keeps its exact fraction.
+  const fitPct = rawPct >= 1 ? Math.floor(rawPct) : rawPct
+  return Math.max(0, Math.min(inline.widthPct, fitPct))
 }
 
 /** The printed size of a story's picture in inches, after any scaling down to fit the box. */
