@@ -1,10 +1,9 @@
 import type { Extra } from '@/domain/content'
-import { degrees, toWeatherDays, type WeatherDay } from '@/domain/weather'
+import { DEFAULT_WEATHER_TITLE, degrees, toWeatherDays, type WeatherDay } from '@/domain/weather'
 import { WeatherIconSvg } from './weatherIcons'
 
 /** Narrowest a day panel gets before the strip wraps, in inches. */
 const MIN_PANEL_IN = 1.05
-const DEFAULT_TITLE = 'The Weather Outlook'
 
 /** How many day panels sit side by side in a box this wide: all of them when they fit, one per row when narrow. */
 export function weatherColumns(boxWidthIn: number, days: number): number {
@@ -32,7 +31,7 @@ function DayPanel({ day }: { day: WeatherDay }) {
 /** A newspaper forecast strip: a black title bar over one panel per day. */
 export function WeatherExtra({ extra, boxWidthIn }: { extra: Extra; boxWidthIn: number }) {
   const raw = typeof extra.data.title === 'string' ? extra.data.title.trim() : ''
-  const title = raw && raw.toLowerCase() !== 'weather' ? raw : DEFAULT_TITLE
+  const title = raw || DEFAULT_WEATHER_TITLE
   const days = toWeatherDays(extra.data.items)
   const cols = weatherColumns(boxWidthIn, days.length)
   const stacked = cols === 1 && days.length > 1

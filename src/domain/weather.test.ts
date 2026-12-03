@@ -30,6 +30,10 @@ describe('toWeatherDays', () => {
     expect(a).toMatchObject({ icon: 'snow', high: '72', low: '58', date: '' })
     expect(b.icon).toBe('rain')
   })
+  it('does not shorten long forecast text', () => {
+    const text = 'x'.repeat(1_500)
+    expect(toWeatherDays([{ label: 'Fri', text }])[0].text).toBe(text)
+  })
   it('drops junk and keeps at most five days', () => {
     const many = Array.from({ length: 7 }, (_, i) => ({ label: `D${i}`, text: 'Sun' }))
     expect(toWeatherDays([null, 'x', { label: '', text: '' }, ...many])).toHaveLength(5)

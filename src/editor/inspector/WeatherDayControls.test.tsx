@@ -53,6 +53,13 @@ describe('weather day controls in the Extra panel', () => {
     expect(items('w')[1]).toEqual({ label: 'Sat Jan 16', text: 'Happy tears', icon: 'rain', high: '70' })
   })
 
+  it('warns when more lines are typed than can print', () => {
+    render(<ExtraPanel block={blocks[0]} />)
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.change(screen.getByLabelText(/Lines/), { target: { value: ['A: 1', 'B: 2', 'C: 3', 'D: 4', 'E: 5', 'F: 6'].join('\n') } })
+    expect(screen.getByRole('alert')).toHaveTextContent('Only the first 5 lines print')
+  })
+
   it('has no day controls for other extra kinds', () => {
     render(<ExtraPanel block={blocks[1]} />)
     expect(screen.queryByLabelText('Fri Jan 15 icon')).toBeNull()

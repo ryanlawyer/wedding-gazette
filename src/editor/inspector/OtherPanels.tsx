@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { AD_KINDS, EXTRA_KINDS, type AdKind, type ExtraKind } from '@/domain/content'
 import type { Block } from '@/domain/types'
-import { keepDayFields } from '@/domain/weather'
+import { DEFAULT_WEATHER_TITLE, keepDayFields } from '@/domain/weather'
 import { useContentStore } from '../contentStore'
 import { useEditorStore } from '../store'
 import { CheckField, NumberField, Section, SelectField, TextField } from './fields'
@@ -102,7 +102,7 @@ export function ExtraPanel({ block }: { block: Block }) {
       {!extra && (
         <div className="flex items-end gap-2">
           <div className="flex-1"><SelectField label="Kind" value={kind} options={EXTRA_KINDS} onChange={setKind} /></div>
-          <button type="button" className="btn" onClick={() => void createAndAttach('extra', { extraKind: kind, data: { title: kind, items: [] } })}>New extra</button>
+          <button type="button" className="btn" onClick={() => void createAndAttach('extra', { extraKind: kind, data: { title: kind === 'weather' ? DEFAULT_WEATHER_TITLE : kind, items: [] } })}>New extra</button>
         </div>
       )}
       {extra && (
