@@ -40,11 +40,18 @@ describe('weather extra', () => {
     expect(container.querySelector('.gz-wx-stacked')).toBeNull()
   })
 
-  it('still renders an old weather extra with plain items and the default title', () => {
-    const { container } = renderExtra('weather', { title: 'weather', items: [{ label: 'Noon', text: 'Sunny' }] })
+  it('still renders an old weather extra with plain items, and fills an empty title', () => {
+    const { container } = renderExtra('weather', { title: '', items: [{ label: 'Noon', text: 'Sunny' }] })
     expect(screen.getByText('The Weather Outlook')).toBeInTheDocument()
     expect(screen.getByText('Noon')).toBeInTheDocument()
     expect(container.querySelector('svg[data-icon="sun"]')).not.toBeNull()
+  })
+
+  it('keeps a typed "Weather" title and the full forecast text', () => {
+    const long = `${'Sunny '.repeat(200)}end`
+    renderExtra('weather', { title: 'Weather', items: [{ label: 'Fri', text: long }] })
+    expect(screen.getByText('Weather')).toHaveClass('gz-wx-title')
+    expect(screen.getByText(long)).toBeInTheDocument()
   })
 
   it('stacks one day per row in a narrow box', () => {

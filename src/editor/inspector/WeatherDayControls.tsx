@@ -22,6 +22,11 @@ export function WeatherDayControls({ items, onChange }: { items: unknown; onChan
   return (
     <div className="flex flex-col gap-1.5">
       <span className="field-label">Each day (first {WEATHER_MAX_DAYS} lines)</span>
+      {list.length > WEATHER_MAX_DAYS && (
+        <p role="alert" className="text-xs text-red-700">
+          Only the first {WEATHER_MAX_DAYS} lines print. Lines {WEATHER_MAX_DAYS + 1} to {list.length} will not show on the page.
+        </p>
+      )}
       {list.slice(0, WEATHER_MAX_DAYS).map((raw, i) => {
         if (typeof raw !== 'object' || raw === null) return null
         const it = raw as Item

@@ -27,5 +27,17 @@
 .gz-wx-text { font-size: 0.95em; line-height: 1.2; font-style: italic; overflow-wrap: break-word; }
 .gz-wx-what { display: flex; flex-direction: column; gap: 0.15em; }
 
-/* Narrow and tall: one day per row, each panel still reads top to bottom; rows share the height. */
-.gz-wx-stacked .gz-wx-day { justify-content: center; }
+/* Narrow and tall: smaller type, one day per row, small icon on the left; day, date and temperatures share one line. */
+.gz-wx-stacked { font-size: 7.5em; padding: 0.3em; }
+.gz-wx-stacked .gz-wx-title { font-size: 1.25em; padding: 0.15em 0.2em; }
+.gz-wx-stacked .gz-wx-days { align-content: start; }
+.gz-wx-stacked .gz-wx-day {
+  display: grid; grid-template-columns: 2em 1fr; grid-template-areas: 'icon when' 'icon what';
+  align-items: start; text-align: left; column-gap: 0.35em; row-gap: 0; padding: 0.25em 0.15em;
+}
+.gz-wx-stacked .gz-wx-icon { grid-area: icon; width: 2em; height: 2em; }
+.gz-wx-stacked .gz-wx-when { grid-area: when; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.35em; }
+.gz-wx-stacked .gz-wx-dayname { font-size: 1em; }
+.gz-wx-stacked .gz-wx-what { grid-area: what; gap: 0; }
+.gz-wx-stacked .gz-wx-temps { font-size: 0.9em; }
+.gz-wx-stacked .gz-wx-text { font-size: 0.9em; line-height: 1.15; }

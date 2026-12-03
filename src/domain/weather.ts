@@ -5,6 +5,8 @@ export const WEATHER_ICONS = ['sun', 'partly-cloudy', 'cloud', 'rain', 'snow', '
 export type WeatherIcon = (typeof WEATHER_ICONS)[number]
 
 export const WEATHER_MAX_DAYS = 5
+/** Title of a new weather extra, and what the title bar shows when the title is empty. */
+export const DEFAULT_WEATHER_TITLE = 'The Weather Outlook'
 
 /** One stored weather line: the plain extra item plus optional icon and temperatures. */
 export const weatherItemSchema = z.object({
@@ -42,8 +44,9 @@ export function guessIcon(text: string): WeatherIcon {
   return ICON_WORDS.find(([, re]) => re.test(text))?.[0] ?? 'sun'
 }
 
-const str = (v: unknown, max: number): string =>
-  typeof v === 'string' ? v.trim().slice(0, max) : typeof v === 'number' && Number.isFinite(v) ? String(Math.round(v)) : ''
+/** Stored text is shown in full (the editor and tools set the limits); numbers become whole-number strings. */
+const str = (v: unknown): string =>
+  typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(Math.round(v)) : ''
 
 /** "Fri Jan 15" or "Friday, Jan. 15" → day "Fri", date "Jan 15". */
 export function splitDayLabel(label: string): { day: string; date: string } {
@@ -57,9 +60,9 @@ export function toWeatherDays(items: unknown): WeatherDay[] {
   return items
     .filter((it): it is Record<string, unknown> => typeof it === 'object' && it !== null)
     .map((it) => {
-      const text = str(it.text, 1_000)
-      const { day, date } = splitDayLabel(str(it.label, 200))
-      return { day, date, text, icon: isWeatherIcon(it.icon) ? it.icon : guessIcon(text), high: str(it.high, 12), low: str(it.low, 12) }
+      const text = str(it.text)
+      const { day, date } = splitDayLabel(str(it.label))
+      return { day, date, text, icon: isWeatherIcon(it.icon) ? it.icon : guessIcon(text), high: str(it.high), low: str(it.low) }
     })
     .filter((d) => d.day || d.text)
     .slice(0, WEATHER_MAX_DAYS)
