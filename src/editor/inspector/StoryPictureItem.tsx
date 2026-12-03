@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react'
 import {
-  INLINE_PHOTO_SHAPES, INLINE_PHOTO_SIDES, MAX_INLINE_PHOTO_WIDTH, MIN_INLINE_PHOTO_WIDTH, fittedWidthPct, inlinePhotoSizeIn,
+  INLINE_PHOTO_SHAPES, INLINE_PHOTO_SIDES, MAX_INLINE_PHOTO_WIDTH, MIN_INLINE_PHOTO_WIDTH, fittedWidthPct, inlinePhotoSizeIn, isSpanning, sidePatch,
   type InlinePhoto, type InlinePhotoShape, type InlinePhotoSide,
 } from '@/domain/inlinePhoto'
 import type { Photo } from '@/domain/content'
@@ -13,7 +13,10 @@ import { DpiNote, PhotoTextFields, PhotoUpload } from './PhotoFields'
 
 const SHAPE_LABELS: Record<InlinePhotoShape, string> = { own: "Photo's own shape", square: 'Square', wide: 'Wide (3:2)', tall: 'Tall (2:3)' }
 const SHAPE_OPTIONS = INLINE_PHOTO_SHAPES.map((s) => ({ value: s, label: SHAPE_LABELS[s] }))
-const SIDE_OPTIONS = INLINE_PHOTO_SIDES.map((s) => ({ value: s, label: s === 'left' ? 'Left' : 'Right' }))
+const SIDE_LABELS: Record<InlinePhotoSide, string> = { left: 'Left', right: 'Right', span: 'Across all columns' }
+const SIDE_OPTIONS = INLINE_PHOTO_SIDES.map((s) => ({ value: s, label: SIDE_LABELS[s] }))
+/** Only the first picture may run across all columns, so later pictures choose left or right. */
+const FLOAT_OPTIONS = SIDE_OPTIONS.filter((o) => o.value !== 'span')
 
 /** "Start of story", then "After paragraph N" for each paragraph, keeping a saved place past the end selectable. */
 export function placeOptions(paragraphCount: number, current: number): { value: string; label: string }[] {
@@ -26,8 +29,8 @@ export function placeOptions(paragraphCount: number, current: number): { value: 
 
 const clampSize = (n: number): number => Math.min(MAX_INLINE_PHOTO_WIDTH, Math.max(MIN_INLINE_PHOTO_WIDTH, Math.round(n)))
 
-/** Picture size as a percent of the column: a slider and a number box that move together, in steps of 1%. */
-function SizeField({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+/** Picture size as a percent of the column (or story width): a slider and a number box that move together, in steps of 1%. */
+function SizeField({ value, of, onChange }: { value: number; of: string; onChange: (v: number) => void }) {
   const id = useId()
   const range = { min: MIN_INLINE_PHOTO_WIDTH, max: MAX_INLINE_PHOTO_WIDTH, step: 1 }
   // The number box keeps what is typed, so "75" can pass through "7"; it saves in-range values at once and clamps the rest on blur.
@@ -45,7 +48,7 @@ function SizeField({ value, onChange }: { value: number; onChange: (v: number) =
   }
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="field-label">Picture size (% of the column)</label>
+      <label htmlFor={id} className="field-label">Picture size (% of the {of})</label>
       <div className="flex items-center gap-2">
         <input id={id} type="range" {...range} value={value} onChange={(e) => onChange(clampSize(Number(e.target.value)))} className="flex-1 accent-ink" />
         <input type="number" aria-label="Picture size (%)" {...range} value={draft ?? String(value)}
@@ -84,18 +87,22 @@ export function StoryPictureItem({ block, picture, index, count, paragraphCount,
   const photo = photos[picture.photoId]
   const size = photo ? inlinePhotoSizeIn(block, picture, photo) : null
   const fitted = photo ? fittedWidthPct(block, picture, photo) : picture.widthPct
+  const spans = isSpanning(picture)
   return (
     <>
       <Section title={count > 1 ? `Picture ${index + 1}` : 'Picture'}>
         <PhotoUpload onUploaded={choose} />
         <SelectField label="Picture in the story" value={picture.photoId} options={photoOptions(photos, 'No picture')} onChange={choose} />
-        <SelectField label="Place in text" value={String(picture.after)} options={placeOptions(paragraphCount, picture.after)}
-          onChange={(v) => set({ after: Number(v) })} />
-        <SelectField<InlinePhotoSide> label="Picture side" value={picture.side} options={SIDE_OPTIONS} onChange={(v) => set({ side: v })} />
-        <SizeField value={picture.widthPct} onChange={(v) => set({ widthPct: v })} />
+        {/* A spanning picture always sits under the byline, so it has no place in the text to choose. */}
+        {!spans && (
+          <SelectField label="Place in text" value={String(picture.after)} options={placeOptions(paragraphCount, picture.after)}
+            onChange={(v) => set({ after: Number(v) })} />
+        )}
+        <SelectField<InlinePhotoSide> label="Picture side" value={picture.side} options={index === 0 ? SIDE_OPTIONS : FLOAT_OPTIONS} onChange={(v) => set(sidePatch(picture, v))} />
+        <SizeField value={picture.widthPct} of={spans ? 'story width' : 'column'} onChange={(v) => set({ widthPct: v })} />
         {fitted < picture.widthPct && (
           <p className="text-xs text-warn" role="status">
-            Shown at {fitted}% so the whole picture fits the height of the box. Make the box taller to show it bigger.
+            Shown at {fitted}% so the whole picture fits the height of the box{spans ? ' with some text under it' : ''}. Make the box taller to show it bigger.
           </p>
         )}
         <SelectField<InlinePhotoShape> label="Crop shape" value={picture.shape} options={SHAPE_OPTIONS} onChange={(v) => set({ shape: v })} />
