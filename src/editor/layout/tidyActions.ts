@@ -51,7 +51,7 @@ function currentPage(): { page: Page; doc: NonNullable<ReturnType<typeof useEdit
 function propose(base: Page, start: Page, dropped: number): TidyProposal {
   const { doc, zoom } = useEditorStore.getState()
   if (!doc) throw new Error('Open a page first.')
-  const result = tidyPage(doc, start, canvasMeasurer(SCREEN_DPI * zoom, doc.pageHeightIn))
+  const result = tidyPage(doc, start, canvasMeasurer(SCREEN_DPI * zoom, doc.pageHeightIn, useContentStore.getState().content))
   const byId = new Map(result.blocks.map((b) => [b.id, b]))
   return {
     pageId: base.id,
