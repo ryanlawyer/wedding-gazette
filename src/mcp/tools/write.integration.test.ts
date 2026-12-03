@@ -119,6 +119,17 @@ describe('content tools and placing', () => {
     })).json().crossword
     expect(cw.words).toHaveLength(3)
     expect(cw.placements.length).toBeGreaterThan(0)
+    const big = (await tool('set_crossword_clues', {
+      paperId, crosswordId: cw.id, size: 21,
+      words: [{ answer: 'Happily ever after today', clue: 'How it ends' }, { answer: 'Nicole', clue: 'The bride' }, { answer: 'Ryan', clue: 'The groom' }],
+    })).json().crossword
+    expect(big.size).toBe(21)
+    expect(big.grid).toHaveLength(21)
+    expect(big.placements[0]).toMatchObject({ answer: 'HAPPILYEVERAFTERTODAY', row: 10 })
+    expect(big.unplaced).toEqual([])
+    const kept = (await tool('set_crossword_clues', { paperId, crosswordId: cw.id, words: [{ answer: 'Ryan', clue: 'The groom' }] })).json().crossword
+    expect(kept.size).toBe(21)
+    expect((await tool('set_crossword_clues', { paperId, size: 22, words: [{ answer: 'Ryan', clue: 'The groom' }] })).isError).toBe(true)
     const cap = (await tool('update_photo_caption', { paperId, photoId, caption: 'Cake time', credit: 'Aunt Sue' })).json().photo
     expect(cap).toMatchObject({ caption: 'Cake time', credit: 'Aunt Sue' })
 

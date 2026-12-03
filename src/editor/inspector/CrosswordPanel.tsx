@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { Crossword, CrosswordWord } from '@/domain/content'
 import { normalizeAnswer, place } from '@/domain/crossword/place'
+import { CROSSWORD_SIZES, MAX_ANSWER_LENGTH } from '@/domain/crossword/sizes'
 import type { Block } from '@/domain/types'
 import { callAi } from '../assistant/aiClient'
 import { useContentStore } from '../contentStore'
@@ -10,11 +11,13 @@ import { useEditorStore } from '../store'
 import { CheckField, Section, SelectField } from './fields'
 import { useBlockEditing } from './useBlockEditing'
 
-const toText = (words: CrosswordWord[]) => words.map((w) => `${w.answer}: ${w.hint}`).join('\n')
+const SIZE_OPTIONS = CROSSWORD_SIZES.map(String)
+
+const toText =(words: CrosswordWord[]) => words.map((w) => `${w.answer}: ${w.hint}`).join('\n')
 const toWords = (text: string, old: CrosswordWord[]): CrosswordWord[] =>
   text.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 30).map((line) => {
     const at = line.indexOf(':')
-    const answer = normalizeAnswer(at < 0 ? line : line.slice(0, at)).slice(0, 15)
+    const answer = normalizeAnswer(at < 0 ? line : line.slice(0, at)).slice(0, MAX_ANSWER_LENGTH)
     const hint = at < 0 ? '' : line.slice(at + 1).trim()
     const prev = old.find((w) => w.answer === answer && w.hint === hint)
     return { answer, hint, ...(prev?.clue ? { clue: prev.clue } : {}) }
@@ -57,7 +60,7 @@ export function CrosswordPanel({ block }: { block: Block }) {
       <label htmlFor="cw-words" className="field-label">Words, one per line as ANSWER: hint (first word goes in the middle)</label>
       <textarea id="cw-words" rows={8} value={text} onChange={(e) => setText(e.target.value)} className="input font-plex"
         placeholder={'NICOLE: the bride\nRYAN: the groom'} />
-      <SelectField label="Grid size" value={String(cw.size) as '13'} options={['11', '13', '15'] as const} onChange={(v) => build(cw.seed, Number(v))} />
+      <SelectField label="Grid size" value={String(cw.size)} options={SIZE_OPTIONS} onChange={(v) => build(cw.seed, Number(v))} />
       <div className="flex flex-wrap gap-1">
         <button type="button" className="btn btn-primary" onClick={() => build(cw.seed)}>Build puzzle</button>
         <button type="button" className="btn" onClick={() => build(cw.seed + 1)}>Shuffle</button>

@@ -31,6 +31,26 @@ describe('crossword placer', () => {
     expect(unplaced).toEqual(['XYZ'])
     expect(placements[0].number).toBe(1)
   })
+  it('places 30 words on a 21 grid quickly, including a 21-letter answer', () => {
+    const long = 'HAPPILYEVERAFTERTODAY'
+    const words = [long, 'NICOLE', 'RYAN', 'WEDDING', 'CAKE', 'DANCE', 'RINGS', 'TOAST', 'VOWS', 'BOUQUET', 'GARTER',
+      'TUXEDO', 'VEIL', 'CHAPEL', 'HONEYMOON', 'RECEPTION', 'BRIDESMAID', 'GROOMSMEN', 'ALTAR', 'KISS', 'FAMILY',
+      'FRIENDS', 'CHAMPAGNE', 'FLOWERS', 'MUSIC', 'PARTY', 'LOVE', 'FOREVER', 'PROMISE', 'CELEBRATE']
+    const started = performance.now()
+    const { grid, placements, unplaced } = place(words, { size: 21, seed: 1 })
+    expect(performance.now() - started).toBeLessThan(500)
+    expect(grid).toHaveLength(21)
+    expect(grid.every((row) => row.length === 21)).toBe(true)
+    expect(placements[0]).toMatchObject({ answer: long, dir: 'across', row: 10, col: 0 })
+    expect(placements.length + unplaced.length).toBe(30)
+    expect(placements.length).toBeGreaterThanOrEqual(20)
+    expect(placements.some((p) => p.row + (p.dir === 'down' ? p.answer.length : 1) > 15 || p.col + (p.dir === 'across' ? p.answer.length : 1) > 15)).toBe(true)
+  })
+  it('lists answers longer than the grid as unplaced instead of dropping them', () => {
+    const { placements, unplaced } = place(['NICOLE', 'HAPPILYEVERAFTER'], { size: 15, seed: 1 })
+    expect(placements.map((p) => p.answer)).toEqual(['NICOLE'])
+    expect(unplaced).toEqual(['HAPPILYEVERAFTER'])
+  })
   it('normalizes answers to capital letters only', () => {
     expect(normalizeAnswer("Nicole's Dog!")).toBe('NICOLESDOG')
   })
