@@ -1,19 +1,17 @@
 'use client'
 
 import { getContent } from '@/domain/content'
-import { INLINE_PHOTO_RATIOS, inlinePhotoOf } from '@/domain/inlinePhoto'
-import type { Block } from '@/domain/types'
+import { INLINE_PHOTO_RATIOS, type InlinePhoto } from '@/domain/inlinePhoto'
 import { useRender } from '../RenderContext'
 
 /**
- * The picture inside a story box. It floats at the start of the article body, so the text wraps around it,
- * one column wide at most. Same treatment classes as a photo box, so print stays black and white.
+ * One picture inside a story box. It floats where it sits in the article body, so the text after it wraps
+ * around it, one column wide at most. Same treatment classes as a photo box, so print stays black and white.
  */
-export function InlineFigure({ block }: { block: Block }) {
+export function InlineFigure({ inline }: { inline: InlinePhoto }) {
   const { content, photoSrc, mode } = useRender()
-  const inline = inlinePhotoOf(block)
-  const photo = inline ? getContent(content, 'photo', inline.photoId) : undefined
-  if (!inline || !photo) return null
+  const photo = getContent(content, 'photo', inline.photoId)
+  if (!photo) return null
   const ratio = inline.shape === 'own' ? undefined : INLINE_PHOTO_RATIOS[inline.shape]
   const caption = inline.showCaption && (photo.caption || photo.credit)
   return (

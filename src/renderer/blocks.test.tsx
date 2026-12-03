@@ -4,6 +4,7 @@ import { emptyContentMap, type Article, type Photo } from '@/domain/content'
 import { addBlock, createDoc, newBlock } from '@/domain/doc'
 import { sequentialIds } from '@/domain/ids'
 import { applyPreset } from '@/domain/themes'
+import { newInlinePhoto, withInlinePhotos } from '@/domain/inlinePhoto'
 import type { PublicationDoc } from '@/domain/types'
 import { PageSurface } from './PageSurface'
 import { PageView } from './PageView'
@@ -65,6 +66,29 @@ describe('block renderers', () => {
     const story = figure.closest('.gz-story')!
     expect(story.contains(screen.getByText('First paragraph.'))).toBe(true)
     expect(figure.compareDocumentPosition(screen.getByText('First paragraph.')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+  it('floats two pictures at their own places in the text', () => {
+    const style = withInlinePhotos({ columns: 2 }, [
+      { ...newInlinePhoto('ph1', 0), side: 'left' },
+      { ...newInlinePhoto('ph1', 1), side: 'right', widthPct: 33 },
+    ])
+    renderPage([newBlock('story', { style, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+    const [start, after1] = screen.getAllByTestId('inline-photo')
+    expect(start).toHaveClass('gz-inline-left')
+    expect(after1).toHaveClass('gz-inline-right')
+    expect(after1.style.width).toBe('33%')
+    const first = screen.getByText('First paragraph.')
+    const second = screen.getByText('Second paragraph.')
+    // Start of story: before paragraph 1. After paragraph 1: between paragraphs 1 and 2.
+    expect(start.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(first.compareDocumentPosition(after1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(after1.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+  it('puts a picture placed past the last paragraph at the end of the story', () => {
+    const style = withInlinePhotos({ columns: 2 }, [newInlinePhoto('ph1', 9)])
+    renderPage([newBlock('story', { style, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+    const figure = screen.getByTestId('inline-photo')
+    expect(screen.getByText('Second paragraph.').compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
   it('renders the masthead name and folio from the paper', () => {
     renderPage([newBlock('masthead', {}, sequentialIds('m'))])

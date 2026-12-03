@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { DELETE } from '@/app/api/publications/[id]/content/[type]/[contentId]/route'
 import { addBlock, addPage, newBlock } from '@/domain/doc'
-import { inlinePhotoOf } from '@/domain/inlinePhoto'
+import { inlinePhotosOf, newInlinePhoto, withInlinePhotos } from '@/domain/inlinePhoto'
 import type { ContentType } from '@/domain/types'
 import { createContent, createPhotoRecord, listContent } from './contentRepo'
 import { prisma } from './prisma'
@@ -51,10 +51,18 @@ describe('DELETE content guard', () => {
     })
     await saveDoc(addBlock(doc!, doc!.pages[0].id, block))
     const saved = (await getDoc(pub))!.pages[0].blocks.find((b) => b.id === block.id)!
-    expect(inlinePhotoOf(saved)).toEqual({ photoId: p.id, side: 'left', widthPct: 50, showCaption: false, shape: 'own' })
+    expect(inlinePhotosOf(saved)).toEqual([{ photoId: p.id, side: 'left', widthPct: 50, showCaption: false, shape: 'own', after: 0 }])
     const res = await del('photo', p.id)
     expect(res.status).toBe(409)
     expect(((await res.json()) as { error: string }).error).toBe('That photo is used on page 1. Remove it from the page first.')
+  })
+
+  it('refuses to delete the second picture of a story that holds several', async () => {
+    const [first, second] = [await photo(), await photo()]
+    const doc = await getDoc(pub)
+    const block = newBlock('story', { style: withInlinePhotos({ columns: 2 }, [newInlinePhoto(first.id), newInlinePhoto(second.id, 2)]) })
+    await saveDoc(addBlock(doc!, doc!.pages[0].id, block))
+    expect((await del('photo', second.id)).status).toBe(409)
   })
 
   it('refuses a placed article', async () => {

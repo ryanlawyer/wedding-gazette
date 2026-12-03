@@ -1,5 +1,5 @@
 import { getContent, resolveRef, type ContentMap, type Photo } from '@/domain/content'
-import { inlinePhotoOf } from '@/domain/inlinePhoto'
+import { inlinePhotosOf, type InlinePhoto } from '@/domain/inlinePhoto'
 import type { Block, PublicationDoc } from '@/domain/types'
 import { DPI_FLOOR, effectiveDpi } from '@/photos/dpi'
 
@@ -13,10 +13,9 @@ const outsideTrim = (b: Block, doc: PublicationDoc): boolean =>
   b.xIn < 0 || b.yIn < 0 || b.xIn + b.wIn > doc.pageWidthIn || b.yIn + b.hIn > doc.pageHeightIn
 
 /** Print dpi of a picture inside a story box: its share of one column, at the photo's own aspect ratio. */
-function inlinePhotoDpi(b: Block, content: ContentMap): number | null {
-  const inline = inlinePhotoOf(b)
-  const photo = inline ? getContent(content, 'photo', inline.photoId) : undefined
-  if (!inline || !photo || !photo.widthPx) return null
+function inlinePhotoDpi(b: Block, inline: InlinePhoto, content: ContentMap): number | null {
+  const photo = getContent(content, 'photo', inline.photoId)
+  if (!photo || !photo.widthPx) return null
   const columns = typeof b.style.columns === 'number' && b.style.columns > 0 ? b.style.columns : 2
   const wIn = (b.wIn / columns) * (inline.widthPct / 100)
   return effectiveDpi(photo, wIn, wIn * (photo.heightPx / photo.widthPx))
@@ -38,9 +37,11 @@ export function preflight(doc: PublicationDoc, content: ContentMap, overflowCoun
     const n = page.index + 1
     for (const b of page.blocks) {
       if (outsideTrim(b, doc)) findings.push({ severity: 'warning', message: `A ${b.kind} on page ${n} runs past the edge and will be cut off.`, page: n })
-      const inlineDpi = inlinePhotoDpi(b, content)
-      if (inlineDpi !== null && inlineDpi < DPI_FLOOR) {
-        findings.push({ severity: 'warning', message: `A picture in a story on page ${n} is only ${inlineDpi} dpi and will print blurry.`, page: n })
+      for (const inline of inlinePhotosOf(b)) {
+        const inlineDpi = inlinePhotoDpi(b, inline, content)
+        if (inlineDpi !== null && inlineDpi < DPI_FLOOR) {
+          findings.push({ severity: 'warning', message: `A picture in a story on page ${n} is only ${inlineDpi} dpi and will print blurry.`, page: n })
+        }
       }
       if (b.kind !== 'photo') continue
       const photo = resolveRef(content, b) as Photo | undefined

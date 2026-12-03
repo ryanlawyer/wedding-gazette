@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emptyContentMap, type Article } from '@/domain/content'
 import { addBlock, createDoc, findBlock, newBlock } from '@/domain/doc'
 import { sequentialIds } from '@/domain/ids'
+import { inlinePhotosOf } from '@/domain/inlinePhoto'
 import { useContentStore } from '../contentStore'
 import { useEditorStore } from '../store'
 import { Inspector } from './Inspector'
@@ -39,14 +40,14 @@ describe('Inspector', () => {
     const ph = { id: 'ph1', publicationId: 'id-5', originalKey: 'k', mime: 'image/jpeg', widthPx: 800, heightPx: 600, caption: 'The first dance', credit: '', variants: {}, treatment: 'halftone' as const }
     useContentStore.getState().setAll(useEditorStore.getState().doc!.id, { ...emptyContentMap(), photos: { ph1: ph } })
     render(<Inspector />)
-    const style = () => findBlock(useEditorStore.getState().doc!, 'b-1')!.block.style
+    const block = () => findBlock(useEditorStore.getState().doc!, 'b-1')!.block
     fireEvent.change(screen.getByLabelText('Picture in the story'), { target: { value: 'ph1' } })
-    expect(style().inlinePhotoId).toBe('ph1')
+    expect(inlinePhotosOf(block()).map((p) => p.photoId)).toEqual(['ph1'])
     fireEvent.change(screen.getByLabelText('Picture side'), { target: { value: 'left' } })
-    expect(style().inlinePhotoSide).toBe('left')
+    expect(inlinePhotosOf(block())[0].side).toBe('left')
     fireEvent.click(screen.getByRole('button', { name: 'Remove picture' }))
-    expect(style()).not.toHaveProperty('inlinePhotoId')
-    expect(style()).not.toHaveProperty('inlinePhotoSide')
+    expect(inlinePhotosOf(block())).toEqual([])
+    expect(Object.keys(block().style).filter((k) => k.startsWith('inlinePhoto'))).toEqual([])
   })
   it('edits the story picture in place: crop shape, look, caption, credit, and a sharpness note', () => {
     const ph = { id: 'ph1', publicationId: 'id-5', originalKey: 'k', mime: 'image/jpeg', widthPx: 800, heightPx: 600, caption: 'The first dance', credit: '', variants: {}, treatment: 'halftone' as const, source: 'upload' as const }
@@ -56,7 +57,7 @@ describe('Inspector', () => {
     expect(screen.getByText(/dpi at this size/)).toBeInTheDocument()
     expect(screen.getByLabelText(/Upload a photo/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Crop shape'), { target: { value: 'wide' } })
-    expect(findBlock(useEditorStore.getState().doc!, 'b-1')!.block.style.inlinePhotoShape).toBe('wide')
+    expect(inlinePhotosOf(findBlock(useEditorStore.getState().doc!, 'b-1')!.block)[0].shape).toBe('wide')
     fireEvent.change(screen.getByLabelText('Look'), { target: { value: 'grayscale' } })
     fireEvent.change(screen.getByLabelText('Caption'), { target: { value: 'Last dance' } })
     fireEvent.change(screen.getByLabelText('Credit'), { target: { value: 'A. Guest' } })

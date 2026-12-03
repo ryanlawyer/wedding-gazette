@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { emptyContentMap, type Ad, type Article, type Photo } from '@/domain/content'
 import { addBlock, createDoc, newBlock } from '@/domain/doc'
 import { sequentialIds } from '@/domain/ids'
+import { newInlinePhoto, withInlinePhotos } from '@/domain/inlinePhoto'
 import type { PublicationDoc } from '@/domain/types'
 import { placedPhotoIds, publicView } from './publicView'
 
@@ -97,6 +98,25 @@ describe('publicView', () => {
     expect(view.content.photos.in1.originalKey).toBe('')
     expect(view.content.photos.in1.variants).toEqual({})
     expect(placedPhotoIds(doc, content)).toEqual(new Set(['in1']))
+  })
+
+  it('exposes every picture of a story that holds several, and none of an empty story', () => {
+    let doc = createDoc({ slug: 's', title: 'T' }, sequentialIds())
+    const storyWith = (contentId: string, ids: string[]) => newBlock('story', {
+      content: { type: 'ref', contentType: 'article', contentId },
+      style: withInlinePhotos({}, ids.map((id, i) => newInlinePhoto(id, i))),
+    })
+    doc = addBlock(doc, 'id-1', storyWith('placed', ['in1', 'in2']))
+    doc = addBlock(doc, 'id-1', storyWith('empty', ['in3', 'in4']))
+    const content = {
+      ...emptyContentMap(),
+      articles: { placed: art('placed'), empty: { ...art('empty'), headline: '', body: '' } },
+      photos: { in1: photo('in1'), in2: photo('in2'), in3: photo('in3'), in4: photo('in4') },
+    }
+    const view = publicView(doc, content)
+    expect(Object.keys(view.content.photos).sort()).toEqual(['in1', 'in2'])
+    expect(view.content.photos.in2.originalKey).toBe('')
+    expect(placedPhotoIds(doc, content)).toEqual(new Set(['in1', 'in2']))
   })
 
   describe('pull quotes', () => {

@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
 import { login, newPaper } from './helpers'
 
-const picture = (): Promise<Buffer> => {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200">
+const picture = (w = 1600, h = 1200): Promise<Buffer> => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
     <defs><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#222"/></radialGradient></defs>
     <rect width="1600" height="1200" fill="url(#g)"/><circle cx="560" cy="520" r="260" fill="#333"/><circle cx="1060" cy="560" r="240" fill="#777"/>
   </svg>`
@@ -14,7 +14,7 @@ const BODY = "The bride arrived on time, which the groom's family still calls a 
   + 'and the band played the song the couple first danced to in a crowded kitchen years ago. Nobody cried, they insist.'
 
 // Needs AI_PROVIDER="fake" in .env so the assistant answers without an API key.
-test('puts a picture inside a two-column story, and it prints with the text wrapped around it', async ({ page }, info) => {
+test('puts two pictures inside a two-column story, and it prints with the text wrapped around each', async ({ page }, info) => {
   test.setTimeout(180_000)
   await login(page)
   await newPaper(page)
@@ -28,8 +28,11 @@ test('puts a picture inside a two-column story, and it prints with the text wrap
   // Add a photo to the Photobook only, so the story is the ONLY place it is used (no photo box shows it).
   await page.getByRole('button', { name: 'Photobook' }).click()
   const book = page.getByRole('dialog', { name: 'Photobook' })
-  await book.getByLabel('Add photos').setInputFiles({ name: 'dance.jpg', mimeType: 'image/jpeg', buffer: await picture() })
-  await expect(book.locator('ul.grid > li')).toHaveCount(1, { timeout: 60_000 })
+  await book.getByLabel('Add photos').setInputFiles([
+    { name: 'dance.jpg', mimeType: 'image/jpeg', buffer: await picture() },
+    { name: 'cake.jpg', mimeType: 'image/jpeg', buffer: await picture(1200, 1600) },
+  ])
+  await expect(book.locator('ul.grid > li')).toHaveCount(2, { timeout: 60_000 })
   await book.getByRole('button', { name: 'Close' }).click()
 
   // Put it inside the lead story, on the left, half a column wide. A longer body shows the wrap.
@@ -40,6 +43,13 @@ test('puts a picture inside a two-column story, and it prints with the text wrap
   await page.getByLabel('Picture side').selectOption('left')
   await page.getByLabel('Picture width').selectOption('50')
   await expect(lead.locator('.gz-inline-photo.gz-inline-left img')).toBeVisible()
+
+  // A second picture, further down the text: it floats after paragraph 3.
+  await page.getByRole('button', { name: 'Add another picture' }).click()
+  await page.getByLabel('Another picture').selectOption({ label: 'Photo 1200×1600' })
+  await page.getByLabel('Place in text').nth(1).selectOption({ label: 'After paragraph 3' })
+  await expect(lead.locator('.gz-inline-photo')).toHaveCount(2)
+  await expect(lead.locator('.gz-p').nth(2).locator('+ .gz-inline-photo img')).toBeVisible()
   await expect(page.getByTestId('save-state')).toHaveText('Saved', { timeout: 15_000 })
 
   // A guest sees the picture in the web edition, served through the public photo route.
@@ -65,6 +75,7 @@ test('puts a picture inside a two-column story, and it prints with the text wrap
   await page.goto(`/print/${id}`)
   const printed = page.locator('.gz-story .gz-inline-photo.gz-inline-left img').first()
   await expect(printed).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.gz-page [data-kind="story"]').first().locator('.gz-inline-photo')).toHaveCount(2)
   await expect.poll(() => printed.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
   await page.locator('.gz-page [data-kind="story"]').first().screenshot({ path: info.outputPath('print-story-picture.png') })
 })

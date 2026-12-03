@@ -1,4 +1,4 @@
-import { inlinePhotoOf } from '@/domain/inlinePhoto'
+import { inlinePhotosOf } from '@/domain/inlinePhoto'
 import type { Block, ContentType } from '@/domain/types'
 import { prisma } from './prisma'
 import { getDoc } from './publicationRepo'
@@ -16,7 +16,7 @@ export async function findContentUse(publicationId: string, type: ContentType, i
   const uses = (b: Block): boolean =>
     (b.content.type === 'ref' && b.content.contentType === type && b.content.contentId === id)
     // A picture inside a story box counts as a use of that photo.
-    || (type === 'photo' && inlinePhotoOf(b)?.photoId === id)
+    || (type === 'photo' && inlinePhotosOf(b).some((p) => p.photoId === id))
   const pageIndex = doc?.pages.findIndex((page) => page.blocks.some(uses)) ?? -1
   if (pageIndex >= 0) return { kind: 'page', pageNumber: pageIndex + 1 }
 

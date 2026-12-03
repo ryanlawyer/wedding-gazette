@@ -1,5 +1,5 @@
 import { CONTENT_COLLECTIONS, emptyContentMap, getContent, withContent, type Ad, type AnyContent, type Article, type ContentMap } from '@/domain/content'
-import { inlinePhotoOf } from '@/domain/inlinePhoto'
+import { inlinePhotosOf } from '@/domain/inlinePhoto'
 import type { Block, BlockKind, ContentType, PublicationDoc } from '@/domain/types'
 
 /** Brief keys the printed page itself shows (masthead folio and ear). Everything else stays private. */
@@ -22,15 +22,15 @@ const renderedRefs = (doc: PublicationDoc) =>
   placedBlocks(doc).flatMap((b) => (b.content.type === 'ref' && rendersRef(b.kind, b.content.contentType) ? [b.content] : []))
 
 /**
- * Photo ids shown inside placed story boxes. The picture renders only with the story's article, and only when
+ * Photo ids shown inside placed story boxes. Each picture renders only with the story's article, and only when
  * that article has a headline or body (as StoryBlock does), so any other story box exposes no inline photo.
  */
 const inlinePhotoIds = (doc: PublicationDoc, content: ContentMap): string[] =>
   placedBlocks(doc).flatMap((b) => {
-    const inline = inlinePhotoOf(b)
-    if (!inline || b.content.type !== 'ref' || !rendersRef(b.kind, b.content.contentType)) return []
+    const pictures = inlinePhotosOf(b)
+    if (!pictures.length || b.content.type !== 'ref' || !rendersRef(b.kind, b.content.contentType)) return []
     const article = getContent(content, 'article', b.content.contentId)
-    return article && (article.headline || article.body) ? [inline.photoId] : []
+    return article && (article.headline || article.body) ? pictures.map((p) => p.photoId) : []
   })
 
 /**
