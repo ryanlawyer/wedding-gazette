@@ -2,7 +2,7 @@
 
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { resolveRef, type Article } from '@/domain/content'
-import { inlinePhotosOf, storyParagraphs, type InlinePhoto } from '@/domain/inlinePhoto'
+import { inlinePhotosOf, isSpanning, storyParagraphs, type InlinePhoto } from '@/domain/inlinePhoto'
 import type { Block } from '@/domain/types'
 import { useRender } from '../RenderContext'
 import { InlineFigure } from './InlineFigure'
@@ -35,23 +35,34 @@ export function HeadlineBlock({ block }: { block: Block }) {
   )
 }
 
-/** The pictures that go after paragraph `n` (0 is the start of the story). Past the last paragraph they go at the end. */
+/**
+ * The floated pictures that go after paragraph `n` (0 is the start of the story). Past the last paragraph they
+ * go at the end. Spanning pictures always sit at the top, under the byline, so they are not placed here.
+ */
 const picturesAt = (pictures: InlinePhoto[], n: number, last: number): InlinePhoto[] =>
-  pictures.filter((p) => Math.min(p.after, last) === n)
+  pictures.filter((p) => !isSpanning(p) && Math.min(p.after, last) === n)
+
+/** The column height under the story's elements that span all columns, from the top of the box, in em. */
+function roomUnder(el: HTMLElement, spanning: HTMLElement[], fontPx: number): string {
+  const last = spanning[spanning.length - 1]
+  const used = last ? last.offsetTop + last.offsetHeight + (parseFloat(getComputedStyle(last).marginBottom) || 0) : 0
+  return `${(Math.max(0, el.clientHeight - used) / fontPx).toFixed(3)}em`
+}
 
 /**
- * Sets --gz-room on a story: the column height left under its headline, kicker, deck and byline (they span all
- * columns at the top), so each picture can cap itself to fit a column. It uses layout offsets (the story is the
+ * Sets --gz-room on a story: the column height left under its headline, kicker, deck, byline and spanning
+ * pictures (they span all columns at the top), so each floated picture can cap itself to fit a column. It sets
+ * --gz-head-room first, the height under the text header alone, which caps the spanning pictures themselves. It uses layout offsets (the story is the
  * offsetParent of its children), which a rotated box does not change, and it is stored in em of the story's
  * font, which the page zoom scales with everything else, so a zoom or reader resize needs no new measurement.
  */
 export function setPictureRoom(el: HTMLElement) {
   const fontPx = parseFloat(getComputedStyle(el).fontSize)
   if (!(fontPx > 0) || el.clientHeight <= 0) return
-  const header = Array.from(el.children).filter((c) => getComputedStyle(c).columnSpan === 'all') as HTMLElement[]
-  const last = header[header.length - 1]
-  const used = last ? last.offsetTop + last.offsetHeight + (parseFloat(getComputedStyle(last).marginBottom) || 0) : 0
-  el.style.setProperty('--gz-room', `${(Math.max(0, el.clientHeight - used) / fontPx).toFixed(3)}em`)
+  const spanning = Array.from(el.children).filter((c) => getComputedStyle(c).columnSpan === 'all') as HTMLElement[]
+  el.style.setProperty('--gz-head-room', roomUnder(el, spanning.filter((c) => !c.classList.contains('gz-inline-span')), fontPx))
+  // The spanning pictures have now taken their capped size, so the room under them is final.
+  el.style.setProperty('--gz-room', roomUnder(el, spanning, fontPx))
 }
 
 function useOverflow<T extends HTMLElement>(deps: unknown[], before?: (el: T) => void) {
@@ -91,6 +102,7 @@ function StoryBody({ article, block }: { article: Article; block: Block }) {
       {article.headline && <h2 className="gz-story-head" style={{ fontSize: `${num(block.style.headSizePt, 36) / 9.5}em` }}>{article.headline}</h2>}
       {article.deck && <p className="gz-deck">{article.deck}</p>}
       {article.byline && <p className="gz-byline">{article.byline}</p>}
+      {pictures.filter(isSpanning).map((pic) => <InlineFigure key={`span-${pictures.indexOf(pic)}`} block={block} inline={pic} index={pictures.indexOf(pic)} />)}
       {picturesAt(pictures, 0, body.length).map((pic, k) => <InlineFigure key={`0-${k}`} block={block} inline={pic} index={pictures.indexOf(pic)} />)}
       {body.map((p, i) => (
         <Fragment key={i}>

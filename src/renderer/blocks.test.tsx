@@ -96,6 +96,22 @@ describe('block renderers', () => {
     // The photo is 800x600, so the width may be at most 4/3 of the free height.
     expect(screen.getByTestId('inline-photo').style.maxWidth).toBe('calc((var(--gz-room, 1000in) - 0.7em) * 1.3333)')
   })
+  it('draws a spanning picture at the top, across the story width, capped by the room under the header', () => {
+    const style = withInlinePhotos({ columns: 3 }, [
+      { ...newInlinePhoto('ph1', 1), side: 'left' },
+      { ...newInlinePhoto('ph1', 2), side: 'span', widthPct: 90, showCaption: false },
+    ])
+    renderPage([newBlock('story', { style, hIn: 8, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+    const [span, floated] = screen.getAllByTestId('inline-photo')
+    expect(span).toHaveClass('gz-inline-photo', 'gz-inline-span')
+    expect(span).toHaveAttribute('data-inline-index', '1')
+    expect(span.style.width).toBe('90%')
+    expect(span.style.maxWidth).toBe('calc((var(--gz-head-room, 1000in) - 4.6em) * 1.3333)')
+    // Its saved place in the text is ignored: it sits before the first paragraph, the floated one after it.
+    const first = screen.getByText('First paragraph.')
+    expect(span.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(first.compareDocumentPosition(floated) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
   it('puts a picture placed past the last paragraph at the end of the story', () => {
     const style = withInlinePhotos({ columns: 2 }, [newInlinePhoto('ph1', 9)])
     renderPage([newBlock('story', { style, hIn: 6, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])

@@ -20,10 +20,15 @@ export const INLINE_PHOTO_KEYS = {
 /** The most pictures one story holds. */
 export const MAX_INLINE_PHOTOS = 4
 
-export const INLINE_PHOTO_SIDES = ['left', 'right'] as const
+/**
+ * Where a picture sits. 'left' and 'right' float it inside one text column. 'span' draws it under the
+ * headline, deck and byline, across all the story's columns, centered, with the text below it.
+ */
+export const INLINE_PHOTO_SIDES = ['left', 'right', 'span'] as const
 export type InlinePhotoSide = (typeof INLINE_PHOTO_SIDES)[number]
+export const isSpanning = (p: InlinePhoto): boolean => p.side === 'span'
 
-/** Width as a whole percent of one text column. A float cannot be wider than the column it sits in. */
+/** Width as a whole percent of one text column, or of the full story width for a spanning picture. */
 export const MIN_INLINE_PHOTO_WIDTH = 20
 export const MAX_INLINE_PHOTO_WIDTH = 100
 export const DEFAULT_INLINE_PHOTO_WIDTH = 50
@@ -63,7 +68,7 @@ function pictureFrom(v: Record<string, unknown>): InlinePhoto | null {
   if (typeof v.photoId !== 'string' || !v.photoId) return null
   return {
     photoId: v.photoId,
-    side: v.side === 'left' ? 'left' : 'right',
+    side: v.side === 'left' || v.side === 'span' ? v.side : 'right',
     widthPct: clampWidth(v.widthPct),
     showCaption: v.showCaption !== false,
     shape: shapeOf(v.shape),
@@ -120,6 +125,16 @@ export const newInlinePhoto = (photoId: string, after = 0): InlinePhoto => ({
   photoId, side: 'right', widthPct: DEFAULT_INLINE_PHOTO_WIDTH, showCaption: true, shape: DEFAULT_INLINE_PHOTO_SHAPE, after: afterOf(after),
 })
 
+/**
+ * The change for a new side. Moving into or out of 'span' also resets the size, because the percent is of a
+ * different width: a spanning picture starts full width, a floated one at the usual half column.
+ */
+export function sidePatch(picture: InlinePhoto, side: InlinePhotoSide): Partial<InlinePhoto> {
+  const spanChange = (side === 'span') !== isSpanning(picture)
+  if (!spanChange) return { side }
+  return { side, widthPct: side === 'span' ? MAX_INLINE_PHOTO_WIDTH : DEFAULT_INLINE_PHOTO_WIDTH }
+}
+
 /** A story body split into paragraphs at blank lines, as the page prints them. Pictures are placed by these numbers. */
 export const storyParagraphs = (body: string): string[] => body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
 
@@ -131,6 +146,11 @@ export const STORY_COLUMN_GAP_IN = 0.16
  * A picture taller than the box minus this is scaled down, so it never runs past the bottom of the box.
  */
 const FIT_RESERVE_IN = { caption: 0.5, plain: 0.15 }
+/**
+ * A spanning picture also leaves room for a few lines of text under it: three lines of 9.5 pt type at 1.28
+ * line height, about 0.5 in. Matches SPAN_TEXT_RESERVE_EM in InlineFigure.
+ */
+const SPAN_TEXT_RESERVE_IN = 0.5
 
 type PhotoSize = { widthPx: number; heightPx: number }
 
@@ -145,16 +165,20 @@ const ratioOf = (inline: InlinePhoto, photo: PhotoSize): number =>
   inline.shape === 'square' ? 1 : inline.shape === 'wide' ? 3 / 2 : inline.shape === 'tall' ? 2 / 3
     : photo.widthPx > 0 && photo.heightPx > 0 ? photo.widthPx / photo.heightPx : 1
 
+/** The width a picture's percent is taken of: one text column, or the whole story for a spanning picture. */
+const baseWidthIn = (block: Block, inline: InlinePhoto): number => (isSpanning(inline) ? Math.max(0, block.wIn) : columnWidthIn(block))
+
 /**
- * The width the picture prints at, as a percent of its column: the size the editor chose, or smaller when the
+ * The width the picture prints at, as a percent of its column (of the story width when it spans): the size the editor chose, or smaller when the
  * picture at that size would be taller than the story box. Whole percent, so the page and the panel agree.
  * This counts the whole box height; the page also caps each picture by the column height left under the
  * headline, which only the browser can measure (see InlineFigure).
  */
 export function fittedWidthPct(block: Block, inline: InlinePhoto, photo: PhotoSize): number {
-  const columnIn = columnWidthIn(block)
+  const columnIn = baseWidthIn(block, inline)
   if (columnIn <= 0) return inline.widthPct
-  const roomIn = Math.max(0, block.hIn - (inline.showCaption ? FIT_RESERVE_IN.caption : FIT_RESERVE_IN.plain))
+  const reserveIn = (inline.showCaption ? FIT_RESERVE_IN.caption : FIT_RESERVE_IN.plain) + (isSpanning(inline) ? SPAN_TEXT_RESERVE_IN : 0)
+  const roomIn = Math.max(0, block.hIn - reserveIn)
   const rawPct = ((roomIn * ratioOf(inline, photo)) / columnIn) * 100
   // Whole percent in the normal case; an extreme portrait that needs less than 1% keeps its exact fraction.
   const fitPct = rawPct >= 1 ? Math.floor(rawPct) : rawPct
@@ -163,6 +187,6 @@ export function fittedWidthPct(block: Block, inline: InlinePhoto, photo: PhotoSi
 
 /** The printed size of a story's picture in inches, after any scaling down to fit the box. */
 export function inlinePhotoSizeIn(block: Block, inline: InlinePhoto, photo: PhotoSize): { widthIn: number; heightIn: number } {
-  const widthIn = columnWidthIn(block) * (fittedWidthPct(block, inline, photo) / 100)
+  const widthIn = baseWidthIn(block, inline) * (fittedWidthPct(block, inline, photo) / 100)
   return { widthIn, heightIn: widthIn / ratioOf(inline, photo) }
 }

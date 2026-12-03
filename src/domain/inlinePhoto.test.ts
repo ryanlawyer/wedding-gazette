@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { newBlock } from './doc'
 import { sequentialIds } from './ids'
 import {
-  INLINE_PHOTOS_KEY, fittedWidthPct, inlinePhotosOf, inlinePhotoSizeIn, newInlinePhoto, storyParagraphs, withInlinePhotos, withoutInlinePhoto,
+  INLINE_PHOTOS_KEY, fittedWidthPct, inlinePhotosOf, inlinePhotoSizeIn, newInlinePhoto, sidePatch, storyParagraphs, withInlinePhotos, withoutInlinePhoto,
 } from './inlinePhoto'
 import type { StyleValue } from './types'
 
@@ -87,5 +87,33 @@ describe('pictures in a story box', () => {
     expect(fittedWidthPct(short, { ...pic, showCaption: true }, tall)).toBe(50)
     expect(fittedWidthPct(short, { ...pic, shape: 'wide' }, tall)).toBe(100)
     expect(fittedWidthPct(short, { ...pic, widthPct: 40 }, tall)).toBe(40)
+  })
+
+  it('reads and keeps the across-all-columns side, and an old paper without it stays as it was', () => {
+    const block = story(listStyle([{ photoId: 'ph1', side: 'span', widthPct: 80 }, { photoId: 'ph2', side: 'left' }, { photoId: 'ph3' }]))
+    expect(inlinePhotosOf(block).map((p) => p.side)).toEqual(['span', 'left', 'right'])
+    const saved = withInlinePhotos({}, inlinePhotosOf(block))
+    expect(inlinePhotosOf(story(saved))[0]).toMatchObject({ side: 'span', widthPct: 80 })
+  })
+  it('resets the size when a picture moves into or out of the full story width', () => {
+    const floated = { ...newInlinePhoto('ph1'), widthPct: 40 }
+    expect(sidePatch(floated, 'span')).toEqual({ side: 'span', widthPct: 100 })
+    expect(sidePatch(floated, 'left')).toEqual({ side: 'left' })
+    const spanning = { ...floated, side: 'span' as const, widthPct: 70 }
+    expect(sidePatch(spanning, 'right')).toEqual({ side: 'right', widthPct: 50 })
+    expect(sidePatch(spanning, 'span')).toEqual({ side: 'span' })
+  })
+  it('sizes a spanning picture on the full story width, leaving room for a few text lines under it', () => {
+    const photo = { widthPx: 1200, heightPx: 800 } // 3:2
+    const pic = { ...newInlinePhoto('ph1'), side: 'span' as const, widthPct: 100, showCaption: false }
+    // A tall 3-column, 6in story: full width, 6in wide and 4in tall.
+    const roomy = story({ columns: 3 }, 6, 8)
+    expect(fittedWidthPct(roomy, pic, photo)).toBe(100)
+    expect(inlinePhotoSizeIn(roomy, pic, photo).widthIn).toBeCloseTo(6)
+    expect(inlinePhotoSizeIn(roomy, pic, photo).heightIn).toBeCloseTo(4)
+    // A 3in box keeps 0.15in for margins and 0.5in for text: 2.35 * 1.5 / 6 = 58%.
+    const short = story({ columns: 3 }, 6, 3)
+    expect(fittedWidthPct(short, pic, photo)).toBe(58)
+    expect(inlinePhotoSizeIn(short, pic, photo).heightIn).toBeLessThanOrEqual(2.35)
   })
 })

@@ -39,7 +39,7 @@ export function canvasMeasurer(scale: number, maxIn: number, content: ContentMap
     if (!box || !story) return null
     const head = story.querySelector<HTMLElement>('.gz-story-head')
     const restorePictures: (() => void)[] = []
-    const saved = { w: box.style.width, h: box.style.height, cols: story.style.columnCount, head: head?.style.fontSize, room: story.style.getPropertyValue('--gz-room') }
+    const saved = { w: box.style.width, h: box.style.height, cols: story.style.columnCount, head: head?.style.fontSize, room: story.style.getPropertyValue('--gz-room'), headRoom: story.style.getPropertyValue('--gz-head-room') }
     try {
       box.style.width = `${wIn * scale}px`
       story.style.columnCount = String(columns)
@@ -67,6 +67,7 @@ export function canvasMeasurer(scale: number, maxIn: number, content: ContentMap
       story.style.columnCount = saved.cols
       if (head) head.style.fontSize = saved.head ?? ''
       story.style.setProperty('--gz-room', saved.room)
+      story.style.setProperty('--gz-head-room', saved.headRoom)
     }
   }
 }

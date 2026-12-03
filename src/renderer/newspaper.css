@@ -125,6 +125,8 @@
 .gz-inline-photo { margin: 0.2em 0 0.35em; break-inside: avoid; text-indent: 0; }
 .gz-inline-left { float: left; margin-right: 0.7em; }
 .gz-inline-right { float: right; margin-left: 0.7em; }
+/* Across all columns: under the byline, centered on the full story width, the text columns below it. */
+.gz-inline-span { column-span: all; float: none; margin: 0.1em auto 0.5em; }
 .gz-inline-photo .gz-photo-frame img { height: auto; }
 /* Crop shape: the frame sets the shape, the picture fills it, centered, with no bars. */
 .gz-inline-photo .gz-inline-cropped img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
