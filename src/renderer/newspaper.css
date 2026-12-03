@@ -158,5 +158,5 @@
 .gz-cw-letter { font-family: var(--gz-font-sans); font-weight: 700; font-size: 0.6px; text-anchor: middle; fill: var(--gz-ink); }
 .gz-cw-clues { flex: 1; column-count: 2; column-gap: 0.16in; font-size: 0.95em; line-height: 1.25; }
 .gz-clues + .gz-clues { margin-top: 0.4em; }
-.gz-clues-head { font-family: var(--gz-font-display); font-size: 1.6em; text-transform: var(--gz-headline-case); border-bottom: var(--gz-rule) solid var(--gz-ink); margin-bottom: 0.2em; }
+.gz-clues-head { break-after: avoid; font-family: var(--gz-font-display); font-size: 1.6em; text-transform: var(--gz-headline-case); border-bottom: var(--gz-rule) solid var(--gz-ink); margin-bottom: 0.2em; }
 .gz-clues p { margin: 0 0 0.2em; }
