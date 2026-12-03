@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import { createContent, getContentItem, updateContent } from '@/data/contentRepo'
-import { adCreateSchema, articleCreateSchema, articlePatchSchema, extraCreateSchema, photoPatchSchema } from '@/domain/contentSchema'
+import { adCreateSchema, articleCreateSchema, articlePatchSchema, crosswordSize, extraCreateSchema, photoPatchSchema } from '@/domain/contentSchema'
 import { normalizeAnswer, place } from '@/domain/crossword/place'
-import { WEATHER_MAX_DAYS, weatherItemSchema } from '@/domain/weather'
+import { CROSSWORD_SIZES, DEFAULT_CROSSWORD_SIZE, isCrosswordSize, MAX_ANSWER_LENGTH, MIN_ANSWER_LENGTH } from '@/domain/crossword/sizes'
 import type { ContentType } from '@/domain/types'
+import { WEATHER_MAX_DAYS, weatherItemSchema } from '@/domain/weather'
 import { defineTool, ToolError } from './define'
 import { itemView, paperIdArg, requirePaper } from './paperOps'
 
@@ -72,16 +73,14 @@ export const writeExtraTool = defineTool({
   },
 })
 
-const SIZES = [11, 13, 15] as const
-
 export const setCrosswordCluesTool = defineTool({
   name: 'set_crossword_clues',
   title: 'Set crossword words and clues',
-  description: 'Set the words and clues of a crossword and lay out its grid. Give each answer (2 to 15 letters) with the clue you wrote. Leave crosswordId out to start a new crossword; give it to replace an existing one\'s words. The first word goes in the middle. Words that cannot fit are listed in `unplaced`. Returns the crossword.',
+  description: `Set the words and clues of a crossword and lay out its grid. Give each answer (${MIN_ANSWER_LENGTH} letters up to the grid size, at most ${MAX_ANSWER_LENGTH}) with the clue you wrote. Leave crosswordId out to start a new crossword; give it to replace an existing one's words. The first word goes in the middle. Words that cannot fit (including answers longer than the grid) are listed in \`unplaced\`. Returns the crossword.`,
   inputSchema: {
     paperId: paperIdArg,
     crosswordId: itemIdArg('crossword').optional(),
-    size: z.union([z.literal(11), z.literal(13), z.literal(15)]).optional().describe('Grid size, default 13'),
+    size: crosswordSize.optional().describe(`Grid size: one of ${CROSSWORD_SIZES.join(', ')}. Default ${DEFAULT_CROSSWORD_SIZE}, or the existing crossword's size`),
     words: z.array(z.object({ answer: z.string().min(2).max(40), clue: z.string().min(1).max(200) })).min(1).max(30),
   },
   readOnly: false,
@@ -89,10 +88,10 @@ export const setCrosswordCluesTool = defineTool({
     await requirePaper(paperId)
     const existing = crosswordId ? await getContentItem(paperId, 'crossword', crosswordId) : null
     if (crosswordId && !existing) throw new ToolError('This paper has no crossword with that id. Call get_content to see its content.')
-    const gridSize = size ?? (SIZES.find((s) => s === existing?.size) ?? 13)
-    const clean = words.map((w) => ({ answer: normalizeAnswer(w.answer).slice(0, 15), hint: w.clue, clue: w.clue }))
-    const bad = clean.filter((w) => w.answer.length < 2)
-    if (bad.length > 0) throw new ToolError('Every answer needs at least 2 letters (A to Z).')
+    const gridSize = size ?? (existing && isCrosswordSize(existing.size) ? existing.size : DEFAULT_CROSSWORD_SIZE)
+    const clean = words.map((w) => ({ answer: normalizeAnswer(w.answer), hint: w.clue, clue: w.clue }))
+    const bad = clean.filter((w) => w.answer.length < MIN_ANSWER_LENGTH || w.answer.length > MAX_ANSWER_LENGTH)
+    if (bad.length > 0) throw new ToolError(`Every answer needs ${MIN_ANSWER_LENGTH} to ${MAX_ANSWER_LENGTH} letters (A to Z). Check: ${bad.map((w) => w.answer || '(empty)').join(', ')}.`)
     const seed = existing?.seed ?? 1
     const laidOut = place(clean.map((w) => w.answer), { size: gridSize, seed })
     const id = existing?.id ?? (await createContent(paperId, 'crossword', {})).id

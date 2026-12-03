@@ -1,4 +1,5 @@
 import type { Placement } from '../content'
+import { MIN_ANSWER_LENGTH } from './sizes'
 
 export type Grid = (string | null)[][]
 type Dir = 'across' | 'down'
@@ -79,14 +80,14 @@ function number(placed: (Spot & { answer: string })[]): Placement[] {
 /**
  * Freeform crossword: the first word goes across the middle, the rest (shuffled
  * by `seed`) are placed where they cross the most letters. Words that cannot
- * cross anything are returned in `unplaced`.
+ * cross anything, or are longer than the grid, are returned in `unplaced`.
  */
 export function place(words: string[], { size, seed }: { size: number; seed: number }) {
-  const answers = [...new Set(words.map(normalizeAnswer).filter((w) => w.length >= 2 && w.length <= size))]
-  const [first, ...rest] = answers
+  const all = [...new Set(words.map(normalizeAnswer).filter((w) => w.length >= MIN_ANSWER_LENGTH))]
+  const [first, ...rest] = all.filter((w) => w.length <= size)
   let grid: Grid = Array.from({ length: size }, () => Array<string | null>(size).fill(null))
   const placed: (Spot & { answer: string })[] = []
-  const unplaced: string[] = []
+  const unplaced: string[] = all.filter((w) => w.length > size)
   if (!first) return { grid, placements: [] as Placement[], unplaced }
 
   const start: Spot = { row: Math.floor(size / 2), col: Math.floor((size - first.length) / 2), dir: 'across' }
