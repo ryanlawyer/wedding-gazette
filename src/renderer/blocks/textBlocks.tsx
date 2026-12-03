@@ -39,13 +39,37 @@ export function HeadlineBlock({ block }: { block: Block }) {
 const picturesAt = (pictures: InlinePhoto[], n: number, last: number): InlinePhoto[] =>
   pictures.filter((p) => Math.min(p.after, last) === n)
 
-function useOverflow<T extends HTMLElement>(deps: unknown[]) {
+/**
+ * Sets --gz-room on a story: the column height left under its headline, kicker, deck and byline (they span all
+ * columns at the top), so each picture can cap itself to fit a column. Layout sizes, so page zoom does not matter.
+ */
+function setPictureRoom(el: HTMLElement) {
+  const header = Array.from(el.children).filter((c) => getComputedStyle(c).columnSpan === 'all') as HTMLElement[]
+  const last = header[header.length - 1]
+  const box = el.getBoundingClientRect()
+  const scale = el.offsetHeight > 0 ? box.height / el.offsetHeight : 0
+  if (!scale) return
+  const used = last ? (last.getBoundingClientRect().bottom - box.top) / scale + parseFloat(getComputedStyle(last).marginBottom || '0') : 0
+  el.style.setProperty('--gz-room', `${Math.max(0, el.clientHeight - used)}px`)
+}
+
+function useOverflow<T extends HTMLElement>(deps: unknown[], before?: (el: T) => void) {
   const ref = useRef<T>(null)
   const [over, setOver] = useState(false)
   useLayoutEffect(() => {
     const el = ref.current
-    // Text that does not fit either runs past the bottom or spills into extra columns to the right.
-    if (el) setOver(el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
+    if (!el) return
+    let live = true
+    const measure = () => {
+      if (!live) return
+      if (before) before(el)
+      // Text that does not fit either runs past the bottom or spills into extra columns to the right.
+      setOver(el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
+    }
+    measure()
+    // Web fonts can change the headline's height after the first layout, so measure again once they load.
+    void document.fonts?.ready.then(measure)
+    return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
   return { ref, over }
@@ -58,7 +82,7 @@ function StoryBody({ article, block }: { article: Article; block: Block }) {
   const body = storyParagraphs(article.body)
   const pictures = inlinePhotosOf(block)
   // Each picture's photo size and caption set its height, so a changed photo re-measures the story too.
-  const { ref, over } = useOverflow<HTMLDivElement>([article, block.wIn, block.hIn, block.style, content.photos])
+  const { ref, over } = useOverflow<HTMLDivElement>([article, block.wIn, block.hIn, block.style, content.photos], setPictureRoom)
   return (
     <div ref={ref} className="gz-story" data-overflow={over ? 'true' : 'false'} style={{ columnCount: columns }}>
       {block.style.kicker && <div className="gz-kicker">{str(block.style.kicker)}</div>}

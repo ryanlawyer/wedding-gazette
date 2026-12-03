@@ -98,6 +98,19 @@ describe('StoryPicturePanel', () => {
     expect(ids()).toEqual(['ph2', 'ph1'])
   })
 
+  it('adds nothing when the upload for another picture finishes after Cancel', async () => {
+    load({ columns: 2, ...withInlinePhotos({}, [newInlinePhoto('ph1')]) })
+    let finish: (p: Photo) => void = () => {}
+    useContentStore.setState({ uploadPhoto: () => new Promise<Photo>((resolve) => { finish = resolve }) })
+    renderPanel()
+    fireEvent.click(screen.getByRole('button', { name: 'Add another picture' }))
+    const file = new File(['x'], 'new.jpg', { type: 'image/jpeg' })
+    fireEvent.change(screen.getAllByLabelText(/Upload a photo/)[1], { target: { files: [file] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await act(async () => finish(photo('ph3', 'New')))
+    expect(ids()).toEqual(['ph1'])
+  })
+
   it('hides "Add another picture" at four pictures', () => {
     load({ columns: 2, ...withInlinePhotos({}, ['ph1', 'ph2', 'ph3', 'ph1'].map((id) => newInlinePhoto(id))) })
     renderPanel()

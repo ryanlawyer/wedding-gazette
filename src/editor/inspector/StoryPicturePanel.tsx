@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   MAX_INLINE_PHOTOS, inlinePhotosOf, newInlinePhoto, storyParagraphs, withInlinePhotos, type InlinePhoto,
 } from '@/domain/inlinePhoto'
@@ -45,13 +45,19 @@ export function StoryPicturePanel({ block }: { block: Block }) {
   const body = useContentStore((s) => (articleId ? s.content.articles[articleId]?.body ?? '' : ''))
   const paragraphCount = storyParagraphs(body).length
   const [adding, setAdding] = useState(false)
+  // Counts closings of the "Another picture" form, so an upload still running when it is cancelled adds nothing.
+  const addForm = useRef(0)
+  const closeAddForm = () => { addForm.current += 1; setAdding(false) }
   const pictures = inlinePhotosOf(block)
   // Each edit reads the block's current pictures, so quick edits in a row never undo each other.
   const edit = (fn: (list: InlinePhoto[]) => InlinePhoto[]) =>
     updateStyle((style) => withInlinePhotos(style, fn(inlinePhotosOf({ ...block, style }))))
-  const add = (id: string) => {
-    edit((list) => [...list, newInlinePhoto(id, nextPlace(list, paragraphCount))])
-    setAdding(false)
+  const add = (id: string) => edit((list) => [...list, newInlinePhoto(id, nextPlace(list, paragraphCount))])
+  /** Adds from the open "Another picture" form, unless that form was cancelled or closed since it opened. */
+  const addFromForm = (form: number) => (id: string) => {
+    if (form !== addForm.current) return
+    add(id)
+    closeAddForm()
   }
 
   if (!pictures.length) {
@@ -76,7 +82,7 @@ export function StoryPicturePanel({ block }: { block: Block }) {
       {pictures.length < MAX_INLINE_PHOTOS && (
         <Section title="More pictures">
           {adding
-            ? <AddPicture label="Another picture" photos={photos} onAdd={add} onCancel={() => setAdding(false)} />
+            ? <AddPicture label="Another picture" photos={photos} onAdd={addFromForm(addForm.current)} onCancel={closeAddForm} />
             : <button type="button" className="btn self-start" onClick={() => setAdding(true)}>Add another picture</button>}
         </Section>
       )}

@@ -90,6 +90,12 @@ describe('block renderers', () => {
     renderPage([newBlock('story', { style, wIn: 3, hIn: 1, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
     expect(screen.getByTestId('inline-photo').style.width).toBe('79%')
   })
+  it('caps each picture by the column height left under the headline, at the photo shape', () => {
+    const style = withInlinePhotos({ columns: 2 }, [{ ...newInlinePhoto('ph1'), showCaption: false }])
+    renderPage([newBlock('story', { style, hIn: 6, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+    // The photo is 800x600, so the width may be at most 4/3 of the free height.
+    expect(screen.getByTestId('inline-photo').style.maxWidth).toBe('calc((var(--gz-room, 1000in) - 0.7em) * 1.3333)')
+  })
   it('puts a picture placed past the last paragraph at the end of the story', () => {
     const style = withInlinePhotos({ columns: 2 }, [newInlinePhoto('ph1', 9)])
     renderPage([newBlock('story', { style, hIn: 6, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])

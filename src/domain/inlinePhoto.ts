@@ -140,6 +140,7 @@ const columnWidthIn = (block: Block): number => {
 }
 
 /** Width over height of the printed picture: its crop shape, or the photo's own shape. */
+export const inlinePhotoRatio = (inline: InlinePhoto, photo: PhotoSize): number => ratioOf(inline, photo)
 const ratioOf = (inline: InlinePhoto, photo: PhotoSize): number =>
   inline.shape === 'square' ? 1 : inline.shape === 'wide' ? 3 / 2 : inline.shape === 'tall' ? 2 / 3
     : photo.widthPx > 0 && photo.heightPx > 0 ? photo.widthPx / photo.heightPx : 1
@@ -147,6 +148,8 @@ const ratioOf = (inline: InlinePhoto, photo: PhotoSize): number =>
 /**
  * The width the picture prints at, as a percent of its column: the size the editor chose, or smaller when the
  * picture at that size would be taller than the story box. Whole percent, so the page and the panel agree.
+ * This counts the whole box height; the page also caps each picture by the column height left under the
+ * headline, which only the browser can measure (see InlineFigure).
  */
 export function fittedWidthPct(block: Block, inline: InlinePhoto, photo: PhotoSize): number {
   const columnIn = columnWidthIn(block)

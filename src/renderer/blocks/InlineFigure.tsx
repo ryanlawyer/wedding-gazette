@@ -1,7 +1,7 @@
 'use client'
 
 import { getContent } from '@/domain/content'
-import { INLINE_PHOTO_RATIOS, fittedWidthPct, type InlinePhoto } from '@/domain/inlinePhoto'
+import { INLINE_PHOTO_RATIOS, fittedWidthPct, inlinePhotoRatio, type InlinePhoto } from '@/domain/inlinePhoto'
 import type { Block } from '@/domain/types'
 import { useRender } from '../RenderContext'
 
@@ -17,8 +17,12 @@ export function InlineFigure({ block, inline }: { block: Block; inline: InlinePh
   if (!photo) return null
   const ratio = inline.shape === 'own' ? undefined : INLINE_PHOTO_RATIOS[inline.shape]
   const caption = inline.showCaption && (photo.caption || photo.credit)
+  // Never taller than the column height left under the story's headline (--gz-room, set by StoryBody), less
+  // the figure's margins and about two caption lines. Width = height x shape, so CSS caps the width to match.
+  const reserve = caption ? '2.8em' : '0.7em'
+  const maxWidth = `calc((var(--gz-room, 1000in) - ${reserve}) * ${inlinePhotoRatio(inline, photo).toFixed(4)})`
   return (
-    <figure className={`gz-inline-photo gz-inline-${inline.side}`} style={{ width: `${fittedWidthPct(block, inline, photo)}%` }} data-testid="inline-photo">
+    <figure className={`gz-inline-photo gz-inline-${inline.side}`} style={{ width: `${fittedWidthPct(block, inline, photo)}%`, maxWidth }} data-testid="inline-photo">
       <div className={`gz-photo-frame gz-treat-${photo.treatment}${ratio ? ' gz-inline-cropped' : ''}`} style={ratio ? { aspectRatio: ratio } : undefined}>
         <img src={photoSrc(photo, mode === 'print' ? 'print' : 'preview')} alt={photo.caption} draggable={false}
           // The photo's own size reserves its height before it loads, so the story's overflow check measures the final layout.

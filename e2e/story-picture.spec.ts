@@ -50,6 +50,15 @@ test('puts two pictures inside a two-column story, and it prints with the text w
   await page.getByLabel('Place in text').nth(1).selectOption({ label: 'After paragraph 3' })
   await expect(lead.locator('.gz-inline-photo')).toHaveCount(2)
   await expect(lead.locator('.gz-p').nth(2).locator('+ .gz-inline-photo img')).toBeVisible()
+  // Neither picture is clipped: each one sits wholly inside the story box.
+  const inside = await lead.locator('.gz-story').evaluate((story) => {
+    const box = story.getBoundingClientRect()
+    return Array.from(story.querySelectorAll('.gz-inline-photo img')).map((img) => {
+      const r = img.getBoundingClientRect()
+      return r.height > 0 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1
+    })
+  })
+  expect(inside).toEqual([true, true])
   await expect(page.getByTestId('save-state')).toHaveText('Saved', { timeout: 15_000 })
 
   // A guest sees the picture in the web edition, served through the public photo route.
