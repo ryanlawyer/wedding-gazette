@@ -208,3 +208,18 @@ describe('in-app AI and the revision check', () => {
     }
   })
 })
+
+describe('write_extra weather fields', () => {
+  it('keeps icon and temperatures on a weather extra and drops them on other kinds', async () => {
+    const items = [{ label: 'Sat Jan 16', text: 'Showers of happy tears', icon: 'rain', high: 72, low: '58' }]
+    const weather = (await tool('write_extra', { paperId, extraKind: 'weather', title: 'Outlook', items })).json().extra
+    expect(weather.data.items).toEqual(items)
+    const menu = (await tool('write_extra', { paperId, extraKind: 'menu', title: 'Menu', items })).json().extra
+    expect(menu.data.items).toEqual([{ label: 'Sat Jan 16', text: 'Showers of happy tears' }])
+  })
+
+  it('refuses more than five weather days', async () => {
+    const items = Array.from({ length: 6 }, (_, i) => ({ label: `Day ${i}`, text: 'Sunny' }))
+    expect((await tool('write_extra', { paperId, extraKind: 'weather', title: 'Too long', items })).isError).toBe(true)
+  })
+})

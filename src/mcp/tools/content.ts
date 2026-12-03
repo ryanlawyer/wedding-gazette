@@ -4,6 +4,7 @@ import { adCreateSchema, articleCreateSchema, articlePatchSchema, crosswordSize,
 import { normalizeAnswer, place } from '@/domain/crossword/place'
 import { CROSSWORD_SIZES, DEFAULT_CROSSWORD_SIZE, isCrosswordSize, MAX_ANSWER_LENGTH, MIN_ANSWER_LENGTH } from '@/domain/crossword/sizes'
 import type { ContentType } from '@/domain/types'
+import { WEATHER_MAX_DAYS, weatherItemSchema } from '@/domain/weather'
 import { defineTool, ToolError } from './define'
 import { itemView, paperIdArg, requirePaper } from './paperOps'
 
@@ -56,17 +57,19 @@ export const writeAdTool = defineTool({
 export const writeExtraTool = defineTool({
   name: 'write_extra',
   title: 'Write an extra',
-  description: 'Add a small boxed feature (weather, horoscope, schedule, menu or index): a title and a list of label and text rows. Not placed until you use place_content. Returns the new extra with its id.',
+  description: 'Add a small boxed feature (weather, horoscope, schedule, menu or index): a title and a list of label and text rows. A weather extra prints as a forecast strip with one panel per row (2 to 5 days): use the label for the day and date ("Fri Jan 15"), and optionally give each row an icon and high and low temperatures. Not placed until you use place_content. Returns the new extra with its id.',
   inputSchema: {
     paperId: paperIdArg,
     extraKind: extraCreateSchema.shape.extraKind,
     title: z.string().max(200),
-    items: z.array(z.object({ label: z.string().max(200), text: z.string().max(1_000) })).max(40),
+    items: z.array(weatherItemSchema).max(40),
   },
   readOnly: false,
   async run({ paperId, extraKind, title, items }) {
     await requirePaper(paperId)
-    return { extra: itemView('extra', await createContent(paperId, 'extra', { extraKind, data: { title, items } })) }
+    if (extraKind === 'weather' && items.length > WEATHER_MAX_DAYS) throw new ToolError(`A weather extra shows at most ${WEATHER_MAX_DAYS} days: give 1 to ${WEATHER_MAX_DAYS} rows.`)
+    const rows = items.map((it) => (extraKind === 'weather' ? noUndefined(it) : { label: it.label, text: it.text }))
+    return { extra: itemView('extra', await createContent(paperId, 'extra', { extraKind, data: { title, items: rows } })) }
   },
 })
 

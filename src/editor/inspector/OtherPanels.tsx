@@ -3,12 +3,14 @@
 import { useState } from 'react'
 import { AD_KINDS, EXTRA_KINDS, type AdKind, type ExtraKind } from '@/domain/content'
 import type { Block } from '@/domain/types'
+import { keepDayFields } from '@/domain/weather'
 import { useContentStore } from '../contentStore'
 import { useEditorStore } from '../store'
 import { CheckField, NumberField, Section, SelectField, TextField } from './fields'
 import { AdPhotoPicker } from './AdPhotoPicker'
 import { AdImageTools } from './ImageTools'
 import { useBlockEditing } from './useBlockEditing'
+import { WeatherDayControls } from './WeatherDayControls'
 
 export function HeadlinePanel({ block }: { block: Block }) {
   const { setStyle, setText } = useBlockEditing(block)
@@ -106,7 +108,10 @@ export function ExtraPanel({ block }: { block: Block }) {
       {extra && (
         <>
           <TextField label="Title" value={String(extra.data.title ?? '')} onChange={(v) => patch('extra', extra.id, { data: { ...extra.data, title: v } })} />
-          <TextField label="Lines (Label: text)" rows={8} value={text} onChange={(v) => { setText(v); patch('extra', extra.id, { data: { ...extra.data, items: textToItems(v) } }) }} />
+          <TextField label="Lines (Label: text)" rows={8} value={text} onChange={(v) => { setText(v); patch('extra', extra.id, { data: { ...extra.data, items: keepDayFields(textToItems(v), extra.data.items) } }) }} />
+          {extra.extraKind === 'weather' && (
+            <WeatherDayControls items={extra.data.items} onChange={(items) => patch('extra', extra.id, { data: { ...extra.data, items } })} />
+          )}
         </>
       )}
     </Section>

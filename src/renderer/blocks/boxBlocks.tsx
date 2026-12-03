@@ -4,6 +4,7 @@ import { resolveRef, type Ad, type Extra, type Photo } from '@/domain/content'
 import type { Block } from '@/domain/types'
 import { useRender } from '../RenderContext'
 import { Placeholder } from './Placeholder'
+import { WeatherExtra } from './WeatherExtra'
 
 const paragraphs = (body: string): string[] => body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
 
@@ -31,6 +32,7 @@ export function ExtraBlock({ block }: { block: Block }) {
   const { content } = useRender()
   const extra = resolveRef(content, block) as Extra | undefined
   if (!extra) return <Placeholder>Extra — weather, horoscope, schedule, menu, or index</Placeholder>
+  if (extra.extraKind === 'weather') return <WeatherExtra extra={extra} boxWidthIn={block.wIn} />
   const title = typeof extra.data.title === 'string' ? extra.data.title : extra.extraKind
   const items = Array.isArray(extra.data.items) ? (extra.data.items as ExtraItem[]) : []
   return (
