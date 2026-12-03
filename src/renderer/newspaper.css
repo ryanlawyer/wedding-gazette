@@ -44,7 +44,8 @@
 
 /* ---------- stories ---------- */
 .gz-story {
-  height: 100%; overflow: hidden; column-gap: 0.16in; column-rule: var(--gz-column-rule); column-fill: balance;
+  /* Positioned so it is the offsetParent of its header lines, which the picture room measurement reads. */
+  position: relative; height: 100%; overflow: hidden; column-gap: 0.16in; column-rule: var(--gz-column-rule); column-fill: balance;
   font-size: 9.5em; text-align: justify; hyphens: auto; line-height: 1.28;
 }
 .gz-story-head {

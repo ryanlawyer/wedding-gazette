@@ -1,7 +1,8 @@
 'use client'
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { resolveRef, type Article } from '@/domain/content'
+import { inlinePhotosOf, storyParagraphs, type InlinePhoto } from '@/domain/inlinePhoto'
 import type { Block } from '@/domain/types'
 import { useRender } from '../RenderContext'
 import { InlineFigure } from './InlineFigure'
@@ -9,7 +10,6 @@ import { Placeholder } from './Placeholder'
 
 const str = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback)
 const num = (v: unknown, fallback: number): number => (typeof v === 'number' ? v : fallback)
-const paragraphs = (body: string): string[] => body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
 
 export function MastheadBlock({ block }: { block: Block }) {
   const { doc } = useRender()
@@ -35,13 +35,42 @@ export function HeadlineBlock({ block }: { block: Block }) {
   )
 }
 
-function useOverflow<T extends HTMLElement>(deps: unknown[]) {
+/** The pictures that go after paragraph `n` (0 is the start of the story). Past the last paragraph they go at the end. */
+const picturesAt = (pictures: InlinePhoto[], n: number, last: number): InlinePhoto[] =>
+  pictures.filter((p) => Math.min(p.after, last) === n)
+
+/**
+ * Sets --gz-room on a story: the column height left under its headline, kicker, deck and byline (they span all
+ * columns at the top), so each picture can cap itself to fit a column. It uses layout offsets (the story is the
+ * offsetParent of its children), which a rotated box does not change, and it is stored in em of the story's
+ * font, which the page zoom scales with everything else, so a zoom or reader resize needs no new measurement.
+ */
+function setPictureRoom(el: HTMLElement) {
+  const fontPx = parseFloat(getComputedStyle(el).fontSize)
+  if (!(fontPx > 0) || el.clientHeight <= 0) return
+  const header = Array.from(el.children).filter((c) => getComputedStyle(c).columnSpan === 'all') as HTMLElement[]
+  const last = header[header.length - 1]
+  const used = last ? last.offsetTop + last.offsetHeight + (parseFloat(getComputedStyle(last).marginBottom) || 0) : 0
+  el.style.setProperty('--gz-room', `${(Math.max(0, el.clientHeight - used) / fontPx).toFixed(3)}em`)
+}
+
+function useOverflow<T extends HTMLElement>(deps: unknown[], before?: (el: T) => void) {
   const ref = useRef<T>(null)
   const [over, setOver] = useState(false)
   useLayoutEffect(() => {
     const el = ref.current
-    // Text that does not fit either runs past the bottom or spills into extra columns to the right.
-    if (el) setOver(el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
+    if (!el) return
+    let live = true
+    const measure = () => {
+      if (!live) return
+      if (before) before(el)
+      // Text that does not fit either runs past the bottom or spills into extra columns to the right.
+      setOver(el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
+    }
+    measure()
+    // Web fonts can change the headline's height after the first layout, so measure again once they load.
+    void document.fonts?.ready.then(measure)
+    return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
   return { ref, over }
@@ -50,16 +79,24 @@ function useOverflow<T extends HTMLElement>(deps: unknown[]) {
 function StoryBody({ article, block }: { article: Article; block: Block }) {
   const columns = num(block.style.columns, 2)
   const dropCap = block.style.dropCap !== false
-  const { ref, over } = useOverflow<HTMLDivElement>([article, block.wIn, block.hIn, block.style])
+  const { content, doc } = useRender()
+  const body = storyParagraphs(article.body)
+  const pictures = inlinePhotosOf(block)
+  // Each picture's photo size and caption set its height, and the paper's look sets the headline's fonts,
+  // so a changed photo or theme re-measures the story too.
+  const { ref, over } = useOverflow<HTMLDivElement>([article, block.wIn, block.hIn, block.style, content.photos, doc?.theme], setPictureRoom)
   return (
     <div ref={ref} className="gz-story" data-overflow={over ? 'true' : 'false'} style={{ columnCount: columns }}>
       {block.style.kicker && <div className="gz-kicker">{str(block.style.kicker)}</div>}
       {article.headline && <h2 className="gz-story-head" style={{ fontSize: `${num(block.style.headSizePt, 36) / 9.5}em` }}>{article.headline}</h2>}
       {article.deck && <p className="gz-deck">{article.deck}</p>}
       {article.byline && <p className="gz-byline">{article.byline}</p>}
-      <InlineFigure block={block} />
-      {paragraphs(article.body).map((p, i) => (
-        <p key={i} className={i === 0 && dropCap ? 'gz-p gz-dropcap' : 'gz-p'}>{p}</p>
+      {picturesAt(pictures, 0, body.length).map((pic, k) => <InlineFigure key={`0-${k}`} block={block} inline={pic} />)}
+      {body.map((p, i) => (
+        <Fragment key={i}>
+          <p className={i === 0 && dropCap ? 'gz-p gz-dropcap' : 'gz-p'}>{p}</p>
+          {picturesAt(pictures, i + 1, body.length).map((pic, k) => <InlineFigure key={`${i + 1}-${k}`} block={block} inline={pic} />)}
+        </Fragment>
       ))}
       {block.style.jump && <p className="gz-jump">{str(block.style.jump)}</p>}
     </div>

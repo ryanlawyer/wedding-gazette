@@ -4,6 +4,7 @@ import { emptyContentMap, type Article, type Photo } from '@/domain/content'
 import { addBlock, createDoc, newBlock } from '@/domain/doc'
 import { sequentialIds } from '@/domain/ids'
 import { applyPreset } from '@/domain/themes'
+import { newInlinePhoto, withInlinePhotos } from '@/domain/inlinePhoto'
 import type { PublicationDoc } from '@/domain/types'
 import { PageSurface } from './PageSurface'
 import { PageView } from './PageView'
@@ -40,7 +41,7 @@ describe('block renderers', () => {
   it('keeps the photo\'s own shape by default and crops to a set shape on request', () => {
     const render = (shape?: string) => {
       const style = { columns: 2, inlinePhotoId: 'ph1', ...(shape ? { inlinePhotoShape: shape } : {}) }
-      renderPage([newBlock('story', { style, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+      renderPage([newBlock('story', { style, hIn: 6, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
       return screen.getByTestId('inline-photo').querySelector('.gz-photo-frame') as HTMLElement
     }
     expect(render().style.aspectRatio).toBe('')
@@ -55,7 +56,7 @@ describe('block renderers', () => {
   })
   it('floats a picture inside a story, before the body text, with its treatment and caption', () => {
     const style = { columns: 2, inlinePhotoId: 'ph1', inlinePhotoSide: 'left', inlinePhotoWidth: 67 }
-    renderPage([newBlock('story', { style, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+    renderPage([newBlock('story', { style, hIn: 6, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
     const figure = screen.getByTestId('inline-photo')
     expect(figure).toHaveClass('gz-inline-photo', 'gz-inline-left')
     expect(figure.style.width).toBe('67%')
@@ -65,6 +66,41 @@ describe('block renderers', () => {
     const story = figure.closest('.gz-story')!
     expect(story.contains(screen.getByText('First paragraph.'))).toBe(true)
     expect(figure.compareDocumentPosition(screen.getByText('First paragraph.')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+  it('floats two pictures at their own places in the text', () => {
+    const style = withInlinePhotos({ columns: 2 }, [
+      { ...newInlinePhoto('ph1', 0), side: 'left' },
+      { ...newInlinePhoto('ph1', 1), side: 'right', widthPct: 33 },
+    ])
+    renderPage([newBlock('story', { style, hIn: 6, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+    const [start, after1] = screen.getAllByTestId('inline-photo')
+    expect(start).toHaveClass('gz-inline-left')
+    expect(after1).toHaveClass('gz-inline-right')
+    expect(after1.style.width).toBe('33%')
+    const first = screen.getByText('First paragraph.')
+    const second = screen.getByText('Second paragraph.')
+    // Start of story: before paragraph 1. After paragraph 1: between paragraphs 1 and 2.
+    expect(start.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(first.compareDocumentPosition(after1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(after1.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+  it('scales a picture down so it never runs past the bottom of a short box', () => {
+    const style = withInlinePhotos({ columns: 2 }, [{ ...newInlinePhoto('ph1'), widthPct: 100, showCaption: false }])
+    // 3in wide, 1in tall: a 1.42in column holds a 4:3 photo only 0.85 * 4/3 / 1.42 = 79% wide.
+    renderPage([newBlock('story', { style, wIn: 3, hIn: 1, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+    expect(screen.getByTestId('inline-photo').style.width).toBe('79%')
+  })
+  it('caps each picture by the column height left under the headline, at the photo shape', () => {
+    const style = withInlinePhotos({ columns: 2 }, [{ ...newInlinePhoto('ph1'), showCaption: false }])
+    renderPage([newBlock('story', { style, hIn: 6, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+    // The photo is 800x600, so the width may be at most 4/3 of the free height.
+    expect(screen.getByTestId('inline-photo').style.maxWidth).toBe('calc((var(--gz-room, 1000in) - 0.7em) * 1.3333)')
+  })
+  it('puts a picture placed past the last paragraph at the end of the story', () => {
+    const style = withInlinePhotos({ columns: 2 }, [newInlinePhoto('ph1', 9)])
+    renderPage([newBlock('story', { style, hIn: 6, content: { type: 'ref', contentType: 'article', contentId: 'a1' } }, sequentialIds('s'))])
+    const figure = screen.getByTestId('inline-photo')
+    expect(screen.getByText('Second paragraph.').compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
   it('renders the masthead name and folio from the paper', () => {
     renderPage([newBlock('masthead', {}, sequentialIds('m'))])
