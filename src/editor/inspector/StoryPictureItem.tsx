@@ -68,15 +68,19 @@ interface ItemProps {
   count: number
   paragraphCount: number
   photos: Record<string, Photo>
-  onChange: (next: InlinePhoto) => void
+  /** A change to this picture, made while it showed `photoId`. */
+  onChange: (patch: Partial<InlinePhoto>, photoId: string) => void
+  onRemove: (photoId: string) => void
   onMove: (by: -1 | 1) => void
-  onRemove: () => void
 }
 
 /** One picture of a story: its photo, place in the text, side, width, crop, caption, and image tools. */
 export function StoryPictureItem({ block, picture, index, count, paragraphCount, photos, onChange, onMove, onRemove }: ItemProps) {
-  const set = (patch: Partial<InlinePhoto>) => onChange({ ...picture, ...patch })
-  const choose = (id: string) => (id ? set({ photoId: id }) : onRemove())
+  // Each change names the photo the picture showed when it began, so an upload or drawing that finishes after a
+  // reorder or removal cannot land on a different picture.
+  const shown = picture.photoId
+  const set = (patch: Partial<InlinePhoto>) => onChange(patch, shown)
+  const choose = (id: string) => (id ? set({ photoId: id }) : onRemove(shown))
   const photo = photos[picture.photoId]
   const size = photo ? inlinePhotoSizeIn(block, picture, photo) : null
   const fitted = photo ? fittedWidthPct(block, picture, photo) : picture.widthPct
@@ -105,7 +109,7 @@ export function StoryPictureItem({ block, picture, index, count, paragraphCount,
               <button type="button" className="btn" disabled={index === count - 1} onClick={() => onMove(1)}>Move down</button>
             </>
           )}
-          <button type="button" className="btn" onClick={onRemove}>Remove picture</button>
+          <button type="button" className="btn" onClick={() => onRemove(shown)}>Remove picture</button>
         </div>
       </Section>
       <PhotoImageTools block={block} target={{ photoId: picture.photoId, use: choose }} />

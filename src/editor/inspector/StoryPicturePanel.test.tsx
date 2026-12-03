@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { emptyContentMap, type Article, type Photo } from '@/domain/content'
 import { addBlock, createDoc, findBlock, newBlock } from '@/domain/doc'
@@ -83,6 +83,19 @@ describe('StoryPicturePanel', () => {
     expect(inlinePhotosOf(current())[0].widthPct).toBe(100)
     // The story box is the default 1in tall, so a full-column picture is shown smaller.
     expect(screen.getByRole('status')).toHaveTextContent(/Shown at \d+% so the whole picture fits/)
+  })
+
+  it('drops a late photo change once that picture has moved, so it never lands on another picture', async () => {
+    load({ columns: 2, ...withInlinePhotos({}, [newInlinePhoto('ph1'), newInlinePhoto('ph2', 1)]) })
+    let finish: (p: Photo) => void = () => {}
+    useContentStore.setState({ uploadPhoto: () => new Promise<Photo>((resolve) => { finish = resolve }) })
+    renderPanel()
+    const file = new File(['x'], 'new.jpg', { type: 'image/jpeg' })
+    fireEvent.change(screen.getAllByLabelText(/Upload a photo/)[1], { target: { files: [file] } }) // for ph2
+    fireEvent.click(screen.getAllByRole('button', { name: 'Move up' })[1])
+    expect(ids()).toEqual(['ph2', 'ph1'])
+    await act(async () => finish(photo('ph3', 'New')))
+    expect(ids()).toEqual(['ph2', 'ph1'])
   })
 
   it('hides "Add another picture" at four pictures', () => {

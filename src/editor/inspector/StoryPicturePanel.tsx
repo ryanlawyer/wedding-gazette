@@ -69,9 +69,9 @@ export function StoryPicturePanel({ block }: { block: Block }) {
       {pictures.map((picture, i) => (
         <StoryPictureItem key={i} block={block} picture={picture} index={i} count={pictures.length}
           paragraphCount={paragraphCount} photos={photos}
-          onChange={(next) => edit((list) => list.map((p, k) => (k === i ? next : p)))}
+          onChange={(patch, shown) => edit((list) => list.map((p, k) => (k === i && p.photoId === shown ? { ...p, ...patch } : p)))}
           onMove={(by) => edit((list) => moved(list, i, by))}
-          onRemove={() => edit((list) => list.filter((_, k) => k !== i))} />
+          onRemove={(shown) => edit((list) => list.filter((p, k) => !(k === i && p.photoId === shown)))} />
       ))}
       {pictures.length < MAX_INLINE_PHOTOS && (
         <Section title="More pictures">
