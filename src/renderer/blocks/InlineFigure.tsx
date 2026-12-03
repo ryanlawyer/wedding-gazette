@@ -1,7 +1,7 @@
 'use client'
 
 import { getContent } from '@/domain/content'
-import { inlinePhotoOf } from '@/domain/inlinePhoto'
+import { INLINE_PHOTO_RATIOS, inlinePhotoOf } from '@/domain/inlinePhoto'
 import type { Block } from '@/domain/types'
 import { useRender } from '../RenderContext'
 
@@ -14,12 +14,14 @@ export function InlineFigure({ block }: { block: Block }) {
   const inline = inlinePhotoOf(block)
   const photo = inline ? getContent(content, 'photo', inline.photoId) : undefined
   if (!inline || !photo) return null
+  const ratio = inline.shape === 'own' ? undefined : INLINE_PHOTO_RATIOS[inline.shape]
   const caption = inline.showCaption && (photo.caption || photo.credit)
   return (
     <figure className={`gz-inline-photo gz-inline-${inline.side}`} style={{ width: `${inline.widthPct}%` }} data-testid="inline-photo">
-      <div className={`gz-photo-frame gz-treat-${photo.treatment}`}>
+      <div className={`gz-photo-frame gz-treat-${photo.treatment}${ratio ? ' gz-inline-cropped' : ''}`} style={ratio ? { aspectRatio: ratio } : undefined}>
         <img src={photoSrc(photo, mode === 'print' ? 'print' : 'preview')} alt={photo.caption} draggable={false}
           // The photo's own size reserves its height before it loads, so the story's overflow check measures the final layout.
+          // With a crop shape, the frame's aspect-ratio reserves the cropped height instead.
           width={photo.widthPx || undefined} height={photo.heightPx || undefined} />
       </div>
       {caption && (

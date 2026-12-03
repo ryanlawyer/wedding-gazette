@@ -21,9 +21,14 @@ function originalUpload(photo: Photo | undefined, photos: Record<string, Photo>)
   return source?.source === 'upload' ? source : undefined
 }
 
-/** Image generation and stylization for a photo block: draw a fresh illustration/cartoon, or redraw an uploaded photo. */
-export function PhotoImageTools({ block }: { block: Block }) {
-  const { attach, refId } = useBlockEditing(block)
+/**
+ * Image generation and stylization for a photo block: draw a fresh illustration/cartoon, or redraw an uploaded photo.
+ * By default it works on the block's own photo. A story's picture passes `target` to work on its inline photo instead.
+ */
+export function PhotoImageTools({ block, target }: { block: Block; target?: { photoId: string | null; use: (photoId: string) => void } }) {
+  const editing = useBlockEditing(block)
+  const photoId = target ? target.photoId : editing.refId('photo')
+  const attach = (_type: 'photo', id: string) => (target ? target.use(id) : editing.attach('photo', id))
   const publicationId = useContentStore((s) => s.publicationId)
   const photos = useContentStore((s) => s.content.photos)
   const put = useContentStore((s) => s.put)
@@ -31,7 +36,7 @@ export function PhotoImageTools({ block }: { block: Block }) {
   const [style, setStyle] = useState<StylizeStyle>('sketch')
   const [busy, setBusy] = useState<Job | null>(null)
   const [error, setError] = useState<{ job: Job; message: string } | null>(null)
-  const photo = refId('photo') ? photos[refId('photo')!] : undefined
+  const photo = photoId ? photos[photoId] : undefined
   const original = originalUpload(photo, photos)
 
   const run = async (job: Job, fn: () => Promise<Photo>) => {

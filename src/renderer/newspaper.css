@@ -125,6 +125,8 @@
 .gz-inline-left { float: left; margin-right: 0.7em; }
 .gz-inline-right { float: right; margin-left: 0.7em; }
 .gz-inline-photo .gz-photo-frame img { height: auto; }
+/* Crop shape: the frame sets the shape, the picture fills it, centered, with no bars. */
+.gz-inline-photo .gz-inline-cropped img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .gz-inline-photo figcaption {
   font-family: var(--gz-font-sans); font-size: 0.78em; line-height: 1.2; padding-top: 0.25em; text-align: left; hyphens: manual;
 }

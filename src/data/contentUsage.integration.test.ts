@@ -51,7 +51,7 @@ describe('DELETE content guard', () => {
     })
     await saveDoc(addBlock(doc!, doc!.pages[0].id, block))
     const saved = (await getDoc(pub))!.pages[0].blocks.find((b) => b.id === block.id)!
-    expect(inlinePhotoOf(saved)).toEqual({ photoId: p.id, side: 'left', widthPct: 50, showCaption: false })
+    expect(inlinePhotoOf(saved)).toEqual({ photoId: p.id, side: 'left', widthPct: 50, showCaption: false, shape: 'own' })
     const res = await del('photo', p.id)
     expect(res.status).toBe(409)
     expect(((await res.json()) as { error: string }).error).toBe('That photo is used on page 1. Remove it from the page first.')
