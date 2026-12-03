@@ -59,6 +59,16 @@ test('puts two pictures inside a two-column story, and it prints with the text w
     })
   })
   expect(inside).toEqual([true, true])
+  // Picture widths as a share of the story, in layout units: a zoom change or a rotated box keeps them the same.
+  const shares = () => lead.locator('.gz-story').evaluate((story: HTMLElement) =>
+    Array.from(story.querySelectorAll<HTMLElement>('.gz-inline-photo')).map((f) => Math.round((f.offsetWidth / story.offsetWidth) * 100)))
+  const before = await shares()
+  expect(before.every((s) => s > 0)).toBe(true)
+  await page.getByLabel('Zoom').selectOption('1')
+  await expect.poll(shares).toEqual(before)
+  await page.getByLabel('Rotate (°)').fill('90')
+  await expect.poll(shares).toEqual(before)
+  await page.getByLabel('Rotate (°)').fill('0')
   await expect(page.getByTestId('save-state')).toHaveText('Saved', { timeout: 15_000 })
 
   // A guest sees the picture in the web edition, served through the public photo route.

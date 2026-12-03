@@ -41,16 +41,17 @@ const picturesAt = (pictures: InlinePhoto[], n: number, last: number): InlinePho
 
 /**
  * Sets --gz-room on a story: the column height left under its headline, kicker, deck and byline (they span all
- * columns at the top), so each picture can cap itself to fit a column. Layout sizes, so page zoom does not matter.
+ * columns at the top), so each picture can cap itself to fit a column. It uses layout offsets (the story is the
+ * offsetParent of its children), which a rotated box does not change, and it is stored in em of the story's
+ * font, which the page zoom scales with everything else, so a zoom or reader resize needs no new measurement.
  */
 function setPictureRoom(el: HTMLElement) {
+  const fontPx = parseFloat(getComputedStyle(el).fontSize)
+  if (!(fontPx > 0) || el.clientHeight <= 0) return
   const header = Array.from(el.children).filter((c) => getComputedStyle(c).columnSpan === 'all') as HTMLElement[]
   const last = header[header.length - 1]
-  const box = el.getBoundingClientRect()
-  const scale = el.offsetHeight > 0 ? box.height / el.offsetHeight : 0
-  if (!scale) return
-  const used = last ? (last.getBoundingClientRect().bottom - box.top) / scale + parseFloat(getComputedStyle(last).marginBottom || '0') : 0
-  el.style.setProperty('--gz-room', `${Math.max(0, el.clientHeight - used)}px`)
+  const used = last ? last.offsetTop + last.offsetHeight + (parseFloat(getComputedStyle(last).marginBottom) || 0) : 0
+  el.style.setProperty('--gz-room', `${(Math.max(0, el.clientHeight - used) / fontPx).toFixed(3)}em`)
 }
 
 function useOverflow<T extends HTMLElement>(deps: unknown[], before?: (el: T) => void) {
