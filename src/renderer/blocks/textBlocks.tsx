@@ -45,7 +45,7 @@ const picturesAt = (pictures: InlinePhoto[], n: number, last: number): InlinePho
  * offsetParent of its children), which a rotated box does not change, and it is stored in em of the story's
  * font, which the page zoom scales with everything else, so a zoom or reader resize needs no new measurement.
  */
-function setPictureRoom(el: HTMLElement) {
+export function setPictureRoom(el: HTMLElement) {
   const fontPx = parseFloat(getComputedStyle(el).fontSize)
   if (!(fontPx > 0) || el.clientHeight <= 0) return
   const header = Array.from(el.children).filter((c) => getComputedStyle(c).columnSpan === 'all') as HTMLElement[]

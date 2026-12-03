@@ -3,6 +3,7 @@ import type {
   InterviewRequest, InterviewResult, MastheadsRequest, MastheadsResult, RewriteRequest,
 } from './schemas'
 import { safeCode } from '@/lib/providerLog'
+import type { RearrangeRequest, RearrangeResult } from '@/layout/rearrange/schemas'
 import type { FillRequest, FillResult, GenerateRequest, GenerateResult, PlanRequest, PlanResult } from '@/layout/schemas'
 
 export interface WritingProvider {
@@ -16,6 +17,7 @@ export interface WritingProvider {
   planPaper(req: PlanRequest): Promise<PlanResult>
   fillPage(req: FillRequest): Promise<FillResult>
   generateLayouts(req: GenerateRequest): Promise<GenerateResult>
+  rearrangePage(req: RearrangeRequest): Promise<RearrangeResult>
 }
 
 /** What a failed provider call reported: its HTTP status, or 'network' when no response came back. */
