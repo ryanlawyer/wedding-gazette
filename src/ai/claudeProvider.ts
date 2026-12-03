@@ -6,6 +6,8 @@ import { WritingError, type WritingProvider } from './provider'
 import { WRITING_BUSY, WRITING_KEY_REJECTED, WRITING_UNREACHABLE, writingFailed } from './providers/support'
 import { adPrompt, cluesPrompt, draftPrompt, extraPrompt, interviewPrompt, mastheadsPrompt, rewritePrompt, SYSTEM_PROMPT } from './prompts'
 import { fillPrompt, layoutsPrompt, planPrompt } from '@/layout/prompts'
+import { rearrangePrompt } from '@/layout/rearrange/prompt'
+import { rearrangeResult } from '@/layout/rearrange/schemas'
 import { fillResult, generateResult, planResult } from '@/layout/schemas'
 import { adResult, cluesResult, draftResult, extraResult, interviewResult, mastheadsResult } from './schemas'
 
@@ -58,6 +60,7 @@ export class ClaudeProvider implements WritingProvider {
   planPaper = (r: Parameters<WritingProvider['planPaper']>[0]) => this.ask(planPrompt(r), planResult)
   fillPage = (r: Parameters<WritingProvider['fillPage']>[0]) => this.ask(fillPrompt(r), fillResult)
   generateLayouts = (r: Parameters<WritingProvider['generateLayouts']>[0]) => this.ask(layoutsPrompt(r), generateResult)
+  rearrangePage = (r: Parameters<WritingProvider['rearrangePage']>[0]) => this.ask(rearrangePrompt(r), rearrangeResult)
 }
 
 /** Build a Claude provider from a stored connection's key and model. */

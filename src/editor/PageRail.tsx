@@ -7,6 +7,7 @@ import { getTemplate, TEMPLATES } from '@/domain/templates'
 import { AutoFillButton } from './layout/AutoFillButton'
 import { LayoutsButton } from './layout/LayoutsButton'
 import { PolishButton } from './layout/PolishButton'
+import { TidyButton } from './layout/TidyButton'
 import { applyTemplateToCurrentPage } from './templateActions'
 import { useEditorStore } from './store'
 import { PageThumb } from './ui/PageThumb'
@@ -92,6 +93,7 @@ export function PageRail({ compact = false }: { compact?: boolean } = {}) {
         <AutoFillButton />
         <PolishButton />
         <LayoutsButton />
+        <TidyButton />
       </div>
       {notMultipleOf4 && (
         <p className="rounded-md border border-warn bg-field p-2.5 text-xs text-warn">Print needs a multiple of 4 pages ({doc.pages.length} now).</p>

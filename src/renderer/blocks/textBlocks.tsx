@@ -45,7 +45,7 @@ const picturesAt = (pictures: InlinePhoto[], n: number, last: number): InlinePho
  * offsetParent of its children), which a rotated box does not change, and it is stored in em of the story's
  * font, which the page zoom scales with everything else, so a zoom or reader resize needs no new measurement.
  */
-function setPictureRoom(el: HTMLElement) {
+export function setPictureRoom(el: HTMLElement) {
   const fontPx = parseFloat(getComputedStyle(el).fontSize)
   if (!(fontPx > 0) || el.clientHeight <= 0) return
   const header = Array.from(el.children).filter((c) => getComputedStyle(c).columnSpan === 'all') as HTMLElement[]
@@ -91,11 +91,11 @@ function StoryBody({ article, block }: { article: Article; block: Block }) {
       {article.headline && <h2 className="gz-story-head" style={{ fontSize: `${num(block.style.headSizePt, 36) / 9.5}em` }}>{article.headline}</h2>}
       {article.deck && <p className="gz-deck">{article.deck}</p>}
       {article.byline && <p className="gz-byline">{article.byline}</p>}
-      {picturesAt(pictures, 0, body.length).map((pic, k) => <InlineFigure key={`0-${k}`} block={block} inline={pic} />)}
+      {picturesAt(pictures, 0, body.length).map((pic, k) => <InlineFigure key={`0-${k}`} block={block} inline={pic} index={pictures.indexOf(pic)} />)}
       {body.map((p, i) => (
         <Fragment key={i}>
           <p className={i === 0 && dropCap ? 'gz-p gz-dropcap' : 'gz-p'}>{p}</p>
-          {picturesAt(pictures, i + 1, body.length).map((pic, k) => <InlineFigure key={`${i + 1}-${k}`} block={block} inline={pic} />)}
+          {picturesAt(pictures, i + 1, body.length).map((pic, k) => <InlineFigure key={`${i + 1}-${k}`} block={block} inline={pic} index={pictures.indexOf(pic)} />)}
         </Fragment>
       ))}
       {block.style.jump && <p className="gz-jump">{str(block.style.jump)}</p>}

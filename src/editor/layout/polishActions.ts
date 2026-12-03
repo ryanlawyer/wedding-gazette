@@ -12,7 +12,7 @@ import { fitNote, fitStories } from './fitStories'
 import { callLayout } from './layoutClient'
 
 /** A few words that say what a block holds, so the model can tell blocks of one kind apart. */
-function blockLabel(block: Block, content: ContentMap): string | undefined {
+export function blockLabel(block: Block, content: ContentMap): string | undefined {
   if (block.content.type === 'text') return block.content.text.slice(0, 80)
   const item = resolveRef(content, block)
   if (!item) return undefined

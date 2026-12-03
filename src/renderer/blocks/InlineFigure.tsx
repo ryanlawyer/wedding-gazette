@@ -11,7 +11,7 @@ import { useRender } from '../RenderContext'
  * With the photo's own shape the whole photo shows, uncropped. Same treatment classes as a photo box, so print
  * stays black and white.
  */
-export function InlineFigure({ block, inline }: { block: Block; inline: InlinePhoto }) {
+export function InlineFigure({ block, inline, index }: { block: Block; inline: InlinePhoto; index?: number }) {
   const { content, photoSrc, mode } = useRender()
   const photo = getContent(content, 'photo', inline.photoId)
   if (!photo) return null
@@ -22,7 +22,7 @@ export function InlineFigure({ block, inline }: { block: Block; inline: InlinePh
   const reserve = caption ? '2.8em' : '0.7em'
   const maxWidth = `calc((var(--gz-room, 1000in) - ${reserve}) * ${inlinePhotoRatio(inline, photo).toFixed(4)})`
   return (
-    <figure className={`gz-inline-photo gz-inline-${inline.side}`} style={{ width: `${fittedWidthPct(block, inline, photo)}%`, maxWidth }} data-testid="inline-photo">
+    <figure className={`gz-inline-photo gz-inline-${inline.side}`} style={{ width: `${fittedWidthPct(block, inline, photo)}%`, maxWidth }} data-testid="inline-photo" data-inline-index={index}>
       <div className={`gz-photo-frame gz-treat-${photo.treatment}${ratio ? ' gz-inline-cropped' : ''}`} style={ratio ? { aspectRatio: ratio } : undefined}>
         <img src={photoSrc(photo, mode === 'print' ? 'print' : 'preview')} alt={photo.caption} draggable={false}
           // The photo's own size reserves its height before it loads, so the story's overflow check measures the final layout.

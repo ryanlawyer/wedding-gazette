@@ -1,4 +1,5 @@
 import { fakeLayouts } from '@/layout/fakeLayouts'
+import { fakeRearrange } from '@/layout/rearrange/fake'
 import { BLOCK_CONTENT_TYPE } from '@/layout/kinds'
 import { SECTION_GUIDES } from './sections'
 import type { WritingProvider } from './provider'
@@ -59,5 +60,8 @@ export const fakeProvider: WritingProvider = {
   },
   async generateLayouts(req) {
     return fakeLayouts(req)
+  },
+  async rearrangePage(req) {
+    return fakeRearrange(req)
   },
 }

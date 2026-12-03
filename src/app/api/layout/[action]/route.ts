@@ -5,6 +5,7 @@ import { createRateLimiter } from '@/auth/rateLimit'
 import { fail, ok } from '@/lib/apiResponse'
 import { clientIp } from '@/lib/clientIp'
 import { logProviderFailure } from '@/lib/providerLog'
+import { rearrangeRequest } from '@/layout/rearrange/schemas'
 import { fillRequest, generateRequest, planRequest } from '@/layout/schemas'
 
 type Action = { schema: z.ZodType; run: (p: WritingProvider, input: never) => Promise<unknown> }
@@ -15,6 +16,7 @@ const ACTIONS: Record<string, Action> = {
   plan: { schema: planRequest, run: (p, i) => p.planPaper(i) },
   fill: { schema: fillRequest, run: (p, i) => p.fillPage(i) },
   generate: { schema: generateRequest, run: (p, i) => p.generateLayouts(i) },
+  rearrange: { schema: rearrangeRequest, run: (p, i) => p.rearrangePage(i) },
 }
 
 const limiter = createRateLimiter({ max: 10, windowMs: 60_000 })

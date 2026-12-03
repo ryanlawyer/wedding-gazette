@@ -2,6 +2,8 @@ import { ApiError, GoogleGenAI } from '@google/genai'
 import { z } from 'zod'
 import { geminiCodes } from '@/lib/providerLog'
 import { fillPrompt, layoutsPrompt, planPrompt } from '@/layout/prompts'
+import { rearrangePrompt } from '@/layout/rearrange/prompt'
+import { rearrangeResult } from '@/layout/rearrange/schemas'
 import { fillResult, generateResult, planResult } from '@/layout/schemas'
 import { adPrompt, cluesPrompt, draftPrompt, extraPrompt, interviewPrompt, mastheadsPrompt, rewritePrompt, SYSTEM_PROMPT } from '../prompts'
 import { WritingError, type WritingProvider } from '../provider'
@@ -56,6 +58,7 @@ export class GeminiProvider implements WritingProvider {
   planPaper = (r: Parameters<WritingProvider['planPaper']>[0]) => this.ask(planPrompt(r), planResult)
   fillPage = (r: Parameters<WritingProvider['fillPage']>[0]) => this.ask(fillPrompt(r), fillResult)
   generateLayouts = (r: Parameters<WritingProvider['generateLayouts']>[0]) => this.ask(layoutsPrompt(r), generateResult)
+  rearrangePage = (r: Parameters<WritingProvider['rearrangePage']>[0]) => this.ask(rearrangePrompt(r), rearrangeResult)
 }
 
 /** Map an SDK error to a friendly message, never echoing the provider's body (which may hold the key). */
