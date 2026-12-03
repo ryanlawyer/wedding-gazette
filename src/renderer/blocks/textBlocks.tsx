@@ -79,11 +79,12 @@ function useOverflow<T extends HTMLElement>(deps: unknown[], before?: (el: T) =>
 function StoryBody({ article, block }: { article: Article; block: Block }) {
   const columns = num(block.style.columns, 2)
   const dropCap = block.style.dropCap !== false
-  const { content } = useRender()
+  const { content, doc } = useRender()
   const body = storyParagraphs(article.body)
   const pictures = inlinePhotosOf(block)
-  // Each picture's photo size and caption set its height, so a changed photo re-measures the story too.
-  const { ref, over } = useOverflow<HTMLDivElement>([article, block.wIn, block.hIn, block.style, content.photos], setPictureRoom)
+  // Each picture's photo size and caption set its height, and the paper's look sets the headline's fonts,
+  // so a changed photo or theme re-measures the story too.
+  const { ref, over } = useOverflow<HTMLDivElement>([article, block.wIn, block.hIn, block.style, content.photos, doc?.theme], setPictureRoom)
   return (
     <div ref={ref} className="gz-story" data-overflow={over ? 'true' : 'false'} style={{ columnCount: columns }}>
       {block.style.kicker && <div className="gz-kicker">{str(block.style.kicker)}</div>}

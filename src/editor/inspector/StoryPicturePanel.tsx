@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   MAX_INLINE_PHOTOS, inlinePhotosOf, newInlinePhoto, storyParagraphs, withInlinePhotos, type InlinePhoto,
 } from '@/domain/inlinePhoto'
@@ -49,6 +49,8 @@ export function StoryPicturePanel({ block }: { block: Block }) {
   const addForm = useRef(0)
   const closeAddForm = () => { addForm.current += 1; setAdding(false) }
   const pictures = inlinePhotosOf(block)
+  // Removing the last picture also closes the "Another picture" form, so its running upload adds nothing.
+  useEffect(() => { if (!pictures.length) closeAddForm() }, [pictures.length]) // eslint-disable-line react-hooks/exhaustive-deps
   // Each edit reads the block's current pictures, so quick edits in a row never undo each other.
   const edit = (fn: (list: InlinePhoto[]) => InlinePhoto[]) =>
     updateStyle((style) => withInlinePhotos(style, fn(inlinePhotosOf({ ...block, style }))))
