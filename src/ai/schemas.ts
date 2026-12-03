@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { AD_KINDS, EXTRA_KINDS, SECTION_KINDS } from '@/domain/content'
 import { ERA_PRESETS } from '@/domain/types'
+import { MAX_ANSWER_LENGTH, MIN_ANSWER_LENGTH } from '@/domain/crossword/sizes'
 
 // ---------- model outputs ----------
 export const interviewResult = z.object({ questions: z.array(z.string()).min(1).max(6) })
@@ -33,7 +34,7 @@ export const rewriteRequest = z.object({
 })
 export const adRequest = z.object({ adKind: z.enum(AD_KINDS), brief, notes })
 export const extraRequest = z.object({ extraKind: z.enum(EXTRA_KINDS), brief, notes })
-export const cluesRequest = z.object({ brief, words: z.array(z.object({ answer: z.string().min(2).max(15), hint: z.string().max(200) })).min(1).max(30) })
+export const cluesRequest = z.object({ brief, words: z.array(z.object({ answer: z.string().min(MIN_ANSWER_LENGTH).max(MAX_ANSWER_LENGTH), hint: z.string().max(200) })).min(1).max(30) })
 export const mastheadsRequest = z.object({ brief, era: z.enum(ERA_PRESETS).optional() })
 
 export type InterviewRequest = z.infer<typeof interviewRequest>

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { AD_KINDS, EXTRA_KINDS, PHOTO_SOURCES, PHOTO_TREATMENTS, SECTION_KINDS } from './content'
+import { CROSSWORD_SIZES, DEFAULT_CROSSWORD_SIZE, MAX_ANSWER_LENGTH, MAX_CROSSWORD_SIZE, MIN_ANSWER_LENGTH } from './crossword/sizes'
 
 const text = (max: number) => z.string().max(max)
 const styleValue = z.union([z.string(), z.number(), z.boolean()])
@@ -43,13 +44,13 @@ export const adPatchSchema = z.object({
 }).partial().strict()
 
 export const crosswordWordSchema = z.object({
-  answer: z.string().min(2).max(15),
+  answer: z.string().min(MIN_ANSWER_LENGTH).max(MAX_ANSWER_LENGTH),
   hint: text(200),
   clue: text(200).optional(),
 })
-const crosswordSize = z.union([z.literal(11), z.literal(13), z.literal(15)])
+export const crosswordSize = z.literal(CROSSWORD_SIZES)
 export const crosswordCreateSchema = z.object({
-  size: crosswordSize.default(13),
+  size: crosswordSize.default(DEFAULT_CROSSWORD_SIZE),
   symmetric: z.boolean().default(true),
   seed: z.number().int().min(1).max(2 ** 31 - 1).default(1),
   words: z.array(crosswordWordSchema).max(30).default([]),
@@ -63,7 +64,7 @@ export const crosswordPatchSchema = z.object({
   symmetric: z.boolean(),
   seed: z.number().int().min(1).max(2 ** 31 - 1),
   words: z.array(crosswordWordSchema).max(30),
-  grid: z.array(z.array(z.string().length(1).nullable()).max(15)).max(15),
+  grid: z.array(z.array(z.string().length(1).nullable()).max(MAX_CROSSWORD_SIZE)).max(MAX_CROSSWORD_SIZE),
   placements: z.array(placementSchema).max(30),
   unplaced: z.array(z.string()).max(30),
 }).partial().strict()
