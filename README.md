@@ -86,3 +86,9 @@ Page and box changes are saved with the same revision check as the editor: if th
 ## Printing
 
 Upload the exported PDF to a newspaper printer such as Newspaper Club (tabloid format). Page count must be a multiple of 4.
+
+## License and security
+
+MIT. See [LICENSE](LICENSE). The era pictures in `public/eras/` and `design/directions/` are AI generated.
+
+To report a security problem in private, see [SECURITY.md](SECURITY.md).
