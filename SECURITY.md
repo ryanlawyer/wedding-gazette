@@ -4,7 +4,9 @@
 
 Please do not open a public issue for a security problem.
 
-Report it in private: open the repository's **Security** tab and choose **Report a vulnerability**. Say what you found, how to reproduce it, and what it lets someone do.
+Report it in private with [this form](https://github.com/ryanlawyer/wedding-gazette/security/advisories/new). You can also open the repository's **Security** tab and choose **Report a vulnerability**. Say what you found, how to reproduce it, and what it lets someone do.
+
+If the form is not available, open an issue titled "Security contact wanted" with no details in it. The owner will answer with a private way to send the report.
 
 This is a one-person project. Expect a first answer within a week.
 
