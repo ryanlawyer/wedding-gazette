@@ -138,7 +138,7 @@ Claude (web, Desktop, mobile, Cowork) can read your papers through a custom conn
 
 1. Set `MCP_TOKEN_SECRET` (32+ random characters; it signs the connector's codes and tokens) and `PUBLIC_URL` (the app's public address, for example `https://gazette.example.com`) in Render. Without `MCP_TOKEN_SECRET` the connector answers 503 and the rest of the app is unaffected.
 2. In Claude, open Customize, Connectors, Add custom connector. Enter the URL `<PUBLIC_URL>/api/mcp`, open Advanced settings, choose **Use your own OAuth client**, and enter the client ID `gazette-desk`.
-3. Sign in with the editor passphrase when Claude opens the sign-in page. The sign-in lasts 30 days.
+3. Sign in with the editor passphrase when Claude opens the sign-in page. The sign-in renews itself while Claude keeps using the connector. Claude asks for the passphrase again after 30 days without use, and at the latest 90 days after the sign-in.
 
 Claude can then read and build papers:
 
@@ -146,11 +146,12 @@ Claude can then read and build papers:
 |---|---|
 | Read | `list_papers`, `get_paper`, `get_content`, `view_photo` (a 320 px thumbnail, or the 1600 px preview, with caption and size) |
 | Pages | `add_page`, `delete_page`, `move_page`, `rename_page`, `apply_layout` |
+| Photos | `create_photo_upload` (a one-time link to upload a photo from your computer; needs `PUBLIC_URL`) |
 | Boxes | `add_box`, `update_box`, `remove_box`, `place_content` |
 | Content (Claude's own words) | `write_article`, `update_article`, `write_ad`, `write_extra`, `set_crossword_clues`, `update_photo_caption` |
 | In-app AI and print | `plan_paper`, `auto_fill_page`, `generate_image`, `polish_page` (findings only), `apply_polish`, `export_pdf` |
 
-Page and box changes are saved with the same revision check as the editor: if the paper changed meanwhile, the tool says so and Claude reads it again. Publishing the web edition, deleting a paper, AI Settings and photo upload stay manual in the desk. To cut off all connector access, change `MCP_TOKEN_SECRET`; editor logins are not affected.
+Page and box changes are saved with the same revision check as the editor: if the paper changed meanwhile, the tool says so and Claude reads it again. Publishing the web edition, deleting a paper and AI Settings stay manual in the desk. To cut off all connector access, change `MCP_TOKEN_SECRET`; editor logins are not affected.
 
 ## Printing
 
@@ -166,7 +167,8 @@ Issues and pull requests are welcome. This is a one-person project, so an answer
 
 - Open an issue first for anything larger than a small fix.
 - Run `npm run gates` before you open a pull request. CI runs the same checks.
-- Read [CODING_STANDARDS.md](CODING_STANDARDS.md). The short form: keep it simple, keep print pure black and white, and keep files under 400 lines.
+- Read [CODING_STANDARDS.md](CODING_STANDARDS.md) before you write code. Reviews check against it.
+- Keep it simple, keep print pure black and white, and keep files under 400 lines. These are the owner's rules in [CLAUDE.md](CLAUDE.md).
 
 ## License and security
 
