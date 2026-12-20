@@ -166,7 +166,7 @@ Upload the exported PDF to a newspaper printer such as Newspaper Club (tabloid f
 Issues and pull requests are welcome. This is a one-person project, so an answer can take a few days.
 
 - Open an issue first for anything larger than a small fix.
-- Run `npm run gates` before you open a pull request. CI runs the same checks.
+- Run `E2E_PORT=3109 npm run gates` before you open a pull request (see [Local gates](#local-gates)). CI runs the same checks.
 - Read [CODING_STANDARDS.md](CODING_STANDARDS.md) before you write code. Reviews check against it.
 - Keep it simple, keep print pure black and white, and keep files under 400 lines. These are the owner's rules in [CLAUDE.md](CLAUDE.md).
 
