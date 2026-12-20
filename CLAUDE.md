@@ -1,6 +1,6 @@
 # Wedding Gazette — agent rules
 
-A single-editor Next.js 15 app for designing a personalized wedding newspaper: freeform page editor, AI writing assistant, photos, crossword, press-ready PDF, and a public web edition. Live at https://wedding-gazette.onrender.com (auto-deploys from `master`).
+A single-editor Next.js 15 app for designing a personalized wedding newspaper: freeform page editor, AI writing assistant, photos, crossword, press-ready PDF, and a public web edition. The owner's hosted copy at wedding-gazette.onrender.com is shut down; `render.yaml` still deploys `master` for anyone who hosts their own.
 
 ## Read first
 
